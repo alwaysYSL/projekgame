@@ -1,0 +1,22 @@
+## Adegan utama: menyiapkan kontrol. Esc untuk keluar.
+extends Node3D
+
+
+func _ready() -> void:
+	_aksi("kiri", [KEY_A, KEY_LEFT])
+	_aksi("kanan", [KEY_D, KEY_RIGHT])
+
+
+func _aksi(nama: StringName, tombol: Array) -> void:
+	if InputMap.has_action(nama):
+		return
+	InputMap.add_action(nama)
+	for k in tombol:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = k
+		InputMap.action_add_event(nama, ev)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_tree().quit()

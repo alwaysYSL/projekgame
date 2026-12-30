@@ -1147,6 +1147,7 @@ def puddle_noise(seed=5):
         zi = (np.nan_to_num(z * 2).astype(np.int64)) % 800
         v = big[zi, xi]
         return np.clip((v - .52) * 4.0, 0, .85)
+    f.peta = np.clip((big - .52) * 4.0, 0, .85)      # peta 1800x800 (x, z*2) untuk diekspor ke Godot
     return f
 
 

@@ -1,39 +1,72 @@
-# Projek Game: Gang Kota Kecil (prototipe aset)
+# Projek Game: Gang Kota Kecil
 
-Aset pixel art 2.5D untuk game side-scroller berlatar jalan kecil di kota kecil Indonesia pada malam hujan: gang, warung, jalan kecil, dan persimpangan. Semua aset dibuat dengan kode Python. Target akhirnya Godot 4.
+Prototipe side-scroller 2.5D pixel art berlatar jalan kecil di kota kecil Indonesia pada malam hujan: gang, warung, jalan kecil, dan persimpangan. Semua aset dibuat dengan kode Python, lalu dimainkan di Godot 4.
 
-Resolusi dasar 640×360, pratinjau dirender ×2 menjadi 1280×720.
+Resolusi dasar 640×360, ditampilkan ×2 menjadi 1280×720.
 
-## Isi
+## Main di Godot
 
-| File / folder | Isi |
+1. Pasang [Godot 4.8](https://godotengine.org/download) (versi standar, bukan .NET).
+2. Buka Godot, pilih **Import**, lalu pilih `game/project.godot`.
+3. Tekan **F5**. Kontrol: **A/D** atau **panah kiri/kanan** untuk berjalan, **Esc** untuk keluar.
+
+`pratinjau_godot.mp4` adalah rekaman langsung dari Godot.
+
+### Isi proyek `game/`
+
+| Folder | Isi |
 |---|---|
-| `mesin.py` | Perender quad 3D sederhana: kamera, rasterisasi, bayangan, langit, hujan, bloom, kabel, pantulan aspal basah |
-| `tekstur.py` | Pembuat tekstur (dinding, aspal, papan nama, dan lain-lain) |
-| `kota.py` | Penyusun adegan. Bangunan dibuat sebagai volume (`Massa.blok`): depan, samping, belakang, atap dak/pelana, toren, antena |
-| `karakter.py` | Rig karakter 48×92 piksel, pemeran, dan MC |
-| `animasi_npc.py` | Animasi NPC (Bu Sari melayani, Pak RT ngopi, montir, Joko aduk bakso, dan lain-lain) |
-| `buat_v3.py` | Skrip utama: membuat karakter, merender pratinjau, dan mengekspor data Godot |
-| `karakter/` | Sprite sheet karakter dan `animasi.json` (frame, ukuran, fps, loop) |
-| `godot/` | `adegan.json` (quad, lampu, kabel) dan `tekstur/` untuk diimpor ke Godot |
-| `pratinjau_*.png`, `pratinjau_jalan.mp4` | Gambar dan video pratinjau |
-| `ANALISA_KEDALAMAN.md` | Analisa kedalaman, pemetaan ke node Godot, dan catatan revisi |
+| `adegan/dunia.tscn` | Kota statis hasil impor: 409 bidang, 47 lampu, kabel, bayangan, warga beranimasi, riak air |
+| `adegan/utama.tscn` | Adegan main: pemain, kamera, motor, ibu berpayung, hujan, lingkungan, efek layar |
+| `skrip/` | `kamera.gd` (kamera + pantulan), `pemain.gd`, `sprite_anim.gd`, `lampu.gd`, `pencahayaan.gd`, `kendaraan.gd`, `pejalan.gd`, `hujan.gd`, `data_jalan.gd` |
+| `shader/` | `dunia.gdshader` (semua bidang dan sprite), `cahaya.gdshaderinc` (rumus cahaya bersama), `langit`, `kabel`, `hujan`, `riak`, `akhir` |
+| `alat/` | `impor.gd` (bangun adegan dari data), `tangkap.gd` (tangkap layar), `demo.gd` (rekam demo), `uji_jalan.gd` (uji kontrol) |
+| `data/` | `adegan.json`, `tekstur/`, `langit.png`, `genangan.png`, `kendaraan/` (semua dari Python) |
+| `karakter/` | Sprite sheet karakter dan `animasi.json` |
 
-## Menjalankan
+Satuan dunia = 1 piksel sprite karakter (sekitar 2 cm). Sumbu x ke kanan, y ke atas, dan kamera menghadap -z.
+
+### Menyunting
+
+- **Lampu:** pilih node di `Dunia/Lampu` atau tambahkan node baru dengan skrip `lampu.gd`. Atur `warna`, `jangkauan`, `energi`, dan `kedip`. Hasilnya langsung terlihat di editor.
+- **Warga:** node di `Dunia/Warga` memakai `SpriteAnim`. Ganti `animasi` dengan nama dari `karakter/animasi.json`.
+- **Kamera:** atur `batas_kiri`, `batas_kanan`, dan `kehalusan` di node `Kamera`.
+- **Glow dan suasana:** atur `Environment` di node `Lingkungan`.
+
+### Setelah mengubah aset Python
+
+```bash
+python buat_v3.py --cepat          # tulis ulang game/data dan game/karakter
+cd game
+godot --headless --import
+godot --headless --script res://alat/impor.gd            # buat ulang dunia.tscn
+godot --headless --script res://alat/impor.gd -- --utama # juga utama.tscn (suntingan di sana hilang)
+```
+
+`dunia.tscn` selalu dibuat ulang. Jadi simpan suntingan Anda di `utama.tscn` atau di adegan lain.
+
+## Pembuat aset (Python)
+
+| File | Isi |
+|---|---|
+| `mesin.py` | Perender quad 3D untuk pratinjau: kamera, rasterisasi, cahaya, langit, hujan, bloom, kabel, pantulan |
+| `tekstur.py` | Pembuat tekstur (dinding, aspal, papan nama, dan lain-lain) |
+| `kota.py` | Penyusun kota. Bangunan berupa volume (`Massa.blok`) |
+| `karakter.py` | Rig karakter 48×92 piksel, pemeran, dan MC |
+| `animasi_npc.py` | Animasi kegiatan NPC |
+| `buat_v3.py` | Skrip utama: membuat karakter, pratinjau, dan mengekspor ke `game/` |
+| `ANALISA_KEDALAMAN.md` | Analisa kedalaman, catatan revisi, dan cara kerja port Godot |
 
 ```bash
 python -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
-python buat_v3.py           # render lengkap, termasuk video
-python buat_v3.py --cepat   # hanya gambar diam
+python buat_v3.py           # render lengkap, termasuk pratinjau_jalan.mp4
+python buat_v3.py --cepat   # hanya gambar diam dan ekspor ke game/
 ```
 
-Hasil ditulis ke folder yang sama dengan skrip.
+## Kekurangan yang diketahui
 
-## Rencana berikutnya (Godot 4)
-
-- Skrip impor `godot/adegan.json`, satu blok bangunan menjadi satu `MeshInstance3D`.
-- NPC memakai `AnimatedSprite3D` berdasarkan `karakter/animasi.json`.
-- `Camera3D` yang dirender ke `SubViewport` 640×360.
-- Menutup kedua ujung level, merapikan rumah baris belakang, dan menambah detail atap pelana.
+- Rumah baris belakang masih sederhana, dan atap pelana belum punya talang atau genteng rusak.
+- Percikan titik air dari pratinjau Python belum dibuat, baru riak lingkaran.
+- Belum ada suara, interaksi dengan NPC, atau perpindahan antar-adegan.

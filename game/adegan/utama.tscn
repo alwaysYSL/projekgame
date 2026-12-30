@@ -1,0 +1,134 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://skrip/utama.gd" id="1_w2akf"]
+[ext_resource type="PackedScene" path="res://adegan/dunia.tscn" id="2_5leyr"]
+[ext_resource type="Script" path="res://skrip/pemain.gd" id="3_kiugu"]
+[ext_resource type="Script" path="res://skrip/sprite_anim.gd" id="4_4t34r"]
+[ext_resource type="Script" path="res://skrip/bayangan.gd" id="5_rq8vs"]
+[ext_resource type="Script" path="res://skrip/pejalan.gd" id="6_vyvx0"]
+[ext_resource type="Script" path="res://skrip/kendaraan.gd" id="7_ubxp0"]
+[ext_resource type="Texture2D" path="res://data/kendaraan/motor_depan.png" id="8_wvbcr"]
+[ext_resource type="Script" path="res://skrip/lampu.gd" id="9_i5215"]
+[ext_resource type="Texture2D" path="res://data/kendaraan/motor_samping.png" id="10_661y0"]
+[ext_resource type="Script" path="res://skrip/hujan.gd" id="11_jkgho"]
+[ext_resource type="Script" path="res://skrip/kamera.gd" id="12_vlqxi"]
+[ext_resource type="Shader" path="res://shader/akhir.gdshader" id="13_5axw8"]
+
+[sub_resource type="Environment" id="Environment_eycdk"]
+background_mode = 1
+ambient_light_source = 1
+reflected_light_source = 1
+glow_enabled = true
+glow_levels/2 = 0.5
+glow_levels/3 = 0.5
+glow_levels/4 = 0.55
+glow_levels/5 = 0.55
+glow_levels/6 = 0.45
+glow_intensity = 1.0
+glow_blend_mode = 0
+glow_hdr_threshold = 0.35
+glow_hdr_scale = 0.5
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_a5dbq"]
+shader = ExtResource("13_5axw8")
+shader_parameter/kekuatan_vinyet = null
+
+[node name="Utama" type="Node3D" unique_id=2017095354]
+script = ExtResource("1_w2akf")
+
+[node name="Dunia" parent="." unique_id=1494354961 instance=ExtResource("2_5leyr")]
+
+[node name="Lingkungan" type="WorldEnvironment" parent="." unique_id=964897623]
+environment = SubResource("Environment_eycdk")
+
+[node name="Pemain" type="Node3D" parent="." unique_id=1847645936]
+script = ExtResource("3_kiugu")
+batas_kanan = 1900.0
+
+[node name="Sprite" type="MeshInstance3D" parent="Pemain" unique_id=1114550060]
+script = ExtResource("4_4t34r")
+
+[node name="Bayangan" type="Node3D" parent="Pemain" unique_id=1596534960]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+script = ExtResource("5_rq8vs")
+
+[node name="IbuPayung" type="Node3D" parent="." unique_id=137050748]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1320, 0, -34)
+script = ExtResource("6_vyvx0")
+
+[node name="Sprite" type="MeshInstance3D" parent="IbuPayung" unique_id=900142588]
+script = ExtResource("4_4t34r")
+animasi = "ibu_payung_jalan"
+fps = 10.0
+balik = true
+
+[node name="Bayangan" type="Node3D" parent="IbuPayung" unique_id=2045661643]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+script = ExtResource("5_rq8vs")
+
+[node name="MotorSimpang" type="Node3D" parent="." unique_id=725423102]
+script = ExtResource("7_ubxp0")
+
+[node name="Sprite" type="MeshInstance3D" parent="MotorSimpang" unique_id=799661458]
+script = ExtResource("4_4t34r")
+lembar = ExtResource("8_wvbcr")
+skala = 1.35
+
+[node name="LampuDepan" type="Node3D" parent="MotorSimpang" unique_id=1045641869]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 40, 14)
+script = ExtResource("9_i5215")
+warna = Color(1, 0.95, 0.82, 1)
+jangkauan = 260.0
+energi = 1.8
+
+[node name="MotorJalan" type="Node3D" parent="." unique_id=1455139300]
+script = ExtResource("7_ubxp0")
+mode = 1
+kecepatan = 160.0
+tunda = 6.0
+jeda = 4.0
+
+[node name="Motor" type="MeshInstance3D" parent="MotorJalan" unique_id=2109533986]
+script = ExtResource("4_4t34r")
+lembar = ExtResource("10_661y0")
+balik = true
+skala = 1.3
+
+[node name="Pengendara" type="MeshInstance3D" parent="MotorJalan" unique_id=737744497]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 20, -1)
+script = ExtResource("4_4t34r")
+animasi = "pengendara"
+balik = true
+
+[node name="LampuDepan" type="Node3D" parent="MotorJalan" unique_id=1643926354]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -60, 40, 10)
+script = ExtResource("9_i5215")
+warna = Color(1, 0.95, 0.85, 1)
+jangkauan = 240.0
+energi = 1.6
+
+[node name="Bayangan" type="Node3D" parent="MotorJalan" unique_id=272618034]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
+script = ExtResource("5_rq8vs")
+rx = 40.0
+rz = 8.0
+kuat = 0.5
+
+[node name="Hujan" type="MultiMeshInstance3D" parent="." unique_id=514739319]
+layers = 16
+cast_shadow = 0
+script = ExtResource("11_jkgho")
+
+[node name="Kamera" type="Node3D" parent="." unique_id=1157755118 node_paths=PackedStringArray("target")]
+script = ExtResource("12_vlqxi")
+target = NodePath("../Pemain")
+batas_kanan = 1620.0
+
+[node name="Akhir" type="CanvasLayer" parent="." unique_id=208768369]
+
+[node name="Layar" type="ColorRect" parent="Akhir" unique_id=820840103]
+material = SubResource("ShaderMaterial_a5dbq")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
