@@ -8,6 +8,7 @@
 global uniform sampler2D refleksi : filter_nearest;
 #endif
 global uniform bool refleksi_aktif;
+global uniform int mode_uji;           // diagnosa panel debug: 1 = hanya tekstur (tanpa cahaya, kabut, lantai basah)
 global uniform sampler2D genangan : filter_nearest, repeat_enable;
 
 uniform sampler2D tekstur : filter_nearest, repeat_disable;
@@ -58,6 +59,9 @@ void fragment() {
 	if (tx.a * 255.0 <= 110.0) {
 		discard;
 	}
+	if (mode_uji == 1) {
+		ALBEDO = tx.rgb * tx.rgb;
+	} else {
 	float e = texture(emisi, uv).r;
 	if (emisi_layar_hp && all(lessThan(abs(tx.rgb * 255.0 - vec3(196.0, 232.0, 255.0)), vec3(0.6)))) {
 		e = 1.0;
@@ -132,4 +136,5 @@ void fragment() {
 		c += kilau * wet * vec3(1.0, 0.86, 0.64);
 	}
 	ALBEDO = ke_linear(c);
+	}
 }

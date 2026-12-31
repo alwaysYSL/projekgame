@@ -105,6 +105,7 @@ func _ready() -> void:
 	baris3.add_child(ukur)
 	_panel.visible = buka_awal
 
+	_pasang_penanda()
 	var vp := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
 	var kam := _cari("Kamera")
@@ -153,22 +154,58 @@ func _alih() -> void:
 
 
 # ------------------------------------------------------------------ ukur otomatis
-## Susunan yang dicoba: nama + sakelar yang menyala. Sakelar lain dimatikan (Grid lampu selalu menyala).
+## Susunan diagnosa: [nama, sakelar yang menyala, pilihan]. Sakelar lain dimatikan (Grid lampu selalu menyala).
+## Pilihan: "gelap" = tanpa lampu, "tekstur" = shader hanya tekstur, "skala" = resolusi 3D 50%,
+## "kosong" = dunia disembunyikan (hanya langit, UI, layar akhir).
+const EFEK := ["Pantulan", "Pantulan 1/2", "Glow", "Hujan", "Percikan", "Uap"]
 const SUSUNAN := [
-	["1 Semua, pantulan penuh", ["Pantulan", "Glow", "Hujan", "Percikan", "Uap"]],
-	["2 Pantulan 1/2", ["Pantulan", "Pantulan 1/2", "Glow", "Hujan", "Percikan", "Uap"]],
-	["3 Pantulan 1/2 + 30Hz", ["Pantulan", "Pantulan 1/2", "Pantulan 30Hz", "Glow", "Hujan", "Percikan", "Uap"]],
-	["4 Tanpa pantulan", ["Glow", "Hujan", "Percikan", "Uap"]],
-	["5 No.2 tanpa glow", ["Pantulan", "Pantulan 1/2", "Hujan", "Percikan", "Uap"]],
-	["6 No.2 tanpa hujan+cipratan", ["Pantulan", "Pantulan 1/2", "Glow", "Uap"]],
-	["7 Semua efek mati", []],
-	["8 No.7 tanpa lampu", [], true],
-	["9 Ulang no.1 (cek HP panas)", ["Pantulan", "Glow", "Hujan", "Percikan", "Uap"]],
+	["1 Bawaan (semua efek)", EFEK, ""],
+	["2 Semua efek mati", [], ""],
+	["3 No.2 tanpa lampu", [], "gelap"],
+	["4 No.2 shader tekstur saja", [], "tekstur"],
+	["5 No.2 resolusi 3D 50%", [], "skala"],
+	["6 No.2 tanpa dunia", [], "kosong"],
+	["7 No.1 resolusi 3D 50%", EFEK, "skala"],
+	["8 Ulang no.1 (cek HP panas)", EFEK, ""],
 ]
 
+var _skrip_us := 0
+var _skrip_mulai := 0
+var _penanda: Node
 
-## Coba setiap susunan di tempat yang sama (layar dibiarkan, pemain diam): 1 detik pemanasan + 4 detik diukur, lalu tampilkan tabel.
-## Susunan terakhir mengulang yang pertama: bila jauh lebih lambat, HP menurunkan kecepatan karena panas.
+
+class PenandaAwal extends Node:
+	var panel
+	func _process(_d: float) -> void:
+		panel._skrip_mulai = Time.get_ticks_usec()
+
+
+## Waktu semua _process skrip per frame: penanda prioritas paling awal (PenandaAwal) sampai panel ini (paling akhir).
+func _pasang_penanda() -> void:
+	process_priority = 100000
+	_penanda = PenandaAwal.new()
+	_penanda.panel = self
+	_penanda.process_priority = -100000
+	get_parent().add_child.call_deferred(_penanda)
+
+
+func _terapkan(susunan: Array) -> void:
+	var nyala: Array = susunan[1]
+	var pilihan: String = susunan[2]
+	for k in _s:
+		(_s[k] as Button).button_pressed = k == "Grid lampu" or nyala.has(k)
+	var cahaya := _cari("Dunia/Pencahayaan")
+	if cahaya:
+		cahaya.set("tanpa_lampu", pilihan == "gelap")
+	RenderingServer.global_shader_parameter_set("mode_uji", 1 if pilihan == "tekstur" else 0)
+	get_viewport().scaling_3d_scale = 0.5 if pilihan == "skala" else 1.0
+	var dunia := _cari("Dunia") as Node3D
+	if dunia:
+		dunia.visible = pilihan != "kosong"
+
+
+## Coba setiap susunan di tempat yang sama (layar dibiarkan, pemain diam): 1 detik pemanasan + 4 detik diukur.
+## Vsync dimatikan selama pengukuran (bila HP mengizinkan) supaya angka tidak menempel di 16,7 / 33,3 / 50 ms.
 func _ukur_otomatis() -> void:
 	if _mengukur:
 		return
@@ -176,28 +213,27 @@ func _ukur_otomatis() -> void:
 	var awal := {}
 	for k in _s:
 		awal[k] = (_s[k] as Button).button_pressed
-	var baris := PackedStringArray(["Ukur otomatis (ms per frame, FPS):"])
+	var vsync_awal := DisplayServer.window_get_vsync_mode()
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var vsync := "mati" if DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED else "tetap nyala"
+	var baris := PackedStringArray(["Ukur (vsync %s)          frame  FPS skrip" % vsync])
 	for i in SUSUNAN.size():
 		var nama: String = SUSUNAN[i][0]
-		var nyala: Array = SUSUNAN[i][1]
-		for k in _s:
-			(_s[k] as Button).button_pressed = k == "Grid lampu" or nyala.has(k)
-		var cahaya := _cari("Dunia/Pencahayaan")
-		if cahaya:
-			cahaya.set("tanpa_lampu", SUSUNAN[i].size() > 2)
+		_terapkan(SUSUNAN[i])
 		_hasil = "\n".join(baris) + "\n%s ... (%d/%d)" % [nama, i + 1, SUSUNAN.size()]
 		await get_tree().create_timer(1.0).timeout
 		_ukur_ms = 0.0
 		_ukur_n = 0
+		_skrip_us = 0
 		await get_tree().create_timer(4.0).timeout
 		var ms := _ukur_ms / maxi(_ukur_n, 1)
-		baris.append("%-28s %5.1f ms %3.0f" % [nama, ms, 1000.0 / maxf(ms, 0.1)])
+		var skrip := _skrip_us / 1000.0 / maxi(_ukur_n, 1)
+		baris.append("%-28s %5.1f %4.0f %4.1f" % [nama, ms, 1000.0 / maxf(ms, 0.1), skrip])
+	_terapkan(["", [], ""])
 	for k in awal:
 		(_s[k] as Button).button_pressed = awal[k]
-	var c := _cari("Dunia/Pencahayaan")
-	if c:
-		c.set("tanpa_lampu", false)
-	baris.append("Ketuk FPS untuk menutup.")
+	DisplayServer.window_set_vsync_mode(vsync_awal)
+	baris.append("frame dan skrip dalam ms. Ketuk FPS untuk menutup.")
 	_hasil = "\n".join(baris)
 	_mengukur = false
 
@@ -264,6 +300,8 @@ func _process(delta: float) -> void:
 	_ms[_i] = delta * 1000.0
 	_ukur_ms += delta * 1000.0
 	_ukur_n += 1
+	if _skrip_mulai > 0:
+		_skrip_us += Time.get_ticks_usec() - _skrip_mulai
 	_i = (_i + 1) % RIWAYAT
 	_jeda -= delta
 	if _jeda > 0.0:

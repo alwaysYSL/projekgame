@@ -81,6 +81,10 @@ bayangan_dinamis={
 "type": "int",
 "value": 0
 }
+mode_uji={
+"type": "int",
+"value": 0
+}
 refleksi={
 "type": "sampler2D",
 "value": ""

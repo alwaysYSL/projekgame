@@ -35,16 +35,19 @@ vec3 ke_linear(vec3 c) {
 }
 
 // Isi sel grid di titik P: (awal lampu, jumlah lampu, awal bayangan, jumlah bayangan). Di luar grid = kosong.
-vec4 sel_grid(vec3 P) {
+// Tekstur grid RGBA8: (awal rendah, awal tinggi, jumlah lampu, jumlah bayangan); bayangan menyusul daftar lampu.
+ivec4 sel_grid(vec3 P) {
 	ivec2 s = ivec2(floor((P.xz - grid_info.xy) * grid_info.z));
 	if (any(lessThan(s, ivec2(0))) || any(greaterThanEqual(s, grid_ukuran))) {
-		return vec4(0.0);
+		return ivec4(0);
 	}
-	return texelFetch(lampu_grid, s, 0);
+	ivec4 g = ivec4(texelFetch(lampu_grid, s, 0) * 255.0 + 0.5);
+	int o = g.x + g.y * 256;
+	return ivec4(o, g.z, o + g.z, g.w);
 }
 
 int indeks_grid(int k) {
-	return int(texelFetch(lampu_indeks, ivec2(k & 255, k >> 8), 0).r);
+	return int(texelFetch(lampu_indeks, ivec2(k & 255, k >> 8), 0).r * 255.0 + 0.5);
 }
 
 vec3 satu_lampu(int i, vec3 P, vec3 N, bool billboard) {
@@ -67,14 +70,14 @@ vec3 satu_lampu(int i, vec3 P, vec3 N, bool billboard) {
 vec3 cahaya(vec3 P, vec3 N, bool billboard, float t) {
 	vec3 L = AMBIEN * (0.72 + 0.28 * clamp(N.y, 0.0, 1.0) + 0.08 * clamp(-N.x, 0.0, 1.0));
 	if (grid_aktif) {
-		vec4 g = sel_grid(P);
-		int o = int(g.x);
-		int n = int(g.y);
+		ivec4 g = sel_grid(P);
+		int o = g.x;
+		int n = g.y;
 		for (int j = 0; j < n; j++) {
 			L += satu_lampu(indeks_grid(o + j), P, N, billboard);
 		}
 		for (int j = 0; j < lampu_dinamis; j++) {
-			L += satu_lampu(int(texelFetch(lampu_data, ivec2(j, 2), 0).r), P, N, billboard);
+			L += satu_lampu(int(texelFetch(lampu_data, ivec2(j, 2), 0).r + 0.5), P, N, billboard);
 		}
 	} else {
 		for (int i = 0; i < lampu_jumlah; i++) {
@@ -102,14 +105,14 @@ float spekular(vec3 P, vec3 N, vec3 C, float t) {
 	float s = 0.0;
 	vec3 v = normalize(C - P);
 	if (grid_aktif) {
-		vec4 g = sel_grid(P);
-		int o = int(g.x);
-		int n = int(g.y);
+		ivec4 g = sel_grid(P);
+		int o = g.x;
+		int n = g.y;
 		for (int j = 0; j < n; j++) {
 			s += satu_kilau(indeks_grid(o + j), P, N, v);
 		}
 		for (int j = 0; j < lampu_dinamis; j++) {
-			s += satu_kilau(int(texelFetch(lampu_data, ivec2(j, 2), 0).r), P, N, v);
+			s += satu_kilau(int(texelFetch(lampu_data, ivec2(j, 2), 0).r + 0.5), P, N, v);
 		}
 	} else {
 		for (int i = 0; i < lampu_jumlah; i++) {
@@ -144,14 +147,14 @@ vec3 cahaya_lantai(vec3 P, vec3 N, vec3 C, out float s) {
 	s = 0.0;
 	vec3 v = normalize(C - P);
 	if (grid_aktif) {
-		vec4 g = sel_grid(P);
-		int o = int(g.x);
-		int n = int(g.y);
+		ivec4 g = sel_grid(P);
+		int o = g.x;
+		int n = g.y;
 		for (int j = 0; j < n; j++) {
 			satu_lantai(indeks_grid(o + j), P, N, v, L, s);
 		}
 		for (int j = 0; j < lampu_dinamis; j++) {
-			satu_lantai(int(texelFetch(lampu_data, ivec2(j, 2), 0).r), P, N, v, L, s);
+			satu_lantai(int(texelFetch(lampu_data, ivec2(j, 2), 0).r + 0.5), P, N, v, L, s);
 		}
 	} else {
 		for (int i = 0; i < lampu_jumlah; i++) {
@@ -177,14 +180,14 @@ float satu_bayangan(int i, vec3 P) {
 float bayangan_lantai(vec3 P) {
 	float occ = 1.0;
 	if (grid_aktif) {
-		vec4 g = sel_grid(P);
-		int o = int(g.z);
-		int n = int(g.w);
+		ivec4 g = sel_grid(P);
+		int o = g.z;
+		int n = g.w;
 		for (int j = 0; j < n; j++) {
 			occ *= satu_bayangan(indeks_grid(o + j), P);
 		}
 		for (int j = 0; j < bayangan_dinamis; j++) {
-			occ *= satu_bayangan(int(texelFetch(lampu_data, ivec2(j, 5), 0).r), P);
+			occ *= satu_bayangan(int(texelFetch(lampu_data, ivec2(j, 5), 0).r + 0.5), P);
 		}
 	} else {
 		for (int i = 0; i < bayangan_jumlah; i++) {

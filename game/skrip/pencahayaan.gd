@@ -38,7 +38,7 @@ var _asal := Vector2.ZERO
 
 
 func _ready() -> void:
-	_gambar = Image.create(MAKS, 6, false, Image.FORMAT_RGBAF)
+	_gambar = Image.create(MAKS, 6, false, Image.FORMAT_RGBAH)   # float 16 bit: GPU Mali membaca 2x lebih cepat dari 32 bit
 	_tekstur = ImageTexture.create_from_image(_gambar)
 	RenderingServer.global_shader_parameter_set("lampu_data", _tekstur)
 	RenderingServer.global_shader_parameter_set("grid_aktif", false)
@@ -206,21 +206,23 @@ func _bangun_grid() -> void:
 	for c in w * h:
 		total += (sel_l[c] as Array).size() + (sel_b[c] as Array).size()
 	var tinggi_indeks := maxi(1, ceili(float(total) / LEBAR_INDEKS))
-	var grid := Image.create(w, h, false, Image.FORMAT_RGBAF)
-	var indeks := Image.create(LEBAR_INDEKS, tinggi_indeks, false, Image.FORMAT_RF)
+	# format 8 bit (dibaca GPU dengan kecepatan penuh): grid = (awal rendah, awal tinggi, jumlah lampu, jumlah bayangan),
+	# daftar bayangan sel langsung menyusul daftar lampunya; indeks = nomor lampu/bayangan (< 256)
+	var grid := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var indeks := Image.create(LEBAR_INDEKS, tinggi_indeks, false, Image.FORMAT_R8)
 	_grid_isi.resize(w * h * 2)
 	var o := 0
 	for c in w * h:
 		var a: Array = sel_l[c]
 		var bb: Array = sel_b[c]
-		grid.set_pixel(c % w, c / w, Color(o, a.size(), o + a.size(), bb.size()))
+		grid.set_pixel(c % w, c / w, Color8(o & 255, (o >> 8) & 255, mini(a.size(), 255), mini(bb.size(), 255)))
 		_grid_isi[c * 2] = a.size()
 		_grid_isi[c * 2 + 1] = bb.size()
 		for v in a:
-			indeks.set_pixel(o % LEBAR_INDEKS, o / LEBAR_INDEKS, Color(v, 0, 0))
+			indeks.set_pixel(o % LEBAR_INDEKS, o / LEBAR_INDEKS, Color8(v, 0, 0))
 			o += 1
 		for v in bb:
-			indeks.set_pixel(o % LEBAR_INDEKS, o / LEBAR_INDEKS, Color(v, 0, 0))
+			indeks.set_pixel(o % LEBAR_INDEKS, o / LEBAR_INDEKS, Color8(v, 0, 0))
 			o += 1
 	_grid_tekstur = ImageTexture.create_from_image(grid)
 	_indeks_tekstur = ImageTexture.create_from_image(indeks)
