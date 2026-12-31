@@ -1,0 +1,215 @@
+{
+	"catatan": "Ditulis tangan. Lihat skrip/cerita.gd untuk bentuk data. Jam lewat tengah malam terus naik: 25.0 = 01:00.",
+	"mulai": {"menit": 1140, "uang": 20000, "lokasi": "gang"},
+	"waktu": {
+		"menit_per_detik": 0.5,
+		"selesai": 29.5,
+		"akhir": [
+			["narasi", "Azan subuh terdengar dari mushola. Hujan sudah reda, jalan masih basah."],
+			["pemain", "Sudah pagi. Malam ini panjang juga."],
+			["narasi", "Malam di kota kecil selesai. Kamu masih bisa berjalan-jalan, atau kembali ke menu utama lewat menu jeda."]
+		],
+		"hujan": [[19.0, 0.85], [20.5, 1.0], [22.5, 0.8], [24.0, 0.55], [25.5, 0.35], [27.0, 0.15], [28.5, 0.0]],
+		"terang": [[19.0, 0.0], [27.5, 0.0], [29.5, 1.0]]
+	},
+	"lokasi": {
+		"gang": {"nama": "Gang Melati", "adegan": "res://adegan/lokasi_gang.tscn"},
+		"pasar": {"nama": "Jalan Pasar", "adegan": "res://adegan/lokasi_pasar.tscn"}
+	},
+	"interaksi": {
+		"ke_pasar": {"jenis": "pintu", "label": "Jalan Pasar >", "baris": [], "pindah": {"lokasi": "pasar", "titik": "kiri"}},
+		"ke_gang": {"jenis": "pintu", "label": "< Gang Melati", "baris": [], "pindah": {"lokasi": "gang", "titik": "kanan"}},
+
+		"bu_sari": {
+			"nama": "Bu Sari",
+			"mulai": [
+				{"syarat": {"flag": "beli_teh"}, "ke": "lagi"},
+				{"ke": "awal"}
+			],
+			"simpul": {
+				"awal": {
+					"baris": [
+						["npc", "Eh, Mas. Hujannya dari sore nggak berhenti-berhenti."],
+						["pemain", "Iya, Bu. Numpang neduh sebentar, ya."],
+						["npc", "Monggo. Teh anget tiga ribu, pulsa juga ada."]
+					],
+					"pilihan": [
+						{"teks": "Teh anget satu, Bu. (Rp3.000)", "syarat": {"uang_min": 3000}, "ke": "teh"},
+						{"teks": "Nanti saja, Bu.", "ke": "nanti"}
+					]
+				},
+				"teh": {
+					"efek": {"uang": -3000, "flag": {"beli_teh": true}, "menit": 5},
+					"baris": [
+						["npc", "Siap. Ini, masih panas. Hati-hati."],
+						["narasi", "Gelasnya hangat di tangan. Uang tinggal {uang}."],
+						["npc", "Tapi bon yang kemarin jangan lupa, lho."]
+					]
+				},
+				"nanti": {"baris": [["npc", "Ya sudah. Kalau dingin, mampir lagi."]]},
+				"lagi": {"baris": [["npc", "Tehnya enak, to? Jam segini biasanya hujan mulai reda."]]}
+			}
+		},
+		"pak_rt": {
+			"nama": "Pak RT",
+			"mulai": [
+				{"syarat": {"flag": "pesan_sampai"}, "ke": "selesai"},
+				{"syarat": {"flag": "pesan_rt"}, "ke": "ingat"},
+				{"ke": "awal"}
+			],
+			"simpul": {
+				"awal": {
+					"baris": [
+						["npc", "Mas, kebetulan. Bisa minta tolong?"],
+						["npc", "Bilang ke Pak Darto, hansip di Jalan Pasar: ronda malam ini mulai jam sebelas."]
+					],
+					"pilihan": [
+						{"teks": "Siap, Pak. Saya sampaikan.", "efek": {"flag": {"pesan_rt": true}}, "ke": "terima"},
+						{"teks": "Wah, saya buru-buru, Pak.", "ke": "tolak"}
+					]
+				},
+				"terima": {"baris": [["npc", "Matur nuwun. Jalan Pasar di ujung kanan gang ini."]]},
+				"tolak": {"baris": [["npc", "Ya sudah. Kalau sempat saja."]]},
+				"ingat": {"baris": [["npc", "Pak Darto sudah dikabari? Hansip yang pakai seragam hijau."]]},
+				"selesai": {"baris": [["npc", "Sudah sampai pesannya? Wah, terima kasih, Mas. Kopi kapan-kapan saya traktir."]]}
+			}
+		},
+		"joko": {
+			"nama": "Mas Joko",
+			"mulai": [{"syarat": {"flag": "makan_bakso"}, "ke": "lagi"}, {"ke": "awal"}],
+			"simpul": {
+				"awal": {
+					"baris": [["npc", "Bakso, Mas? Kuahnya baru mendidih. Dua belas ribu."]],
+					"pilihan": [
+						{"teks": "Satu mangkuk. (Rp12.000)", "syarat": {"uang_min": 12000}, "ke": "makan"},
+						{"teks": "Lain kali, Mas.", "ke": "nanti"}
+					]
+				},
+				"makan": {
+					"efek": {"uang": -12000, "flag": {"makan_bakso": true}, "menit": 15},
+					"baris": [["narasi", "Kuahnya panas, sambalnya pedas. Hujan jadi tidak terasa."], ["npc", "Mantap, to?"]]
+				},
+				"nanti": {"baris": [["npc", "Siap. Saya mangkal sampai jam satu."]]},
+				"lagi": {"baris": [["npc", "Kenyang, Mas? Hati-hati, jalanan licin."]]}
+			}
+		},
+		"joko_kedua": {"nama": "Mas Joko", "potret": "joko", "acak": ["Nunggu hujan reda, Mas.", "Motor saya di bengkel, jalan kaki saja."]},
+		"mbah": {"nama": "Mbah Karto", "acak": ["Hujan begini enaknya tidur, Le.", "Dulu jalan ini masih sawah semua."]},
+		"montir": {"nama": "Bang Ucok", "acak": ["Busi basah, motornya rewel.", "Tambal ban? Besok pagi saja, Mas."]},
+		"mas_kacamata": {"nama": "Mas Dimas", "acak": ["Sinyal hilang terus kalau hujan.", "Lagi nunggu jemputan."]},
+		"pemuda": {"nama": "Andi", "acak": ["Indomie paling enak pas hujan, Mas.", "Mau nonton bola nanti malam."]},
+		"anak": {"nama": "Bima", "acak": ["Bolanya jangan diambil, ya!", "Ibu bilang jangan main jauh-jauh."]},
+		"gadis": {"nama": "Rina", "acak": ["Ojolnya muter-muter terus, nggak sampai-sampai.", "Payung saya ketinggalan di kampus."]},
+		"ibu_payung": {"nama": "Ibu", "potret": "warga_ibu_13", "acak": ["Permisi, Mas.", "Licin, hati-hati."]},
+
+		"hansip": {
+			"nama": "Pak Darto",
+			"mulai": [
+				{"syarat": {"flag": "pesan_rt", "bukan_flag": "pesan_sampai"}, "ke": "pesan"},
+				{"syarat": {"flag": "pesan_sampai"}, "ke": "lagi"},
+				{"ke": "awal"}
+			],
+			"simpul": {
+				"awal": {"baris": [["npc", "Malam, Mas. Hati-hati, hujan begini maling suka keluar."]]},
+				"pesan": {
+					"baris": [
+						["pemain", "Pak Darto? Ada pesan dari Pak RT: ronda mulai jam sebelas."],
+						["npc", "Oh, jam sebelas. Siap, siap. Terima kasih sudah repot-repot."]
+					],
+					"efek": {"flag": {"pesan_sampai": true}, "uang": 10000},
+					"ke": "upah"
+				},
+				"upah": {"baris": [["narasi", "Pak Darto menyelipkan sepuluh ribu. \"Buat beli wedang,\" katanya. Uang jadi {uang}."]]},
+				"lagi": {"baris": [["npc", "Nanti mampir pos, Mas. Ada kopi tubruk."]]}
+			}
+		},
+		"tukang_parkir": {"nama": "Bang Udin", "acak": ["Kiri, kiri... yak, terus!", "Parkir dua ribu, Mas. Motor aman.", "Hujan-hujan begini yang parkir sepi."]},
+		"pengamen": {
+			"nama": "Yogi",
+			"mulai": [{"syarat": {"flag": "kasih_pengamen"}, "ke": "lagi"}, {"ke": "awal"}],
+			"simpul": {
+				"awal": {
+					"baris": [["npc", "Satu lagu buat yang lagi neduh, Mas?"]],
+					"pilihan": [
+						{"teks": "Kasih dua ribu. (Rp2.000)", "syarat": {"uang_min": 2000}, "ke": "kasih"},
+						{"teks": "Maaf, nggak ada receh.", "ke": "nanti"}
+					]
+				},
+				"kasih": {"efek": {"uang": -2000, "flag": {"kasih_pengamen": true}},
+					"baris": [["npc", "Makasih, Mas. Ini lagu buat hujan yang nggak reda-reda."], ["narasi", "Petikan gitarnya pelan, menyatu dengan suara hujan."]]},
+				"nanti": {"baris": [["npc", "Santai, Mas. Didengarkan saja sudah senang."]]},
+				"lagi": {"baris": [["npc", "Request lagu? Bebas, asal jangan yang sedih."]]}
+			}
+		},
+		"mbok_jamu": {
+			"nama": "Mbok Sum",
+			"mulai": [{"syarat": {"flag": "minum_jamu"}, "ke": "lagi"}, {"ke": "awal"}],
+			"simpul": {
+				"awal": {
+					"baris": [["npc", "Jamu, Le? Beras kencur, kunyit asam. Biar badan anget."]],
+					"pilihan": [
+						{"teks": "Beras kencur satu. (Rp5.000)", "syarat": {"uang_min": 5000}, "ke": "minum"},
+						{"teks": "Lain kali, Mbok.", "ke": "nanti"}
+					]
+				},
+				"minum": {"efek": {"uang": -5000, "flag": {"minum_jamu": true}, "menit": 5},
+					"baris": [["narasi", "Manis, sedikit pedas di tenggorokan. Badan memang jadi hangat."], ["npc", "Nah, to. Langsung seger."]]},
+				"nanti": {"baris": [["npc", "Mbok di sini sampai jam sembilan, Le."]]},
+				"lagi": {"baris": [["npc", "Jangan kehujanan, nanti masuk angin lagi."]]}
+			}
+		},
+		"ojol": {
+			"nama": "Raka",
+			"mulai": [{"syarat": {"jam_min": 23.0}, "ke": "larut"}, {"ke": "awal"}],
+			"simpul": {
+				"awal": {"baris": [["npc", "Halo? Iya, Pak, saya di depan fotokopi... Bentar ya, Mas, lagi telepon."]]},
+				"larut": {"baris": [["npc", "Jam segini orderan sepi. Mungkin pulang saja habis ini."]]}
+			}
+		},
+		"anak_jas_hujan": {"nama": "Tegar", "acak": ["Lihat! Cipratannya tinggi!", "Jas hujan baru, warnanya kuning!"]},
+		"pak_haji": {"nama": "Pak Haji Somad", "acak": ["Assalamualaikum. Mau ke mushola, Mas?", "Alhamdulillah, hujan itu rezeki."]},
+		"nenek_tongkat": {
+			"nama": "Mbah Ijah",
+			"mulai": [{"syarat": {"flag": "bantu_nenek"}, "ke": "lagi"}, {"ke": "awal"}],
+			"simpul": {
+				"awal": {
+					"baris": [["npc", "Le, mata Mbah sudah lamur. Mushola Al-Ikhlas masih jauh?"]],
+					"pilihan": [
+						{"teks": "Saya antar, Mbah.", "efek": {"flag": {"bantu_nenek": true}, "menit": 10}, "ke": "antar"},
+						{"teks": "Lurus saja, Mbah, di kanan jalan.", "ke": "arah"}
+					]
+				},
+				"antar": {"baris": [["narasi", "Kalian berjalan pelan sampai halaman mushola."], ["npc", "Gusti mberkahi, Le. Semoga rezekimu lancar."]]},
+				"arah": {"baris": [["npc", "Oh, kanan. Matur nuwun, Le."]]},
+				"lagi": {"baris": [["npc", "Mbah ingat kamu, yang baik hati itu."]]}
+			}
+		},
+		"gerobak_nasgor": {"jenis": "periksa", "nama": "Gerobak nasi goreng", "potret": "", "baris": [["narasi", "Wajannya masih panas, tapi Pak Man belum kelihatan. Mungkin sedang beli gas."]]},
+		"angkringan": {
+			"jenis": "periksa", "nama": "Angkringan", "potret": "",
+			"mulai": [{"syarat": {"flag": "wedang_jahe"}, "ke": "lagi"}, {"ke": "awal"}],
+			"simpul": {
+				"awal": {
+					"baris": [["narasi", "Ceret di atas arang berdesis. Ada nasi kucing, sate usus, dan wedang jahe."]],
+					"pilihan": [
+						{"teks": "Wedang jahe. (Rp4.000)", "syarat": {"uang_min": 4000}, "ke": "minum"},
+						{"teks": "Lihat-lihat saja.", "ke": ""}
+					]
+				},
+				"minum": {"efek": {"uang": -4000, "flag": {"wedang_jahe": true}, "menit": 10},
+					"baris": [["narasi", "Jahenya keras. Kamu duduk sebentar di bangku panjang, mendengarkan hujan."]]},
+				"lagi": {"baris": [["narasi", "Gelasmu tadi masih di bangku. Arangnya mulai meredup."]]}
+			}
+		},
+
+		"warga_ibu": {"nama": "Ibu", "acak": ["Permisi, Mas.", "Mau ke warung, keburu tutup.", "Licin, hati-hati jalannya.", "Anak saya belum pulang, hujan-hujan begini."]},
+		"warga_bapak": {"nama": "Bapak", "acak": ["Malam, Mas.", "Hujannya awet, ya.", "Mau beli rokok dulu.", "Jalan Pasar sekarang ramai, ya."]},
+		"warga_pemuda": {"nama": "Mas", "acak": ["Bro, ada korek?", "Lagi cari makan, yang buka apa ya jam segini?", "Sinyal jelek banget kalau hujan."]},
+		"warga_pemudi": {"nama": "Mbak", "acak": ["Maaf, Mas, saya buru-buru.", "Halte di sebelah mana, ya?", "Duh, sepatu basah semua."]},
+		"warga_anak": {"nama": "Anak", "acak": ["Hehe.", "Om, mau main bola?", "Aku disuruh beli kecap."]},
+		"warga_jas_hujan": {"nama": "Pengendara", "acak": ["Motor saya mogok di depan.", "Jas hujannya bocor, percuma."]},
+		"warga_kakek": {"nama": "Kakek", "acak": ["Dulu hujan begini sampai banjir sedengkul.", "Mau ke mushola, Le."]},
+		"warga_nenek": {"nama": "Nenek", "acak": ["Pelan-pelan saja, Le.", "Cucu Mbah kerja di Jakarta."]},
+		"warga_pekerja": {"nama": "Mas", "acak": ["Baru pulang lembur.", "Capek, Mas. Mau langsung tidur."]}
+	}
+}

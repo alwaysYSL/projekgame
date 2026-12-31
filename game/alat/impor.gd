@@ -1,27 +1,32 @@
-## Membangun adegan Godot dari data/adegan.json (hasil buat_v3.py).
-## Jalankan dari folder game/:
+## Membangun adegan Godot dari data lokasi (hasil buat_v3.py): Gang Melati (data/adegan.json) dan Jalan Pasar
+## (data/pasar/adegan.json). Jalankan dari folder game/:
 ##   godot --headless --import
-##   godot --headless --script res://alat/impor.gd            # buat ulang data/atlas/ dan adegan/dunia.tscn
+##   godot --headless --script res://alat/impor.gd            # atlas, bidang, dunia, dan adegan lokasi semua lokasi
 ##   godot --headless --script res://alat/impor.gd -- --utama # juga buat ulang adegan/utama.tscn
-##   godot --headless --import                                # impor atlas yang baru dibuat
-## dunia.tscn selalu ditimpa (isinya dari Python). utama.tscn hanya dibuat jika belum ada
-## atau diminta dengan --utama, supaya suntingan Anda di sana tidak hilang.
+##   godot --headless --script res://alat/impor.gd -- pasar   # hanya lokasi tertentu
+## Per lokasi: data/<..>/atlas/, adegan/<..>/bidang.scn, bidang_pantul.scn, dunia.tscn (selalu ditimpa, isinya dari
+## Python) dan adegan/lokasi_<id>.tscn (dunia + warga, pejalan, motor, suara setempat, titik interaksi).
+## utama.tscn (pemain, kamera, hujan, UI, pengatur lokasi) hanya dibuat jika belum ada atau diminta dengan --utama,
+## supaya suntingan Anda di sana tidak hilang.
 extends SceneTree
 
-const DATA := "res://data/adegan.json"
-const DUNIA := "res://adegan/dunia.tscn"
 const UTAMA := "res://adegan/utama.tscn"
+## Jalur berkas per lokasi. Gang Melati memakai jalur lama (sebelum ada lokasi kedua).
+const LOKASI := {
+	"gang": {"data": "res://data/adegan.json", "tekstur": "res://data/tekstur/", "atlas": "res://data/atlas/",
+			"bidang": "res://adegan/bidang.scn", "pantul": "res://adegan/bidang_pantul.scn",
+			"dunia": "res://adegan/dunia.tscn", "adegan": "res://adegan/lokasi_gang.tscn"},
+	"pasar": {"data": "res://data/pasar/adegan.json", "tekstur": "res://data/pasar/tekstur/",
+			"atlas": "res://data/pasar/atlas/", "bidang": "res://adegan/pasar/bidang.scn",
+			"pantul": "res://adegan/pasar/bidang_pantul.scn", "dunia": "res://adegan/pasar/dunia.tscn",
+			"adegan": "res://adegan/lokasi_pasar.tscn"},
+}
 
 const LAPIS_DUNIA := 1
 const LAPIS_LANTAI := 2
 const LAPIS_EFEK := 16
 
-const TEKSTUR := "res://data/tekstur/"
-const ATLAS := "res://data/atlas/"
 const ATLAS_MAKS := 4096              # sisi atlas paling besar (batas aman tekstur GPU HP)
-const BIDANG := "res://adegan/bidang.scn"
-## Bidang yang hanya digambar kamera pantulan (tanpa lantai, kisi lebih jarang). Dipasang kamera.gd saat main.
-const BIDANG_PANTUL := "res://adegan/bidang_pantul.scn"
 const LAPIS_PANTUL := 32              # hanya kamera pantulan
 const LAPIS_BIDANG := 64              # hanya kamera utama
 
@@ -50,23 +55,51 @@ const SHADER_RIAK := "res://shader/riak.gdshader"
 
 var _atlas := {}
 var _atlas_berubah := false
+# jalur lokasi yang sedang dibangun (lihat LOKASI)
+var TEKSTUR := ""
+var ATLAS := ""
+var BIDANG := ""
+var BIDANG_PANTUL := ""
+var DUNIA := ""
 
 
 func _init() -> void:
-	var d = JSON.parse_string(FileAccess.get_file_as_string(DATA))
-	if not d is Dictionary:
-		push_error("Tidak bisa membaca " + DATA)
-		quit(1)
-		return
+	var argumen := OS.get_cmdline_user_args()
+	var pilih: Array = []
+	for a in argumen:
+		if LOKASI.has(a):
+			pilih.append(a)
+	if pilih.is_empty():
+		pilih = LOKASI.keys()
 	DirAccess.make_dir_recursive_absolute("res://adegan")
-	if not _buat_atlas(d):
-		quit(1)
-		return
-	_simpan(_bangun_bidang(d, KISI_UTAMA), BIDANG)
-	_simpan(_bangun_bidang(d, KISI_PANTUL), BIDANG_PANTUL)
-	_simpan(_bangun_dunia(d), DUNIA)
-	if "--utama" in OS.get_cmdline_user_args() or not FileAccess.file_exists(UTAMA):
-		_simpan(_bangun_utama(d), UTAMA)
+	for id in pilih:
+		var j: Dictionary = LOKASI[id]
+		if not FileAccess.file_exists(j.data):
+			push_warning("Lokasi %s: %s belum ada, dilewati (jalankan buat_v3.py)" % [id, j.data])
+			continue
+		var d = JSON.parse_string(FileAccess.get_file_as_string(j.data))
+		if not d is Dictionary:
+			push_error("Tidak bisa membaca " + j.data)
+			quit(1)
+			return
+		print("== lokasi ", id)
+		TEKSTUR = j.tekstur
+		ATLAS = j.atlas
+		BIDANG = j.bidang
+		BIDANG_PANTUL = j.pantul
+		DUNIA = j.dunia
+		_atlas = {}
+		_atlas_berubah = false
+		DirAccess.make_dir_recursive_absolute(BIDANG.get_base_dir())
+		if not _buat_atlas(d):
+			quit(1)
+			return
+		_simpan(_bangun_bidang(d, KISI_UTAMA), BIDANG)
+		_simpan(_bangun_bidang(d, KISI_PANTUL), BIDANG_PANTUL)
+		_simpan(_bangun_dunia(d), DUNIA)
+		_simpan(_bangun_lokasi(d, id), j.adegan)
+	if "--utama" in argumen or not FileAccess.file_exists(UTAMA):
+		_simpan(_bangun_utama(), UTAMA)
 	quit()
 
 
@@ -75,14 +108,91 @@ static func g(v: Array) -> Vector3:
 	return Vector3(v[0], v[1], -v[2])
 
 
+## Simpan adegan, tetapi hanya bila isinya sungguh berubah. Godot memberi nomor acak baru ke setiap node
+## (unique_id) dan sumber daya (id) setiap kali adegan disimpan, jadi tanpa ini setiap impor mengubah semua berkas
+## adegan dan git mencatat perubahan yang bukan perubahan.
+##   .tscn (teks): disimpan ke berkas sementara, lalu dibandingkan dengan yang lama tanpa nomor acak itu.
+##   .scn (biner, mesh gabungan): sidik isi (mesh, bahan, lapis) disimpan sebagai meta "sidik" di mesh pertama dan
+##   dibandingkan dengan sidik berkas lama (lihat _mesh_pertama).
 func _simpan(root: Node, path: String) -> void:
 	_milik(root, root)
+	var biner := path.ends_with(".scn")
+	if biner:
+		var sidik := _sidik(root)
+		if sidik != "" and _sidik_berkas(path) == sidik:
+			print("%s: tidak berubah" % path)
+			root.free()
+			return
+		_mesh_pertama(root).set_meta("sidik", sidik)
 	var ps := PackedScene.new()
 	var err := ps.pack(root)
-	if err == OK:
-		err = ResourceSaver.save(ps, path, ResourceSaver.FLAG_COMPRESS if path.ends_with(".scn") else ResourceSaver.FLAG_NONE)
-	print("%s: %s" % [path, "tersimpan" if err == OK else "GAGAL %d" % err])
 	root.free()
+	if err != OK:
+		print("%s: GAGAL %d" % [path, err])
+		return
+	if biner:
+		err = ResourceSaver.save(ps, path, ResourceSaver.FLAG_COMPRESS)
+		print("%s: %s" % [path, "tersimpan" if err == OK else "GAGAL %d" % err])
+		return
+	var sementara := path.get_basename() + ".baru.tscn"
+	err = ResourceSaver.save(ps, sementara)
+	if err != OK:
+		print("%s: GAGAL %d" % [path, err])
+		return
+	if FileAccess.file_exists(path) and _tanpa_nomor(FileAccess.get_file_as_string(path)) == _tanpa_nomor(FileAccess.get_file_as_string(sementara)):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(sementara))
+		print("%s: tidak berubah" % path)
+		return
+	err = DirAccess.rename_absolute(ProjectSettings.globalize_path(sementara), ProjectSettings.globalize_path(path))
+	print("%s: %s" % [path, "tersimpan" if err == OK else "GAGAL %d" % err])
+
+
+## Teks adegan tanpa nomor acak: unique_id node dan akhiran acak id sumber daya ("3_u8x61", "Environment_5wxti").
+func _tanpa_nomor(teks: String) -> String:
+	var re := RegEx.new()
+	re.compile(" unique_id=\\d+")
+	teks = re.sub(teks, "", true)
+	re.compile("((?:ExtResource|SubResource)\\(\"|\\bid=\")([^\"]*)_[a-z0-9]{5}\"")
+	return re.sub(teks, "$1$2\"", true)
+
+
+## Sidik isi adegan mesh gabungan: nama, lapis, data mesh, shader, dan parameter bahan setiap MeshInstance3D.
+func _sidik(root: Node) -> String:
+	var h := HashingContext.new()
+	h.start(HashingContext.HASH_SHA256)
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		h.update(("%s|%d|%d" % [root.get_path_to(mi), mi.layers, mi.cast_shadow]).to_utf8_buffer())
+		for i in mi.mesh.get_surface_count():
+			h.update(var_to_bytes(mi.mesh.surface_get_arrays(i)))
+		h.update(var_to_bytes(mi.mesh.get_aabb()))
+		var bahan := mi.material_override as ShaderMaterial
+		if bahan:
+			h.update(bahan.shader.resource_path.to_utf8_buffer())
+			for u in bahan.shader.get_shader_uniform_list():
+				var v = bahan.get_shader_parameter(u.name)
+				h.update((String(u.name) + "=" + (v.resource_path if v is Resource else var_to_str(v))).to_utf8_buffer())
+	return h.finish().hex_encode()
+
+
+func _sidik_berkas(path: String) -> String:
+	if not ResourceLoader.exists(path):
+		return ""
+	var ps := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	if ps == null:
+		return ""
+	var n := ps.instantiate()
+	var mesh := _mesh_pertama(n)
+	var sidik := String(mesh.get_meta("sidik", "")) if mesh else ""
+	n.free()
+	return sidik
+
+
+## Sidik disimpan di mesh pertama, bukan di node akar: meta di node akar ikut tertulis sebagai timpaan di adegan
+## yang memasang adegan ini (dunia.tscn).
+func _mesh_pertama(root: Node) -> Mesh:
+	var daftar := root.find_children("*", "MeshInstance3D", true, false)
+	return (daftar[0] as MeshInstance3D).mesh if not daftar.is_empty() else null
 
 
 func _milik(n: Node, root: Node) -> void:
@@ -114,10 +224,12 @@ func _buat_atlas(d: Dictionary) -> bool:
 	for q in d.quads:
 		if gambar.has(q.tekstur):
 			continue
-		var g := Image.load_from_file(ProjectSettings.globalize_path(TEKSTUR + q.tekstur))
+		var jalur_g := ProjectSettings.globalize_path(TEKSTUR + q.tekstur)
+		var g := Image.load_from_file(jalur_g) if FileAccess.file_exists(jalur_g) else null
 		if g == null:
-			push_error("Tekstur tidak terbaca: " + q.tekstur)
-			continue
+			# tekstur lepas tidak ikut di repo: tanpa itu atlas yang ada tidak boleh ditimpa
+			push_error("Tekstur %s%s tidak ada. Jalankan dulu dari akar repo: python aset/buat_v3.py --cepat" % [TEKSTUR, q.tekstur])
+			return false
 		g.convert(Image.FORMAT_RGBA8)
 		gambar[q.tekstur] = g
 		nama.append(q.tekstur)
@@ -316,17 +428,21 @@ static func _cahaya_panggang(lampu: Array, P: Vector3, N: Vector3, papan: bool) 
 ## hanya dihitung di kisi yang mungkin lebih jarang.
 static func _zona_gerak(d: Dictionary) -> Array:
 	var k: Dictionary = d.kendaraan
-	var s: Dictionary = k.simpang
-	var u: Dictionary = k.utama
 	var y: float = d.jalan.aspal_y + 34.0
 	var r := 170.0 + 30.0                 # jangkauan lampu motor + posisi lampu di depan motor
-	return [
-		[Vector3(0.0, 72.0, -34.0), Vector3(float(d.info.end), 72.0, -34.0), 95.0 + 12.0],          # lampu tokoh
-		[Vector3(s.x, y, s.z_mulai), Vector3(s.x, y, s.z_lajur + s.jari), r],                       # jalan samping
-		[Vector3(s.x, y, s.z_lajur + s.jari), Vector3(s.x + s.jari, y, s.z_lajur), r],              # tikungan
-		[Vector3(s.x + s.jari, y, s.z_lajur), Vector3(s.x_akhir, y, s.z_lajur), r],                 # lajur sisi kamera
-		[Vector3(u.x_akhir, y, u.z), Vector3(u.x_mulai, y, u.z), r],                                # lajur dekat trotoar
-	]
+	var x0: float = float(d.info.get("mulai", 0.0)) - 200.0
+	var zona := [[Vector3(x0, 72.0, -34.0), Vector3(float(d.info.end) + 200.0, 72.0, -34.0), 95.0 + 12.0]]  # lampu tokoh
+	for kunci in k:
+		var s = k[kunci]
+		if not s is Dictionary:
+			continue
+		if s.has("z_mulai"):                                                                        # jalan samping
+			zona.append([Vector3(s.x, y, s.z_mulai), Vector3(s.x, y, s.z_lajur + s.jari), r])
+			zona.append([Vector3(s.x, y, s.z_lajur + s.jari), Vector3(s.x + s.jari, y, s.z_lajur), r])   # tikungan
+			zona.append([Vector3(s.x + s.jari, y, s.z_lajur), Vector3(s.x_akhir, y, s.z_lajur), r])
+		elif s.has("x_mulai") and s.has("z"):                                                       # lajur jalan utama
+			zona.append([Vector3(s.x_akhir, y, s.z), Vector3(s.x_mulai, y, s.z), r])
+	return zona
 
 
 static func _di_zona(zona: Array, p: Vector3) -> bool:
@@ -687,6 +803,17 @@ func _warga(d: Dictionary, root: Node) -> void:
 			var b := _node("Bayangan", s, "Node3D", "res://skrip/bayangan.gd")
 			b.position = Vector3(0, 0, -1)
 			b.set("kuat", w.bayangan)
+		if String(w.get("id", "")) != "":
+			_interaktif(s, w.id, 0.0)
+
+
+## Titik interaksi (cerita/cerita.json) sebagai anak node. tinggi = tinggi ikon di atas titik node.
+func _interaktif(induk: Node, id: String, x: float, tinggi := 100.0) -> Node:
+	var it := _node("Interaksi", induk, "Node3D", "res://skrip/interaktif.gd")
+	it.position = Vector3(x, 0, 0)
+	it.set("id", id)
+	it.set("tinggi_ikon", tinggi)
+	return it
 
 
 # ------------------------------------------------------------------ utama (gameplay)
@@ -732,16 +859,80 @@ func _bayangan(induk: Node, pos: Vector3, rx: float, rz: float, kuat: float) -> 
 	b.set("kuat", kuat)
 
 
-func _bangun_utama(d: Dictionary) -> Node3D:
+## Adegan satu lokasi: dunia statis + yang bergerak dan bersuara di lokasi itu + titik interaksi.
+## Dipasang skrip/lokasi.gd ke dalam utama.tscn (anak-anaknya dipindah ke akar Utama).
+func _bangun_lokasi(d: Dictionary, id: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Lokasi_" + id
+	root.set_meta("bidang_pantul", BIDANG_PANTUL)
+	var kend: Dictionary = d.kendaraan
+	var sk: float = kend.get("skala", 1.0)
+	var dunia := (ResourceLoader.load(DUNIA, "", ResourceLoader.CACHE_MODE_REPLACE) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	root.add_child(dunia)
+
+	# pejalan (berjalan bolak-balik, bisa diajak bicara)
+	for i in d.get("pejalan", []).size():
+		var pj: Dictionary = d.pejalan[i]
+		var n := _node("Pejalan_%02d_%s" % [i, pj.id], root, "Node3D", "res://skrip/pejalan.gd")
+		n.position = Vector3(pj.x_awal, 0, -float(pj.z))
+		for k in ["kecepatan", "x_awal", "x_mulai", "x_akhir", "animasi_diam"]:
+			n.set(k, pj[k])
+		var s := _sprite("Sprite", n, pj.animasi)
+		s.set("fps", 10.0)
+		_bayangan(n, Vector3(0, 0, -1), 15, 6, 0.55)
+		if String(pj.get("id", "")) != "":
+			_interaktif(n, pj.id, 0.0)
+
+	# motor
+	if kend.has("simpang"):
+		var m1 := _node("MotorSimpang", root, "Node3D", "res://skrip/kendaraan.gd")
+		m1.set("mode", 0)
+		_sprite("Sprite", m1, kend.simpang.animasi_depan, "", sk)
+		_lampu("LampuDepan", m1, Vector3(0, 34, 24), Color(1.0, 0.95, 0.82), 170, 0.8)
+		_bayangan(m1, Vector3(0, 0, -1), 14, 7, 0.5)
+		_suara3d("Suara", m1, "res://suara/motor_lewat.ogg", -2.0, 220.0)
+	var lajur: Array = []
+	if kend.has("utama"):
+		lajur.append("utama")
+	for k in kend:
+		if String(k).begins_with("lajur_"):
+			lajur.append(k)
+	for i in lajur.size():
+		var k: String = lajur[i]
+		var m2 := _node("MotorUtama" if i == 0 else "Motor_" + k, root, "Node3D", "res://skrip/kendaraan.gd")
+		m2.set("mode", 1)
+		m2.set("jalur", k if k != "utama" else "")
+		_sprite("Sprite", m2, kend[k].animasi, "", sk)
+		_lampu("LampuDepan", m2, Vector3(-46, 34, 6), Color(1.0, 0.95, 0.85), 170, 0.8)
+		_bayangan(m2, Vector3(0, 0, -2), 31, 7, 0.5)
+		_suara3d("Suara", m2, "res://suara/motor_lewat.ogg", 0.0 if i == 0 else -4.0, 260.0)
+
+	# pintu ke lokasi lain dan benda yang bisa diperiksa
+	for pt in d.info.get("pintu", []) + d.info.get("benda", []):
+		var n := _node("Titik_" + String(pt.id), root, "Node3D")
+		n.position = Vector3(pt.x, 0, -float(pt.get("z", 0.0)))
+		var it := _interaktif(n, pt.id, 0.0, float(pt.get("tinggi", 90.0)))
+		it.set("jarak", float(pt.get("jarak", 40.0)))
+
+	# suara setempat
+	if id == "gang":
+		var bu_sari: Node3D = dunia.get_node("Warga").get_child(0)
+		var radio := _suara3d("RadioWarung", root, "res://suara/radio_dangdut.ogg", -4.0, 120.0, "res://skrip/suara_latar.gd")
+		radio.position = bu_sari.position + Vector3(40, 60, -20)
+		if u_ok(d):
+			var u: Array = d.info.uap_bakso
+			var bk := _suara3d("TukangBakso", root, "res://suara/bakso_ketuk.ogg", -6.0, 140.0, "res://skrip/suara_latar.gd")
+			bk.position = Vector3(u[0], u[1] - 30.0, -u[2])
+	return root
+
+
+## Cangkang permainan: pemain, kamera, hujan, suara hujan, UI (dialog, kontrol sentuh, menu, panel debug), jam dan
+## cuaca, serta pengatur lokasi yang memasang adegan lokasi saat mulai.
+func _bangun_utama() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Utama"
 	root.set_script(load("res://skrip/utama.gd"))
-	var aspal: float = d.jalan.aspal_y
-	var simpang: Array = d.info.simpang
-	var kend: Dictionary = d.kendaraan
-
-	var dunia := (ResourceLoader.load(DUNIA, "", ResourceLoader.CACHE_MODE_REPLACE) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
-	root.add_child(dunia)
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LOKASI.gang.data))
 
 	var we := _node("Lingkungan", root, "WorldEnvironment") as WorldEnvironment
 	we.environment = _lingkungan()
@@ -758,28 +949,6 @@ func _bangun_utama(d: Dictionary) -> Node3D:
 		langkah.append(load("res://suara/langkah_%d.ogg" % i))
 	pemain.set("suara_langkah", langkah)
 
-	var ibu := _node("IbuPayung", root, "Node3D", "res://skrip/pejalan.gd")
-	ibu.position = Vector3(1320, 0, -34)
-	var s := _sprite("Sprite", ibu, "ibu_payung_jalan")
-	s.set("balik", true)
-	s.set("fps", 10.0)
-	_bayangan(ibu, Vector3(0, 0, -1), 15, 6, 0.55)
-
-	var sk: float = kend.get("skala", 1.0)
-	var m1 := _node("MotorSimpang", root, "Node3D", "res://skrip/kendaraan.gd")
-	m1.set("mode", 0)
-	_sprite("Sprite", m1, kend.simpang.animasi_depan, "", sk)
-	_lampu("LampuDepan", m1, Vector3(0, 34, 24), Color(1.0, 0.95, 0.82), 170, 0.8)
-	_bayangan(m1, Vector3(0, 0, -1), 14, 7, 0.5)
-	_suara3d("Suara", m1, "res://suara/motor_lewat.ogg", -2.0, 220.0)
-
-	var m2 := _node("MotorUtama", root, "Node3D", "res://skrip/kendaraan.gd")
-	m2.set("mode", 1)
-	_sprite("Sprite", m2, kend.utama.animasi, "", sk)
-	_lampu("LampuDepan", m2, Vector3(-46, 34, 6), Color(1.0, 0.95, 0.85), 170, 0.8)
-	_bayangan(m2, Vector3(0, 0, -2), 31, 7, 0.5)
-	_suara3d("Suara", m2, "res://suara/motor_lewat.ogg", 0.0, 260.0)
-
 	var hujan := _node("Hujan", root, "MultiMeshInstance3D", "res://skrip/hujan.gd") as MultiMeshInstance3D
 	hujan.layers = LAPIS_EFEK
 	hujan.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -789,28 +958,25 @@ func _bangun_utama(d: Dictionary) -> Node3D:
 	kam.set("tinggi", d.kamera.tinggi)
 	kam.set("horizon_px", d.kamera.horizon_px)
 	kam.set("jarak", d.kamera.D)
-	var akhir_x: float = d.info.end
-	kam.set("batas_kanan", akhir_x - 410.0)    # tepi kanan layar (di z 100) tetap di dalam bangunan terakhir
-	pemain.set("batas_kanan", akhir_x - 130.0)
 
-	# suara suasana
 	var sh := _node("SuaraHujan", root, "AudioStreamPlayer", "res://skrip/suara_latar.gd")
 	sh.set("stream", load("res://suara/hujan.ogg"))
 	sh.set("volume_db", -3.0)
-	var bu_sari: Node3D = dunia.get_node("Warga").get_child(0)
-	var radio := _suara3d("RadioWarung", root, "res://suara/radio_dangdut.ogg", -4.0, 120.0, "res://skrip/suara_latar.gd")
-	radio.position = bu_sari.position + Vector3(40, 60, -20)
-	if u_ok(d):
-		var u: Array = d.info.uap_bakso
-		var bk := _suara3d("TukangBakso", root, "res://suara/bakso_ketuk.ogg", -6.0, 140.0, "res://skrip/suara_latar.gd")
-		bk.position = Vector3(u[0], u[1] - 30.0, -u[2])
 
 	var dlg := _node("Dialog", root, "CanvasLayer", "res://skrip/dialog.gd")
 	dlg.set("pemain", pemain)
-	dlg.set("npc", bu_sari)
+	var lok := _node("Lokasi", root, "Node", "res://skrip/lokasi.gd")
+	lok.set("pemain", pemain)
+	lok.set("kamera", kam)
+	lok.set("dialog", dlg)
+	var waktu := _node("Waktu", root, "CanvasLayer", "res://skrip/waktu.gd")
+	waktu.set("dialog", dlg)
 	var sentuh := _node("KontrolSentuh", root, "CanvasLayer", "res://skrip/kontrol_sentuh.gd")
 	sentuh.set("dialog", dlg)
 	_node("PanelDebug", root, "CanvasLayer", "res://skrip/panel_debug.gd")
+	var menu := _node("Menu", root, "CanvasLayer", "res://skrip/menu.gd")
+	menu.set("pemain", pemain)
+	menu.set("lokasi", lok)
 
 	var akhir := _node("Akhir", root, "CanvasLayer") as CanvasLayer
 	var layar := _node("Layar", akhir, "ColorRect") as ColorRect

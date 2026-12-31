@@ -1,0 +1,114 @@
+# Uji otomatis di setiap PR dan setiap push ke main.
+#
+# uji:    kelima skrip uji game (game/alat/uji_*.gd) dijalankan di Godot dengan perender perangkat lunak (lavapipe).
+# hasil:  aset dibuat ulang dari sumbernya (aset/buat_v3.py lalu alat/impor.gd). Gagal bila hasilnya berbeda dari
+#         berkas yang ada di repo, artinya sumber diubah tanpa membuat ulang hasilnya (atau sebaliknya).
+name: Uji
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uji-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_RILIS: "4.8-stable"
+
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Perender perangkat lunak dan layar maya
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers xvfb > /dev/null
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_RILIS }}-linux
+
+      - name: Unduh Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -sSLo /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_RILIS}/Godot_v${GODOT_RILIS}_linux.x86_64.zip"
+          unzip -oq /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_RILIS}_linux.x86_64 ~/godot/godot
+
+      - name: Impor proyek
+        run: ~/godot/godot --headless --path game --import > /dev/null 2>&1 || true
+
+      - name: Jalankan uji
+        run: |
+          gagal=""
+          for uji in uji_jalan uji_sentuh uji_panel uji_panggang uji_cerita; do
+            echo "::group::$uji"
+            xvfb-run -a -s "-screen 0 1600x720x24" ~/godot/godot --path game --audio-driver Dummy \
+              --rendering-method mobile --resolution 1600x720 --fixed-fps 24 --script "res://alat/$uji.gd" 2>&1 | tee "/tmp/$uji.txt"
+            kode=${PIPESTATUS[0]}
+            echo "::endgroup::"
+            # skrip uji mencetak "UJI ...: LULUS"; galat skrip apa pun juga dihitung gagal
+            if [ "$kode" -ne 0 ] || ! grep -q "^UJI .*: LULUS" "/tmp/$uji.txt" || grep -q "SCRIPT ERROR" "/tmp/$uji.txt"; then
+              echo "::error::$uji gagal"
+              gagal="$gagal $uji"
+            fi
+          done
+          [ -z "$gagal" ] || exit 1
+
+  hasil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Buat ulang aset (Python)
+        run: |
+          pip install -q -r requirements.txt
+          python aset/buat_v3.py --cepat
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_RILIS }}-linux
+
+      - name: Unduh Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -sSLo /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_RILIS}/Godot_v${GODOT_RILIS}_linux.x86_64.zip"
+          unzip -oq /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_RILIS}_linux.x86_64 ~/godot/godot
+
+      - name: Buat ulang atlas dan adegan (Godot)
+        run: |
+          ~/godot/godot --headless --path game --import > /dev/null 2>&1 || true
+          ~/godot/godot --headless --path game --script res://alat/impor.gd -- --utama 2>&1 | grep -a "tersimpan\|tidak berubah\|GAGAL\|ERROR" || true
+
+      - name: Hasil sama dengan yang di repo
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            git diff --stat
+            echo "::error::Hasil buat_v3.py / impor.gd berbeda dari berkas di repo. Jalankan keduanya lalu commit hasilnya."
+            exit 1
+          fi

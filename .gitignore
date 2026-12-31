@@ -2,3 +2,11 @@ __pycache__/
 *.pyc
 .venv/
 build/
+
+# Hasil antara yang dibuat ulang oleh aset/buat_v3.py: tekstur lepas hanya masukan untuk atlas (alat/impor.gd),
+# game berjalan dari game/data/**/atlas/ yang dilacak
+game/data/tekstur/
+game/data/*/tekstur/
+
+# Video pratinjau (render lengkap aset/buat_v3.py): terlalu besar untuk repo
+dok/pratinjau/*.mp4

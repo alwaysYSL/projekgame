@@ -1,2 +1,4 @@
 .godot/
 tangkapan/
+# berkas sementara alat/impor.gd
+*.baru.tscn

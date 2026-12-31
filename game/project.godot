@@ -98,6 +98,10 @@ refleksi_aktif={
 "type": "bool",
 "value": false
 }
+suasana={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 genangan={
 "type": "sampler2D",
 "value": "res://data/genangan.png"

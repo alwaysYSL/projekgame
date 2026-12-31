@@ -425,3 +425,28 @@ func _process(delta: float) -> void:
 	_grafik.data = _ms                    # array packed disalin per nilai, jadi kirim ulang
 	_grafik.mulai = _i
 	_grafik.queue_redraw()
+
+
+# ------------------------------------------------------------------ dipakai Pengaturan (preset kualitas)
+## Nyalakan/matikan sakelar efek seperti mengetuknya (tidak berbuat apa-apa bila sudah sama).
+func atur_sakelar(nama: String, nyala: bool) -> void:
+	if _s.has(nama):
+		(_s[nama] as Button).button_pressed = nyala
+
+
+func sakelar_nyala(nama: String) -> bool:
+	return _s.has(nama) and (_s[nama] as Button).button_pressed
+
+
+## Tampilkan/sembunyikan tombol kecil "FPS" (panel tetap bisa dibuka dengan F3).
+func tampilkan_tombol(tampil: bool) -> void:
+	_chip.visible = tampil
+	if not tampil:
+		_panel.visible = false
+
+
+## Lokasi baru dipasang (Percikan, Uap, Pencahayaan baru): kirim ulang keadaan semua sakelar.
+func terapkan_ulang() -> void:
+	for k in _s:
+		var b := _s[k] as Button
+		b.toggled.emit(b.button_pressed)

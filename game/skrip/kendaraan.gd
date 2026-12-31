@@ -1,12 +1,14 @@
 ## Motor yang lewat berulang-ulang, mengikuti jalur dari data/adegan.json (dibuat buat_v3.py).
 ## SIMPANG: keluar dari jalan samping menuju kamera, lalu belok kanan (ke kanan layar) ke lajur sisi kamera di jalan utama.
-## UTAMA: melintas di lajur dekat trotoar dari kanan ke kiri (lalu lintas lajur kiri).
+## UTAMA: melintas di satu lajur jalan utama dari x_mulai ke x_akhir (kanan ke kiri atau kiri ke kanan).
 ## Sprite berganti menurut arah hadap (depan, 3/4, samping); roda diputar menurut jarak tempuh.
 extends Node3D
 
 enum Mode { SIMPANG, UTAMA }
 
 @export var mode := Mode.SIMPANG
+## Kunci jalur di data "kendaraan" (kosong = "simpang" / "utama" menurut mode). Lokasi lain: "lajur_0", "lajur_1", ...
+@export var jalur := ""
 ## Detik puncak suara di berkas motor_lewat.ogg (saat motor paling dekat).
 @export var puncak_suara := 7.15
 
@@ -24,7 +26,7 @@ var _jadwal_suara := INF
 
 func _ready() -> void:
 	var k: Dictionary = DataJalan.adegan().get("kendaraan", {})
-	_j = k.get("simpang" if mode == Mode.SIMPANG else "utama", {})
+	_j = k.get(jalur if jalur != "" else ("simpang" if mode == Mode.SIMPANG else "utama"), {})
 	_keliling = k.get("keliling_roda", 89.8)
 	for kunci in ["animasi_depan", "animasi_34", "animasi_samping", "animasi"]:
 		if _j.has(kunci):
@@ -57,7 +59,7 @@ func diam_di(x: float) -> void:
 	parkir()
 	if mode != Mode.UTAMA or _j.is_empty():
 		return
-	_t = _j.tunda + (_j.x_mulai - x) / _j.kecepatan
+	_t = _j.tunda + absf(_j.x_mulai - x) / _j.kecepatan
 	_perbarui()
 	_jadwal_suara = INF
 	if suara:
@@ -71,8 +73,8 @@ func uji_lewat(detik: float, x_kamera: float, bisu := true) -> void:
 		return
 	var v: float = _j.kecepatan
 	if mode == Mode.UTAMA:
-		# dari 350 unit di kanan kamera sampai 350 unit di kirinya
-		_t = _j.tunda + (_j.x_mulai - (x_kamera + 350.0)) / v + fmod(detik, 700.0 / v)
+		# dari 350 unit sebelum kamera sampai 350 unit sesudahnya (searah lajur)
+		_t = _j.tunda + absf(_j.x_mulai - (x_kamera - _arah() * 350.0)) / v + fmod(detik, 700.0 / v)
 	else:
 		# dari kedalaman 500 di jalan samping, berbelok, sampai 400 unit setelah tikungan
 		var lurus: float = _j.z_mulai - (_j.z_lajur + _j.jari)
@@ -154,10 +156,16 @@ func _simpang() -> void:
 	bayangan.rx = 14.0 + 17.0 * hd / 90.0
 
 
-# ------------------------------------------------------------------ jalan utama, kanan ke kiri
+# ------------------------------------------------------------------ jalan utama
+## +1 = ke kanan layar, -1 = ke kiri.
+func _arah() -> float:
+	return signf(_j.x_akhir - _j.x_mulai) if not _j.is_empty() else -1.0
+
+
 func _utama() -> void:
 	var v: float = _j.kecepatan
-	var lama: float = (_j.x_mulai - _j.x_akhir) / v
+	var arah := _arah()
+	var lama: float = absf(_j.x_mulai - _j.x_akhir) / v
 	var siklus: float = lama + _j.jeda
 	var s := fmod(_t - _j.tunda, siklus) if _t >= _j.tunda else -1.0
 	var n := int((_t - _j.tunda) / siklus) if _t >= _j.tunda else -1
@@ -166,15 +174,15 @@ func _utama() -> void:
 		_siklus_lalu = n
 		var cam := get_viewport().get_camera_3d()
 		var cx := cam.global_position.x if cam else 600.0
-		_jadwal_suara = (_j.x_mulai - cx) / v - puncak_suara
+		_jadwal_suara = absf(_j.x_mulai - cx) / v - puncak_suara
 	if s >= 0.0:
 		_putar_suara(s)
-	var x: float = _j.x_mulai - maxf(s, 0.0) * v
+	var x: float = _j.x_mulai + arah * maxf(s, 0.0) * v
 	position = Vector3(x, DataJalan.aspal_y(), -_j.z)
 	sprite.animasi = _j.animasi
-	sprite.balik = true
-	sprite.frame_paksa = int((_j.x_mulai - x) / _keliling * 5.0 * sprite.jumlah_frame())
-	lampu.position = Vector3(-46, 24.0 - DataJalan.aspal_y(), 6)
+	sprite.balik = arah < 0.0
+	sprite.frame_paksa = int(absf(_j.x_mulai - x) / _keliling * 5.0 * sprite.jumlah_frame())
+	lampu.position = Vector3(46.0 * arah, 24.0 - DataJalan.aspal_y(), 6)
 
 
 func _putar_suara(waktu: float) -> void:
