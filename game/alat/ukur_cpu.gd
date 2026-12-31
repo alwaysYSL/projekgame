@@ -8,6 +8,7 @@ var _xs: Array[float] = [250.0, 620.0, 990.0, 1500.0]
 var _frame := 120
 var _mulai := 0
 var _skrip_us := 0
+var _lokasi := ""
 
 
 class Penanda extends Node:
@@ -24,10 +25,14 @@ func _initialize() -> void:
 				_xs.append(float(s))
 		elif a.begins_with("frame="):
 			_frame = a.substr(6).to_int()
+		elif a.begins_with("lokasi="):
+			_lokasi = a.substr(7)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var adegan: Node = load("res://adegan/utama.tscn").instantiate()
 	root.add_child(adegan)
+	if _lokasi != "" and adegan.has_node("Lokasi"):
+		adegan.get_node("Lokasi").pasang(_lokasi)
 	var awal := Penanda.new()
 	awal.process_priority = -1000000
 	awal.aksi = func() -> void: _mulai = Time.get_ticks_usec()

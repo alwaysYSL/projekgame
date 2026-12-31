@@ -45,6 +45,8 @@ func _ready() -> void:
 	_genangan = tex.get_image()
 	if _genangan.is_compressed():
 		_genangan.decompress()
+	if area.is_empty() and DataJalan.info().has("area_percikan"):
+		area = DataJalan.info().area_percikan
 	if area.is_empty():
 		var info := DataJalan.info()
 		var s: Array = info.get("simpang", [850.0, 1090.0])
@@ -188,3 +190,13 @@ func _jalankan(mm: MultiMesh, umur: PackedFloat64Array, geser: PackedFloat32Arra
 		if u < umur[i]:
 			_pindah(mm, i, datar, geser[i])
 		umur[i] = u
+
+
+## Banyak cipratan dan riak yang tampil (0..1), mengikuti derasnya hujan. Butir yang disembunyikan tetap dihitung
+## (murah), jadi saat hujan deras lagi semuanya langsung muncul di tempat acak.
+func atur_kepadatan(k: float) -> void:
+	if _cip == null:
+		return
+	k = clampf(k, 0.0, 1.0)
+	_cip.visible_instance_count = int(round(_cip.instance_count * k))
+	_riak.visible_instance_count = int(round(_riak.instance_count * clampf(k * 1.3, 0.0, 1.0)))

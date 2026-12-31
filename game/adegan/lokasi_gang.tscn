@@ -1,0 +1,119 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://adegan/dunia.tscn" id="1_i3r7m"]
+[ext_resource type="Script" path="res://skrip/pejalan.gd" id="2_slmdk"]
+[ext_resource type="Script" path="res://skrip/sprite_anim.gd" id="3_5raku"]
+[ext_resource type="Script" path="res://skrip/bayangan.gd" id="4_i7drh"]
+[ext_resource type="Script" path="res://skrip/interaktif.gd" id="5_6rtyn"]
+[ext_resource type="Script" path="res://skrip/kendaraan.gd" id="6_wpn0t"]
+[ext_resource type="Script" path="res://skrip/lampu.gd" id="7_d02my"]
+[ext_resource type="AudioStream" path="res://suara/motor_lewat.ogg" id="8_ssq37"]
+[ext_resource type="AudioStream" path="res://suara/radio_dangdut.ogg" id="9_ucox6"]
+[ext_resource type="Script" path="res://skrip/suara_latar.gd" id="10_qnj4m"]
+[ext_resource type="AudioStream" path="res://suara/bakso_ketuk.ogg" id="11_3tvgd"]
+
+[node name="Lokasi_gang" type="Node3D" unique_id=854465820]
+metadata/bidang_pantul = "res://adegan/bidang_pantul.scn"
+
+[node name="Dunia" parent="." unique_id=720706337 instance=ExtResource("1_i3r7m")]
+
+[node name="Pejalan_00_ibu_payung" type="Node3D" parent="." unique_id=792934335]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1320, 0, -34)
+script = ExtResource("2_slmdk")
+animasi_diam = "ibu_payung_jalan"
+
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_00_ibu_payung" unique_id=1381911450]
+script = ExtResource("3_5raku")
+animasi = "ibu_payung_jalan"
+fps = 10.0
+
+[node name="Bayangan" type="Node3D" parent="Pejalan_00_ibu_payung" unique_id=1136311545]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+script = ExtResource("4_i7drh")
+
+[node name="Interaksi" type="Node3D" parent="Pejalan_00_ibu_payung" unique_id=858278702]
+script = ExtResource("5_6rtyn")
+id = "ibu_payung"
+
+[node name="MotorSimpang" type="Node3D" parent="." unique_id=1801947493]
+script = ExtResource("6_wpn0t")
+
+[node name="Sprite" type="MeshInstance3D" parent="MotorSimpang" unique_id=2058175620]
+script = ExtResource("3_5raku")
+animasi = "motor_listrik_merah_depan"
+skala = 0.92
+
+[node name="LampuDepan" type="Node3D" parent="MotorSimpang" unique_id=929570059]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 34, 24)
+script = ExtResource("7_d02my")
+warna = Color(1, 0.95, 0.82, 1)
+jangkauan = 170.0
+energi = 0.8
+panggang = PackedFloat32Array()
+
+[node name="Bayangan" type="Node3D" parent="MotorSimpang" unique_id=237812605]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+script = ExtResource("4_i7drh")
+rx = 14.0
+rz = 7.0
+kuat = 0.5
+
+[node name="Suara" type="AudioStreamPlayer3D" parent="MotorSimpang" unique_id=1546410758]
+stream = ExtResource("8_ssq37")
+volume_db = -2.0
+unit_size = 220.0
+max_distance = 2600.0
+
+[node name="MotorUtama" type="Node3D" parent="." unique_id=336497137]
+script = ExtResource("6_wpn0t")
+mode = 1
+
+[node name="Sprite" type="MeshInstance3D" parent="MotorUtama" unique_id=1772811405]
+script = ExtResource("3_5raku")
+animasi = "motor_activa_biru_samping"
+skala = 0.92
+
+[node name="LampuDepan" type="Node3D" parent="MotorUtama" unique_id=744121808]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 34, 6)
+script = ExtResource("7_d02my")
+warna = Color(1, 0.95, 0.85, 1)
+jangkauan = 170.0
+energi = 0.8
+panggang = PackedFloat32Array()
+
+[node name="Bayangan" type="Node3D" parent="MotorUtama" unique_id=1408043248]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
+script = ExtResource("4_i7drh")
+rx = 31.0
+rz = 7.0
+kuat = 0.5
+
+[node name="Suara" type="AudioStreamPlayer3D" parent="MotorUtama" unique_id=411420296]
+stream = ExtResource("8_ssq37")
+unit_size = 260.0
+max_distance = 2600.0
+
+[node name="Titik_ke_pasar" type="Node3D" parent="." unique_id=1519445933]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1860, 0, 0)
+
+[node name="Interaksi" type="Node3D" parent="Titik_ke_pasar" unique_id=253294367]
+script = ExtResource("5_6rtyn")
+id = "ke_pasar"
+jarak = 40.0
+tinggi_ikon = 90.0
+
+[node name="RadioWarung" type="AudioStreamPlayer3D" parent="." unique_id=344648541]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 302, 72, -148)
+stream = ExtResource("9_ucox6")
+volume_db = -4.0
+unit_size = 120.0
+max_distance = 2600.0
+script = ExtResource("10_qnj4m")
+
+[node name="TukangBakso" type="AudioStreamPlayer3D" parent="." unique_id=325026773]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1591.9, 59.7, -21)
+stream = ExtResource("11_3tvgd")
+volume_db = -6.0
+unit_size = 140.0
+max_distance = 2600.0
+script = ExtResource("10_qnj4m")

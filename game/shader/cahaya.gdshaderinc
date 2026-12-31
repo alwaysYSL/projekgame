@@ -29,8 +29,13 @@ global uniform int lampu_titik;         // jumlah isi baris 6
 global uniform float cahaya_panggang;   // 1 = pakai cahaya panggang, 0 = uji tanpa lampu
 global uniform int bayangan_dinamis;
 
-const vec3 AMBIEN = vec3(0.30, 0.35, 0.56);
-const vec3 WARNA_KABUT = vec3(0.12, 0.13, 0.22);
+const vec3 AMBIEN_MALAM = vec3(0.30, 0.35, 0.56);
+const vec3 KABUT_MALAM = vec3(0.12, 0.13, 0.22);
+// Suasana waktu (skrip/waktu.gd): rgb = tambahan cahaya sekitar (menjelang subuh), a = 0..1 fajar.
+// Bawaan nol = malam, sama persis dengan sebelum ada jam.
+global uniform vec4 suasana;
+#define AMBIEN (AMBIEN_MALAM + suasana.rgb)
+#define WARNA_KABUT (KABUT_MALAM + suasana.rgb * 0.8)
 const float JARAK_KAMERA = 360.0;      // D: jarak kamera ke bidang z = 0
 
 vec3 ke_py(vec3 g) {

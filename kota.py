@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import kendaraan as KD
+import motor as MB
 import tekstur as T
 from tekstur import Art, mul
 from mesin import KIND_SURF, Scene, scale_at
@@ -1347,7 +1348,7 @@ def build():
     B.front(kompresor(), x0 + 120, 0, ze + 30)
     for zz, xx in ((60, x0 + 20), (70, x0 + 52)):
         B.bill(ban_stack(), xx, 0, zz, s=1.3)
-    B.bill(KD.motor_parkir((60, 100, 60, 255)), x0 + 140, 0, 50, s=1.0)
+    B.bill(MB.parkir(MB.VARIAN["beat_hitam"]), x0 + 140, 0, 50, s=1.0)
     B.attach.append(P(x0 + 100, 230, ze))
     MS.blok(x0, xe1, ze, ze + 160, 0, max(top_of(A), 232), (146, 128, 92), 42, front=None, sides=(True, False),
             extras=("toren",))
@@ -1523,7 +1524,7 @@ def build():
     B.front(T.gerobak(), tr_x + 90, 0, 0 + 22)
     uap_bakso = (tr_x + 90 + 73 * TX, (96 - 27) * TX, 21.0)       # atas panci kuah
     B.light(P(tr_x + 150, 80, 20), (255, 196, 110), 130, 1.3)
-    B.bill(KD.motor_parkir((44, 70, 134, 255)), x0 + 230, 0, 60, s=1.0)
+    B.bill(MB.parkir(MB.VARIAN["activa_biru"]), x0 + 230, 0, 60, s=1.0)
     B.attach.append(P(x0 + 140, 280, za))
 
     # ---------- I. kios tutup + kios terbuka (x 1700..2100)
@@ -1659,7 +1660,7 @@ def build():
     B.bill(T.plang(["ES TEH", "3000"], (164, 124, 82, 255), (250, 240, 214, 255), 10), 372, 0, 42, s=1.25)
     B.bill(T.kardus(), 300, 0, 30, s=1.3)
     B.bill(T.galon(), 330, 0, 60, s=1.35)
-    B.bill(KD.motor_parkir((150, 40, 46, 255)), 40, 0, 62, s=1.0)
+    B.bill(MB.parkir(MB.VARIAN["scoopy_krem"]), 40, 0, 62, s=1.0)
     B.bill(T.pot(1), -80, 0, 70, s=1.35)
     B.bill(T.pot(2, True), 110, 0, 78, s=1.35)
     B.bill(T.sangkar(), -20, 130, 70, s=1.35, shadow=0)
@@ -1675,7 +1676,7 @@ def build():
     B.bill(T.tong(), 172, 0, -26, s=1.25)
     B.bill(T.sampah(), 196, 0, -34, s=1.25)
     B.bill(KD.kursi_tumpuk(), 690, 0, -30, s=1.3)
-    B.bill(KD.motor_parkir((70, 72, 84, 255)), 760, 0, -40, s=1.0)
+    B.bill(MB.parkir(MB.VARIAN["maxi_abu"]), 760, 0, -40, s=1.0)
     B.bill(KD.ember_sapu(), 1205, 0, -26, s=1.3)
     B.bill(T.galon(), 1560, 0, -28, s=1.35)
     B.bill(T.pot(5, True), 1840, 0, -30, s=1.35)

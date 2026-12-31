@@ -1,6 +1,6 @@
 # Projek Game: Gang Kota Kecil
 
-Prototipe side-scroller 2.5D pixel art berlatar jalan kecil di kota kecil Indonesia pada malam hujan: gang, warung, jalan kecil, dan persimpangan. Semua aset dibuat dengan kode Python, lalu dimainkan di Godot 4.
+Prototipe side-scroller 2.5D pixel art berlatar jalan kecil di kota kecil Indonesia pada malam hujan. Ada dua lokasi: **Gang Melati** (gang, warung, persimpangan) dan **Jalan Pasar** (deretan toko, Gang Mawar, mushola). Semua aset dibuat dengan kode Python, lalu dimainkan di Godot 4.
 
 Resolusi dasar 640×360, ditampilkan ×2 menjadi 1280×720.
 
@@ -8,7 +8,16 @@ Resolusi dasar 640×360, ditampilkan ×2 menjadi 1280×720.
 
 1. Pasang [Godot 4.8](https://godotengine.org/download) (versi standar, bukan .NET).
 2. Buka Godot, pilih **Import**, lalu pilih `game/project.godot`.
-3. Tekan **F5**. Kontrol: **A/D** atau **panah kiri/kanan** untuk berjalan, **E/Enter/Spasi** untuk bicara (dekat Bu Sari, saat ikon bicara muncul), **F3** untuk panel performa, **Esc** untuk keluar.
+3. Tekan **F5**. Game dibuka dengan menu utama (Lanjutkan, Mulai baru, Pengaturan, Keluar). Kontrol: **A/D** atau **panah kiri/kanan** untuk berjalan, **E/Enter/Spasi** untuk bicara atau memeriksa saat ikon gelembung muncul, **W/S** atau **panah atas/bawah** untuk memilih jawaban, **Esc/P** untuk jeda, **F3** untuk panel performa.
+
+### Isi permainan
+
+- **Interaksi berbasis data.** Semua dialog, pilihan jawaban, benda yang bisa diperiksa, dan pintu ke lokasi lain ada di `game/cerita/cerita.json` (ditulis tangan). Bentuk datanya dijelaskan di `skrip/cerita.gd`. Pilihan bisa bersyarat (uang cukup, flag, jam) dan berefek (uang, flag, jam, cuaca, pindah lokasi). Warga dekorasi memakai kalimat acak dari entri jenisnya (`warga_ibu`, `warga_bapak`, ...).
+- **Keadaan game** (`skrip/status.gd`): jam malam, uang, flag cerita, lokasi, dan posisi. Disimpan ke `user://simpanan.json` lewat menu jeda dan otomatis setiap pindah lokasi.
+- **Jam dan cuaca** (`skrip/waktu.gd`): malam dimulai 19:00 dan jam berjalan 0,5 menit per detik saat pemain bebas bergerak. Hujan deras di awal malam, lalu reda sampai berhenti menjelang subuh, dan langit serta cahaya sekitar berangsur terang sampai 05:30. Jadwalnya ada di `cerita.json` ("waktu"), dan cerita bisa memaksa cuaca dengan efek `"hujan"`.
+- **Dua lokasi** (`skrip/lokasi.gd`): jalan ke ujung kanan Gang Melati (ikon "Jalan Pasar >") untuk pindah, dengan layar menggelap lalu terang lagi.
+- **Menu dan pengaturan** (`skrip/menu.gd`, `skrip/pengaturan.gd`): menu utama di atas dunia yang tetap hidup, menu jeda, preset kualitas Rendah/Sedang/Tinggi (bawaan HP: Sedang), volume, dan tampil/sembunyi jam serta tombol FPS. Pengaturan disimpan di `user://pengaturan.cfg`.
+- **Contoh alur:** Pak RT menitip pesan untuk Pak Darto, hansip di Jalan Pasar. Bu Sari, Mas Joko, Mbok Sum, pengamen, dan angkringan menjual sesuatu. Mbah Ijah minta diantar ke mushola.
 
 `pratinjau_godot.mp4` adalah rekaman Godot versi 4.1 (Movie Maker, dengan suara). Kamera, trotoar jalan samping, dan skala motor sudah berubah sejak rekaman itu.
 
@@ -16,7 +25,7 @@ Resolusi dasar 640×360, ditampilkan ×2 menjadi 1280×720.
 
 APK ada di halaman [Releases](https://github.com/alwaysYSL/projekgame/releases) (prerelease "Prototipe ..."). Unduh di HP, izinkan "pasang dari sumber tak dikenal", lalu buka. APK uji coba lama (0.4.2) masih ada di branch `apk`.
 
-- Kontrol sentuh: panah kiri/kanan di kiri bawah, gelembung bicara di kanan bawah saat dekat Bu Sari, ketuk layar untuk melanjutkan dialog.
+- Kontrol sentuh: panah kiri/kanan di kiri bawah, gelembung bicara di kanan bawah saat dekat titik interaksi, tombol jeda di kanan atas (tombol kembali Android juga membuka jeda). Ketuk layar untuk melanjutkan dialog, ketuk jawaban untuk memilihnya.
 - Layar penuh tanpa bingkai hitam: lebar dunia yang terlihat mengikuti layar (misalnya 800x360 di HP 20:9), skala tetap bilangan bulat jadi piksel tetap tajam.
 - Panel performa: ketuk **FPS** di kiri atas (atau tekan **F3** di PC). Isinya FPS, waktu frame, waktu CPU/GPU, draw call, lampu aktif, memori, ukuran layar, GPU, grafik waktu frame, dan sakelar efek (pantulan, glow, hujan, percikan, uap, grid lampu, pantulan setengah resolusi, pantulan 30 Hz). Di HP, pantulan setengah resolusi menyala sejak awal, dan pantulan otomatis diperbarui 30 kali per detik selama frame sering terlambat (baris kedua panel menulis "pantulan 30 Hz"), lalu kembali ke 60. Tombol **Ukur** menjalankan 9 susunan diagnosa (5 detik per susunan, sekitar 45 detik) dan menampilkan ms per frame, waktu skrip, serta waktu CPU per frame dan nama thread yang paling sibuk. Susunannya: semua efek, semua efek mati, tanpa dunia, lalu lima susunan motor (diam di layar, motor jalan utama melintas, motor jalan samping berbelok, suara motor saja, dua motor dengan suara), dan ulangan susunan pertama untuk melihat apakah HP melambat karena panas. Di luar susunan motor, motor tidak lewat. Di Android batas 60 FPS tetap berlaku, jadi 16,7-17 ms berarti cukup. Bila waktu CPU thread tersibuk hampir sama dengan waktu frame, batasnya CPU; bila jauh lebih kecil, batasnya GPU.
 
@@ -40,15 +49,17 @@ godot --headless --export-release "Android" ../build/GangKotaKecil.apk
 
 | Folder | Isi |
 |---|---|
-| `adegan/dunia.tscn` | Kota statis hasil impor: bidang (dari `bidang.scn`), 54 lampu, kabel, bayangan, warga beranimasi |
+| `adegan/utama.tscn` | Cangkang permainan: pemain, kamera, hujan, suara hujan, dialog, pengatur lokasi, jam dan cuaca, kontrol sentuh, menu, panel debug, efek layar. Dibuat `alat/impor.gd -- --utama` |
+| `adegan/lokasi_gang.tscn`, `adegan/lokasi_pasar.tscn` | Satu lokasi: dunia + pejalan, motor, suara setempat, pintu, dan titik interaksi. Dipasang `skrip/lokasi.gd` saat main. Dibuat ulang setiap impor |
+| `adegan/dunia.tscn` | Kota statis Gang Melati hasil impor: bidang (dari `bidang.scn`), lampu, kabel, bayangan, warga beranimasi. Jalan Pasar: `adegan/pasar/` |
 | `adegan/bidang_pantul.scn` | Bidang dunia untuk kamera pantulan (tanpa lantai, kisi lebih jarang), dipasang `kamera.gd` saat main |
 | `adegan/bidang.scn` | 423 bidang dunia (dinding, lantai, papan) sebagai mesh gabungan yang memakai satu atlas tekstur. Dibuat `alat/impor.gd`, jangan disunting |
-| `adegan/utama.tscn` | Adegan main: pemain, kamera, dua motor, ibu berpayung, hujan, percikan dan riak, uap bakso, suara, dialog, lingkungan, efek layar |
-| `skrip/` | `kamera.gd` (kamera + pantulan), `pemain.gd`, `sprite_anim.gd`, `lampu.gd`, `pencahayaan.gd`, `kendaraan.gd`, `pejalan.gd`, `hujan.gd`, `percikan.gd`, `uap.gd`, `suara_latar.gd`, `dialog.gd`, `kontrol_sentuh.gd`, `panel_debug.gd`, `data_jalan.gd` |
+| `skrip/` | `kamera.gd` (kamera + pantulan), `pemain.gd`, `sprite_anim.gd`, `lampu.gd`, `pencahayaan.gd`, `kendaraan.gd`, `pejalan.gd`, `hujan.gd`, `percikan.gd`, `uap.gd`, `suara_latar.gd`, `dialog.gd` (interaksi berbasis data), `interaktif.gd` (titik interaksi), `cerita.gd` (baca `cerita.json`), `status.gd` (keadaan + simpan/muat), `waktu.gd` (jam + cuaca), `lokasi.gd` (pasang/pindah lokasi), `menu.gd`, `pengaturan.gd`, `kontrol_sentuh.gd`, `panel_debug.gd`, `data_jalan.gd` |
+| `cerita/` | `cerita.json`: keadaan awal, jadwal jam dan cuaca, daftar lokasi, dan semua interaksi (ditulis tangan) |
 | `shader/` | `dunia_depan.gdshader` (dinding satu sisi), `dunia.gdshader` (bidang dua sisi), `lantai.gdshader` (lantai + pantulan), `tokoh.gdshader` (sprite), `dunia_inti.gdshaderinc` (isi bersama), `cahaya.gdshaderinc` (rumus cahaya bersama), `langit`, `kabel`, `hujan`, `riak`, `percik`, `akhir` |
-| `alat/` | `impor.gd` (buat atlas, mesh gabungan, dan adegan dari data), `ukur.gd` (waktu frame per susunan efek), `ukur_cpu.gd` (draw call, waktu CPU render, waktu skrip), `tangkap.gd` (tangkap layar), `demo.gd` (rekam demo), `uji_jalan.gd` (uji kontrol), `uji_sentuh.gd` (uji tombol sentuh), `uji_panel.gd` (uji panel debug), `uji_panggang.gd` (cahaya panggang sama dengan hitungan langsung) |
-| `data/` | `adegan.json`, `tekstur/`, `langit.png`, `genangan.png` (semua dari Python), `atlas/` (gabungan `tekstur/`, dibuat `alat/impor.gd`; hanya atlas yang ikut ke APK) |
-| `karakter/` | Sprite sheet karakter, motor, burung, dan `animasi.json` |
+| `alat/` | `impor.gd` (buat atlas, mesh gabungan, dan adegan dari data), `ukur.gd` (waktu frame per susunan efek), `ukur_cpu.gd` (draw call, waktu CPU render, waktu skrip; `lokasi=pasar` untuk Jalan Pasar), `tangkap.gd` (tangkap layar), `demo.gd` (rekam demo), `uji_jalan.gd` (uji kontrol), `uji_sentuh.gd` (uji tombol sentuh), `uji_panel.gd` (uji panel debug), `uji_panggang.gd` (cahaya panggang sama dengan hitungan langsung), `uji_cerita.gd` (dialog dan pilihan, pindah lokasi, jam dan cuaca, simpan/muat, menu, preset kualitas) |
+| `data/` | `adegan.json`, `tekstur/`, `langit.png`, `genangan.png` (semua dari Python), `atlas/` (gabungan `tekstur/`, dibuat `alat/impor.gd`; hanya atlas yang ikut ke APK). Jalan Pasar: `data/pasar/` dengan susunan yang sama |
+| `karakter/` | Sprite sheet karakter, NPC Jalan Pasar (`hansip_*`, `ojol_*`, ...), warga dekorasi (`warga_*`), 10 motor (`motor_<model>_<warna>_<arah>`), burung, dan `animasi.json` |
 | `ui/` | Ikon bicara, kotak dialog, potret, tombol sentuh (dari Python) |
 | `suara/` | Suara OGG. Sumber dan lisensi di `suara/KREDIT.md` |
 | `font/` | Press Start 2P (OFL) |
@@ -81,9 +92,14 @@ godot --headless --script res://alat/impor.gd -- --utama # juga utama.tscn (sunt
 | `mesin.py` | Perender quad 3D untuk pratinjau: kamera, rasterisasi, cahaya, langit, hujan, bloom, kabel, pantulan |
 | `tekstur.py` | Pembuat tekstur (dinding, aspal, papan nama, dan lain-lain) |
 | `kota.py` | Penyusun kota. Bangunan berupa volume (`Massa.blok`) |
-| `kendaraan.py` | Motor (samping/depan/3/4, roda berjeruji), burung sangkar, jemuran, props |
-| `karakter.py` | Rig karakter 48×92 piksel, pemeran, dan MC |
-| `animasi_npc.py` | Animasi kegiatan NPC |
+| `kendaraan.py` | Motor lama, burung sangkar, jemuran, props |
+| `motor.py` | Lima model motor matic (activa, scoopy, listrik, beat, maxi) × dua warna dengan pengendara: samping 8 frame (roda berputar, pengendara dan bodi bergetar), depan, 3/4 depan, 3/4 belakang, belakang, parkir |
+| `karakter.py` | Rig karakter 48×92 piksel, pemeran, dan MC. Pakaian: kaos, kemeja, jaket, batik, daster, ponco, kebaya, koko, rompi; sarung, rok, jarik; penutup kepala termasuk tudung, kupluk, pet |
+| `animasi_npc.py` | Animasi kegiatan NPC (termasuk hansip, tukang parkir, pengamen, mbok jamu, anak melompat, nenek bertongkat, menelepon) |
+| `npc_kota.py` | 24 warga dekorasi acak-tetap (jalan + diam) dan 8 NPC utama Jalan Pasar |
+| `properti.py` | Props baru (gerobak nasi goreng, angkringan, etalase rokok, rak galon, payung tenda, sepeda onthel, ...) |
+| `bangunan_pasar.py` | Fasad Jalan Pasar (ruko konter, laundry, rumah makan, pangkas rambut, rumah berteras, fotokopi, mushola, kelontong) |
+| `jalan_pasar.py` | Penyusun Jalan Pasar (bangunan maju-mundur dengan dinding samping, balkon, kanopi, Gang Mawar, lorong, halaman) dan data Godot-nya |
 | `buat_v3.py` | Skrip utama: membuat karakter, pratinjau, dan mengekspor ke `game/` |
 | `ANALISA_KEDALAMAN.md` | Analisa kedalaman, catatan revisi, dan cara kerja port Godot |
 
@@ -98,5 +114,6 @@ python buat_v3.py --cepat   # hanya gambar diam dan ekspor ke game/
 ## Kekurangan yang diketahui
 
 - Rumah baris belakang masih sederhana, dan atap pelana belum punya talang atau genteng rusak.
-- Baru satu interaksi (Bu Sari). Belum ada perpindahan antar-adegan.
+- Saat jam mencapai 05:30, malam berhenti tanpa penutup cerita.
+- Gerakan belok motor hanya memakai satu sudut 3/4 di antara depan dan samping.
 - Belum diuji di GPU sungguhan, baru di perender perangkat lunak (lavapipe), termasuk renderer Mobile yang dipakai di HP.

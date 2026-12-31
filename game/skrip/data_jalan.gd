@@ -1,19 +1,31 @@
-## Akses data/adegan.json (hasil buat_v3.py), dibaca sekali lalu disimpan.
+## Akses adegan.json lokasi yang sedang dimainkan (hasil buat_v3.py), dibaca sekali per lokasi lalu disimpan.
+## Gang Melati: data/adegan.json. Lokasi lain: data/<id>/adegan.json.
 class_name DataJalan
 extends RefCounted
 
-const BERKAS := "res://data/adegan.json"
-
+static var lokasi := "gang"
 static var _data: Dictionary = {}
+
+
+static func berkas(id: String) -> String:
+	return "res://data/adegan.json" if id == "gang" else "res://data/%s/adegan.json" % id
+
+
+## Ganti lokasi aktif (dipanggil Lokasi sebelum adegan lokasi dipasang).
+static func pakai(id: String) -> void:
+	if id == lokasi and not _data.is_empty():
+		return
+	lokasi = id
+	_data = {}
 
 
 static func adegan() -> Dictionary:
 	if _data.is_empty():
-		var hasil = JSON.parse_string(FileAccess.get_file_as_string(BERKAS))
+		var hasil = JSON.parse_string(FileAccess.get_file_as_string(berkas(lokasi)))
 		if hasil is Dictionary:
 			_data = hasil
 		else:
-			push_error("Gagal membaca %s" % BERKAS)
+			push_error("Gagal membaca %s" % berkas(lokasi))
 	return _data
 
 

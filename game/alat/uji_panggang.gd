@@ -37,8 +37,9 @@ func _jalan(adegan: Node) -> void:
 	var cahaya := adegan.get_node("Dunia/Pencahayaan")
 	var pemain := adegan.get_node("Pemain") as Node3D
 	pemain.process_mode = Node.PROCESS_MODE_DISABLED
-	for n in ["MotorSimpang", "MotorUtama", "IbuPayung"]:
-		adegan.get_node(n).process_mode = Node.PROCESS_MODE_DISABLED
+	for n in adegan.get_children():
+		if n.name in ["MotorSimpang", "MotorUtama"] or String(n.name).begins_with("Pejalan"):
+			n.process_mode = Node.PROCESS_MODE_DISABLED
 	for i in 30:
 		await process_frame
 	Engine.time_scale = 0.0              # bekukan animasi, kedip, dan riak supaya dua tangkapan bisa dibandingkan

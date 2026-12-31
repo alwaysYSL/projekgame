@@ -29,6 +29,13 @@ func _ready() -> void:
 	position = Vector3(x_awal, DataJalan.tanah(x_awal), 0.0)
 
 
+## Pindahkan pemain ke x (misalnya saat masuk lokasi), menghadap arah (+1 kanan, -1 kiri).
+func letakkan(x: float, arah_baru := 1.0) -> void:
+	position = Vector3(clampf(x, batas_kiri, batas_kanan), DataJalan.tanah(x), 0.0)
+	arah = arah_baru
+	sprite.balik = arah < 0.0
+
+
 func _process(delta: float) -> void:
 	var ax := Input.get_axis("kiri", "kanan") if bisa_gerak else 0.0
 	berjalan = absf(ax) > 0.01
