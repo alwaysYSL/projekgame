@@ -4,6 +4,16 @@ Prototipe side-scroller 2.5D pixel art berlatar jalan kecil di kota kecil Indone
 
 Resolusi dasar 640×360, ditampilkan ×2 menjadi 1280×720.
 
+## Susunan repo
+
+| Folder | Isi |
+|---|---|
+| `game/` | Proyek Godot 4.8: adegan, skrip, shader, data, dan aset yang dipakai game |
+| `aset/` | Pembuat aset (Python): tekstur, bangunan, karakter, motor, dan data adegan untuk `game/` |
+| `dok/` | `ANALISA_KEDALAMAN.md` (analisa, catatan revisi, hasil ukur di HP) dan `pratinjau/` (gambar pratinjau dari Python) |
+| `.github/workflows/` | `uji.yml` (uji otomatis setiap PR) dan `rilis-android.yml` (APK setiap tag `prototipe-*`) |
+| `.kiro/steering/` | Aturan kerja untuk agen Kiro di repo ini |
+
 ## Main di Godot
 
 1. Pasang [Godot 4.8](https://godotengine.org/download) (versi standar, bukan .NET).
@@ -19,11 +29,11 @@ Resolusi dasar 640×360, ditampilkan ×2 menjadi 1280×720.
 - **Menu dan pengaturan** (`skrip/menu.gd`, `skrip/pengaturan.gd`): menu utama di atas dunia yang tetap hidup, menu jeda, preset kualitas Rendah/Sedang/Tinggi (bawaan HP: Sedang), volume, dan tampil/sembunyi jam serta tombol FPS. Pengaturan disimpan di `user://pengaturan.cfg`.
 - **Contoh alur:** Pak RT menitip pesan untuk Pak Darto, hansip di Jalan Pasar. Bu Sari, Mas Joko, Mbok Sum, pengamen, dan angkringan menjual sesuatu. Mbah Ijah minta diantar ke mushola.
 
-`pratinjau_godot.mp4` adalah rekaman Godot versi 4.1 (Movie Maker, dengan suara). Kamera, trotoar jalan samping, dan skala motor sudah berubah sejak rekaman itu.
+Video pratinjau (render Python dan rekaman Godot versi 4.1) tidak lagi disimpan di repo. Tautannya ada di rilis [Video pratinjau](https://github.com/alwaysYSL/projekgame/releases/tag/media-pratinjau).
 
 ### Main di HP Android
 
-APK ada di halaman [Releases](https://github.com/alwaysYSL/projekgame/releases) (prerelease "Prototipe ..."). Unduh di HP, izinkan "pasang dari sumber tak dikenal", lalu buka. APK uji coba lama (0.4.2) masih ada di branch `apk`.
+APK ada di halaman [Releases](https://github.com/alwaysYSL/projekgame/releases) (prerelease "Prototipe ..."). Unduh di HP, izinkan "pasang dari sumber tak dikenal", lalu buka.
 
 - Kontrol sentuh: panah kiri/kanan di kiri bawah, gelembung bicara di kanan bawah saat dekat titik interaksi, tombol jeda di kanan atas (tombol kembali Android juga membuka jeda). Ketuk layar untuk melanjutkan dialog. Pilihan jawaban tampil sebagai tombol besar di atas kotak dialog (rata kanan): sentuh menyalakan pilihan, jawaban baru dipilih saat jari diangkat di tombol yang sama.
 - Layar penuh tanpa bingkai hitam: lebar dunia yang terlihat mengikuti layar (misalnya 800x360 di HP 20:9), skala tetap bilangan bulat jadi piksel tetap tajam.
@@ -34,7 +44,7 @@ APK ada di halaman [Releases](https://github.com/alwaysYSL/projekgame/releases) 
 Workflow `.github/workflows/rilis-android.yml` mengekspor APK lalu menerbitkannya sebagai prerelease setiap ada tag `prototipe` atau `prototipe-<versi>`.
 
 1. Isi tiga secret di **Settings > Secrets and variables > Actions**: `ANDROID_KEYSTORE_BASE64` (isi keystore dalam base64), `ANDROID_KEYSTORE_PASSWORD`, dan `ANDROID_KEY_ALIAS`.
-2. Buat tag, misalnya dari **Releases > Draft a new release**, tulis tag baru `prototipe-0.5.2`, pilih branch, lalu **Publish**. Bisa juga dari terminal: `git tag prototipe-0.5.2 && git push origin prototipe-0.5.2`.
+2. Buat tag, misalnya dari **Releases > Draft a new release**, tulis tag baru `prototipe-0.5.3`, pilih branch, lalu **Publish**. Bisa juga dari terminal: `git tag prototipe-0.5.3 && git push origin prototipe-0.5.3`.
 3. Workflow berjalan sekitar 5-10 menit, lalu APK muncul di release tersebut. `version/code` diisi nomor run, `version/name` diisi versi dari nama tag.
 
 Workflow juga bisa dijalankan manual dari tab **Actions** (APK hanya diunggah sebagai artifact). Pakai keystore yang sama untuk setiap rilis supaya APK baru bisa dipasang menimpa yang lama.
@@ -58,7 +68,7 @@ godot --headless --export-release "Android" ../build/GangKotaKecil.apk
 | `cerita/` | `cerita.json`: keadaan awal, jadwal jam dan cuaca, daftar lokasi, dan semua interaksi (ditulis tangan) |
 | `shader/` | `dunia_depan.gdshader` (dinding satu sisi), `dunia.gdshader` (bidang dua sisi), `lantai.gdshader` (lantai + pantulan), `tokoh.gdshader` (sprite), `dunia_inti.gdshaderinc` (isi bersama), `cahaya.gdshaderinc` (rumus cahaya bersama), `langit`, `kabel`, `hujan`, `riak`, `percik`, `akhir` |
 | `alat/` | `impor.gd` (buat atlas, mesh gabungan, dan adegan dari data), `ukur.gd` (waktu frame per susunan efek), `ukur_cpu.gd` (draw call, waktu CPU render, waktu skrip; `lokasi=pasar` untuk Jalan Pasar), `tangkap.gd` (tangkap layar), `demo.gd` (rekam demo), `uji_jalan.gd` (uji kontrol), `uji_sentuh.gd` (uji tombol sentuh), `uji_panel.gd` (uji panel debug), `uji_panggang.gd` (cahaya panggang sama dengan hitungan langsung), `uji_cerita.gd` (dialog dan pilihan, pindah lokasi, jam dan cuaca, simpan/muat, menu, preset kualitas) |
-| `data/` | `adegan.json`, `tekstur/`, `langit.png`, `genangan.png` (semua dari Python), `atlas/` (gabungan `tekstur/`, dibuat `alat/impor.gd`; hanya atlas yang ikut ke APK). Jalan Pasar: `data/pasar/` dengan susunan yang sama |
+| `data/` | `adegan.json`, `langit.png`, `genangan.png` (dari Python) dan `atlas/` (gabungan tekstur bidang, dibuat `alat/impor.gd`). `tekstur/` (tekstur lepas dari Python, masukan untuk atlas) tidak ikut di repo dan dibuat ulang oleh `aset/buat_v3.py`. Jalan Pasar: `data/pasar/` dengan susunan yang sama |
 | `karakter/` | Sprite sheet karakter, NPC Jalan Pasar (`hansip_*`, `ojol_*`, ...), warga dekorasi (`warga_*`), 10 motor (`motor_<model>_<warna>_<arah>`), burung, dan `animasi.json` |
 | `ui/` | Ikon bicara, kotak dialog, potret, tombol sentuh (dari Python) |
 | `suara/` | Suara OGG. Sumber dan lisensi di `suara/KREDIT.md` |
@@ -76,16 +86,27 @@ Satuan dunia = 1 piksel sprite karakter (sekitar 2 cm). Sumbu x ke kanan, y ke a
 ### Setelah mengubah aset Python
 
 ```bash
-python buat_v3.py --cepat          # tulis ulang game/data dan game/karakter
+python aset/buat_v3.py --cepat     # tulis ulang game/data (termasuk tekstur lepas), game/karakter, game/ui
 cd game
 godot --headless --import
-godot --headless --script res://alat/impor.gd            # buat ulang data/atlas/, bidang.scn, dunia.tscn
+godot --headless --script res://alat/impor.gd            # buat ulang data/atlas/, bidang.scn, dunia.tscn, lokasi_*.tscn
 godot --headless --script res://alat/impor.gd -- --utama # juga utama.tscn (suntingan di sana hilang)
 ```
 
-`impor.gd` menyatukan `data/tekstur/` menjadi atlas (`data/atlas/dunia_0.png` dan `emisi.png`), mengimpornya, lalu menggabungkan semua bidang menjadi mesh di `bidang.scn`. `bidang.scn` dan `dunia.tscn` selalu dibuat ulang. Jadi simpan suntingan Anda di `utama.tscn` atau di adegan lain.
+`impor.gd` menyatukan `data/tekstur/` menjadi atlas (`data/atlas/dunia_0.png` dan `emisi.png`), mengimpornya, lalu menggabungkan semua bidang menjadi mesh di `bidang.scn`. Tekstur lepas tidak ikut di repo, jadi di clone baru `buat_v3.py` harus dijalankan dulu; tanpa itu `impor.gd` berhenti dengan pesan galat dan tidak mengubah apa pun. Adegan hasil impor hanya ditulis bila isinya berubah (nomor acak yang diberikan Godot ke node diabaikan), jadi impor ulang tanpa perubahan tidak mengubah berkas. Isi `bidang.scn`, `dunia.tscn`, dan `lokasi_*.tscn` selalu berasal dari data, jadi simpan suntingan Anda di `utama.tscn` atau di adegan lain.
 
-## Pembuat aset (Python)
+Kedua langkah ini bisa diulang persis: dengan sumber yang sama, hasilnya sama byte demi byte dengan yang ada di repo.
+
+### Uji
+
+```bash
+cd game
+godot --rendering-method mobile --fixed-fps 24 --script res://alat/uji_cerita.gd   # juga uji_jalan, uji_sentuh, uji_panel, uji_panggang
+```
+
+Setiap skrip mencetak `UJI ...: LULUS` dan keluar dengan kode 0 bila semua pemeriksaan benar. Kelimanya dijalankan otomatis di setiap PR oleh `.github/workflows/uji.yml` (Godot dengan perender perangkat lunak).
+
+## Pembuat aset (Python, folder `aset/`)
 
 | File | Isi |
 |---|---|
@@ -101,19 +122,19 @@ godot --headless --script res://alat/impor.gd -- --utama # juga utama.tscn (sunt
 | `bangunan_pasar.py` | Fasad Jalan Pasar (ruko konter, laundry, rumah makan, pangkas rambut, rumah berteras, fotokopi, mushola, kelontong) |
 | `jalan_pasar.py` | Penyusun Jalan Pasar (bangunan maju-mundur dengan dinding samping, balkon, kanopi, Gang Mawar, lorong, halaman) dan data Godot-nya. Di akhir penyusunan, `Massa.periksa_tumpang` (kota.py) menghentikan build bila ada blok bangunan yang saling menimpa, atau fasad/papan nama yang tertutup blok lain atau bertumpuk dengan papan bangunan lain. Gang Melati (`kota.build`) diperiksa dengan aturan blok yang sama |
 | `buat_v3.py` | Skrip utama: membuat karakter, pratinjau, dan mengekspor ke `game/` |
-| `ANALISA_KEDALAMAN.md` | Analisa kedalaman, catatan revisi, dan cara kerja port Godot |
 
 ```bash
 python -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
-python buat_v3.py           # render lengkap, termasuk pratinjau_jalan.mp4
-python buat_v3.py --cepat   # hanya gambar diam dan ekspor ke game/
+python aset/buat_v3.py           # render lengkap, termasuk dok/pratinjau/pratinjau_jalan.mp4 (tidak dilacak git)
+python aset/buat_v3.py --cepat   # hanya gambar diam (dok/pratinjau/) dan ekspor ke game/
 ```
 
 ## Kekurangan yang diketahui
 
 - Rumah baris belakang masih sederhana, dan atap pelana belum punya talang atau genteng rusak.
-- Saat jam mencapai 05:30, malam berhenti tanpa penutup cerita.
+- Saat jam mencapai 05:30 hanya ada narasi penutup; belum ada akhir cerita yang bergantung pada pilihan pemain.
+- Angkringan dan gerobak nasi goreng punya dialog di `cerita.json`, tetapi titik interaksinya belum dipasang di Jalan Pasar.
 - Gerakan belok motor hanya memakai satu sudut 3/4 di antara depan dan samping.
-- Belum diuji di GPU sungguhan, baru di perender perangkat lunak (lavapipe), termasuk renderer Mobile yang dipakai di HP.
+- Performa di HP baru diukur sampai versi 0.4.18 (Gang Melati, Mali-G52). Jalan Pasar dan versi 0.5 belum diukur.
