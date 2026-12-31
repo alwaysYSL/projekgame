@@ -1,0 +1,254 @@
+{
+ "mc_jalan": {
+  "file": "mc_jalan_8f.png",
+  "frames": 8,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 10,
+  "loop": true
+ },
+ "mc_diam_34": {
+  "file": "mc_diam_34_6f.png",
+  "frames": 6,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "mc_diam_samping": {
+  "file": "mc_diam_samping_4f.png",
+  "frames": 4,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "ibu_payung_jalan": {
+  "file": "ibu_payung_jalan_8f.png",
+  "frames": 8,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 10,
+  "loop": true
+ },
+ "pak_rt_duduk": {
+  "file": "pak_rt_duduk_2f.png",
+  "frames": 2,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "mbah_jongkok": {
+  "file": "mbah_jongkok_1f.png",
+  "frames": 1,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 0,
+  "loop": true
+ },
+ "bu_sari_diam": {
+  "file": "bu_sari_diam_2f.png",
+  "frames": 2,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "joko_diam": {
+  "file": "joko_diam_2f.png",
+  "frames": 2,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "mas_kacamata_duduk": {
+  "file": "mas_kacamata_duduk_1f.png",
+  "frames": 1,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 0,
+  "loop": true
+ },
+ "pemuda_duduk": {
+  "file": "pemuda_duduk_1f.png",
+  "frames": 1,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 0,
+  "loop": true
+ },
+ "montir_jongkok": {
+  "file": "montir_jongkok_1f.png",
+  "frames": 1,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 0,
+  "loop": true
+ },
+ "anak_diam": {
+  "file": "anak_diam_2f.png",
+  "frames": 2,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "gadis_diam": {
+  "file": "gadis_diam_2f.png",
+  "frames": 2,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "pengendara": {
+  "file": "pengendara_1f.png",
+  "frames": 1,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 0,
+  "loop": true
+ },
+ "bu_sari_melayani": {
+  "file": "bu_sari_melayani_10f.png",
+  "frames": 10,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "pak_rt_ngopi": {
+  "file": "pak_rt_ngopi_12f.png",
+  "frames": 12,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "mas_kacamata_hp": {
+  "file": "mas_kacamata_hp_6f.png",
+  "frames": 6,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "pemuda_makan_mie": {
+  "file": "pemuda_makan_mie_8f.png",
+  "frames": 8,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "montir_kunci": {
+  "file": "montir_kunci_6f.png",
+  "frames": 6,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "joko_aduk_bakso": {
+  "file": "joko_aduk_bakso_8f.png",
+  "frames": 8,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "mbah_kipas": {
+  "file": "mbah_kipas_6f.png",
+  "frames": 6,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "anak_bola": {
+  "file": "anak_bola_6f.png",
+  "frames": 6,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "gadis_hp": {
+  "file": "gadis_hp_6f.png",
+  "frames": 6,
+  "frame_w": 48,
+  "frame_h": 92,
+  "telapak_y": 89,
+  "fps": 4,
+  "loop": true
+ },
+ "motor_biru_samping": {
+  "file": "motor_biru_samping_6f.png",
+  "frames": 6,
+  "frame_w": 92,
+  "frame_h": 86,
+  "telapak_y": 85,
+  "fps": 12,
+  "loop": true
+ },
+ "motor_merah_samping": {
+  "file": "motor_merah_samping_6f.png",
+  "frames": 6,
+  "frame_w": 92,
+  "frame_h": 86,
+  "telapak_y": 85,
+  "fps": 12,
+  "loop": true
+ },
+ "motor_merah_depan": {
+  "file": "motor_merah_depan_2f.png",
+  "frames": 2,
+  "frame_w": 48,
+  "frame_h": 88,
+  "telapak_y": 87,
+  "fps": 4,
+  "loop": true
+ },
+ "motor_merah_34": {
+  "file": "motor_merah_34_2f.png",
+  "frames": 2,
+  "frame_w": 72,
+  "frame_h": 88,
+  "telapak_y": 87,
+  "fps": 4,
+  "loop": true
+ },
+ "burung_sangkar": {
+  "file": "burung_sangkar_8f.png",
+  "frames": 8,
+  "frame_w": 16,
+  "frame_h": 14,
+  "telapak_y": 13,
+  "fps": 3,
+  "loop": true
+ }
+}

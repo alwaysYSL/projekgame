@@ -160,7 +160,10 @@ def draw_arm(im, L, R, s, k, pose, hold=None):
     if pose == "squat":
         s = 1.0
     el = add((sh[0], sh[1] + 1), rot((0, ua), -s))
-    f = s + (.25 if pose == "walk" else .12) + (.9 if pose in ("sit", "squat") else 0)
+    if pose == "walk":
+        f = s + .2 + .6 * max(0.0, s)      # siku makin menekuk saat lengan berayun ke depan
+    else:
+        f = s + .12 + (.9 if pose in ("sit", "squat") else 0)
     hand = add(el, rot((0, fa), -f))
     if hold:
         el, hand = hold
@@ -369,7 +372,7 @@ def person(L, pose="walk", ph=0.0, blink=False, hold=None, props=(), hold_back=N
     if umb:
         sh = R["sh"]
         hold = ((sh[0] + 3, sh[1] + L.height * .13), (sh[0] + 8, sh[1] + L.height * .05))
-    sw = math.sin(R["pa"] + math.pi) * .5 if pose == "walk" else .04
+    sw = math.sin(R["pa"] + math.pi) * .68 if pose == "walk" else .04
     draw_arm(im, L, R, -sw, .62, pose, hold_back)
     if L.bottom not in ("sarung", "rok"):
         draw_leg(im, L, R, R["legs"][1], .64, pose)

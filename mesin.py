@@ -15,8 +15,16 @@ VW, VH = 640, 360
 SUP = 2                      # resolusi akhir = 2x (1280x720)
 
 
+# Kamera agak tinggi dan sedikit menunduk (horizon di atas tengah layar), seperti frame acuan:
+# trotoar dan aspal basah tampil lebih lebar, jalan samping tampak menjauh ke arah horizon.
+CAM_TINGGI = 108.0
+CAM_HORIZON = 120.0
+
+
 class Cam:
-    def __init__(self, x=0.0, D=360.0, h=95.0, hz=167.0):
+    def __init__(self, x=0.0, D=360.0, h=None, hz=None):
+        h = CAM_TINGGI if h is None else h
+        hz = CAM_HORIZON if hz is None else hz
         self.x, self.D, self.h, self.hz = x, D, h, hz
 
     def k(self, z):
@@ -360,7 +368,8 @@ def sprite(im, cx, y0, z, s=None, D=360.0):
     col = np.array(im.convert("RGBA"))
     h, w = col.shape[:2]
     W_, H_ = w * s, h * s
-    emi = np.where((col[..., :3] == (196, 232, 255)).all(-1), 255, 0).astype(np.uint8)   # layar HP menyala
+    emi = np.where((col[..., :3] == (196, 232, 255)).all(-1) | (col[..., :3] == (255, 244, 214)).all(-1),
+                   255, 0).astype(np.uint8)                                      # layar HP dan lampu kendaraan menyala
     return Quad(col, emi, (cx - W_ / 2, y0 + H_, z), (W_, 0, 0), (0, -H_, 0), kind=KIND_BILL, two=True)
 
 

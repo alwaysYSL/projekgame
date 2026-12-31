@@ -51,7 +51,7 @@ Kesimpulannya, game itu kemungkinan memakai **adegan 3D sederhana dengan tekstur
 | Hujan | `GPUParticles3D` |
 | Kabut | *Volumetric fog* atau *depth fog* di `WorldEnvironment` |
 
-File `godot/adegan.json` berisi posisi semua quad, lampu, dan kabel. Tekstur ada di `godot/tekstur/`. Skrip impor kecil bisa membangun adegan ini otomatis di Godot.
+File `game/data/adegan.json` berisi posisi semua quad, lampu, dan kabel. Tekstur ada di `game/data/tekstur/`. Skrip `game/alat/impor.gd` membangun adegan Godot dari data ini (lihat bagian Port Godot 4 di bawah).
 
 ## Revisi v3.1
 
@@ -59,7 +59,7 @@ File `godot/adegan.json` berisi posisi semua quad, lampu, dan kabel. Tekstur ada
 - **Interior tertutup.** Setiap ruang menjorok (`recess`) punya dinding penutup di belakang tekstur interior. Warkop punya dinding belakang setinggi plafon dan dinding dalam kiri/kanan, jadi jalan samping tidak lagi terlihat tembus.
 - **Jalan Kenanga tanpa trotoar.** Aspal langsung ke kaki bangunan (y = -10). Sudut trotoar utama dan profil tangga warkop ditutup dengan muka samping.
 - **Aspal depan.** Ada marka tepi, kisi saluran air, tutup gorong-gorong, jejak ban, dan sampah kecil. Pantulan lampu dioles memanjang ke arah kamera, seperti di aspal basah sungguhan. Di Godot efek ini dibuat dengan shader lantai: SSR atau pantulan cermin, lalu blur vertikal pada bagian terang.
-- **Animasi NPC.** Lihat `karakter/animasi.json` (nama, jumlah frame, ukuran frame, fps). Di Godot setiap lembar dipakai oleh `AnimatedSprite3D` dengan `SpriteFrames`. Piksel layar HP berwarna (196, 232, 255) adalah area emisi.
+- **Animasi NPC.** Lihat `game/karakter/animasi.json` (nama, jumlah frame, ukuran frame, fps). Di Godot setiap lembar dipakai oleh node `SpriteAnim` (lihat Port Godot 4). Piksel layar HP berwarna (196, 232, 255) adalah area emisi.
 
 ## Revisi v3.2: bangunan sebagai volume
 
@@ -68,4 +68,37 @@ File `godot/adegan.json` berisi posisi semua quad, lampu, dan kabel. Tekstur ada
 - **Jalan samping.** Semua ruko di jalan samping menjadi blok. Lantai atas warkop juga menjadi blok.
 - **Baris rumah belakang.** Satu baris rumah acak (z sekitar 330 sampai 390, tinggi 330 sampai 450) mengisi celah langit di antara bangunan depan. Baris ini dilewati di bukaan gang dan persimpangan.
 - **Pemeriksaan lubang.** Langit diganti magenta lalu dirender ulang. Piksel magenta yang tersisa berarti ada lubang.
-- **Jumlah elemen.** 409 quad, 47 lampu, 52 kabel (`godot/adegan.json`). Di Godot, satu blok sebaiknya dijadikan satu `MeshInstance3D` (atau `CSGBox3D` saat prototipe) supaya mudah dipindah.
+- **Jumlah elemen.** 409 quad, 47 lampu, 52 kabel (`game/data/adegan.json`). Di Godot, satu blok sebaiknya dijadikan satu `MeshInstance3D` (atau `CSGBox3D` saat prototipe) supaya mudah dipindah.
+
+## Port Godot 4 (v4.0)
+
+Proyek ada di `game/` (Godot 4.8, renderer Forward+). Hasilnya dibandingkan langsung dengan pratinjau Python pada posisi kamera yang sama, dan tampilannya hampir identik.
+
+- **Kamera.** `Camera3D` dengan proyeksi *frustum*: tinggi frustum = jarak dekat × 360/360, digeser ke bawah 13/360 supaya horizon jatuh di y = 167 piksel. Kamera hanya bergeser di x dan menyusul pemain (`skrip/kamera.gd`). Viewport 640×360, diperbesar ×2 tanpa filter.
+- **Bangunan.** Setiap quad menjadi satu `MeshInstance3D` di `adegan/dunia.tscn`. Sumbu z dibalik (Godot menghadap -z). Semua bidang memakai satu shader, `shader/dunia.gdshader`, yang meniru rumus `mesin.py`: ambien, lampu, bayangan kontak, kabut, emisi, dan lantai basah.
+- **Lampu.** Node `Lampu` (bukan `OmniLight3D`). `Pencahayaan` mengumpulkan semua lampu dan bayangan ke tekstur data global setiap frame, lalu shader membacanya. Cara ini tidak dibatasi jumlah lampu per objek dan hasilnya sama di semua renderer.
+- **Pantulan aspal.** Kamera kedua di y = -95 merender ke `SubViewport` tanpa lantai, lalu shader lantai membacanya terbalik secara vertikal, digeser riak air, dan diberi garis cahaya memanjang.
+- **Hujan dan riak.** `MultiMesh` yang digerakkan sepenuhnya oleh shader. Hujan berupa 900 garis setebal 1 piksel, riak berupa 160 lingkaran di lantai.
+- **Glow.** Glow bawaan `Environment` dengan ambang 0,35 dan level 2 sampai 6, disetel supaya mendekati blur 2, 7, dan 20 piksel di Python. Vinyet dan kontras dibuat lewat shader layar (`shader/akhir.gdshader`).
+- **Karakter.** `SpriteAnim` adalah quad dunia dengan shader yang sama, jadi karakter ikut terkena lampu, kabut, dan pantulan. Piksel layar HP menyala.
+
+## Revisi v4.1: perbaikan dan suasana hidup
+
+- **Motor gang.** Sprite baru di `kendaraan.py`: tampak samping, depan, dan 3/4, roda berjeruji, spion bertangkai, pengendara berjas hujan. Motor keluar dari jalan samping menuju kamera, berbelok (jari-jari 70) ke lajur jalan utama, lalu terus ke kanan. Sprite berganti menurut arah hadap: depan di bawah 22,5°, 3/4 di bawah 67,5°, sisanya samping. Lampu depan diturunkan (jangkauan 260 menjadi 170, energi 1,8 menjadi 1,0).
+- **Roda berputar.** Frame roda dihitung dari jarak tempuh (`frame_paksa`), jadi putarannya sesuai kecepatan.
+- **Persimpangan.** Trotoar di mulut persimpangan dihapus dan jalan disambung. Penyebab sisa trotoar: tekstur kerb ikut diskalakan `TX=1,3`. Marka tengah putus-putus ditambahkan.
+- **Aspal.** Tekstur baru: butiran agregat, tambalan baru dan lama, retak bercabang, noda oli. Lampu jalan di sisi kamera menerangi aspal depan.
+- **Fokus MC.** Shader `dunia` punya cahaya tepi (`sorot`), ditambah lampu pengisi kecil yang mengikuti MC.
+- **Latar depan.** Pot, tong, sampah, kursi bertumpuk, motor parkir, ember dan sapu, galon (z < 0, di depan pemain).
+- **Gerak kecil.** Ayunan lengan lebih lebar dan siku menekuk saat berjalan. Jemuran bergoyang lewat shader (tag `goyang`). Burung di sangkar beranimasi 8 frame. Uap naik dari gerobak bakso (`uap.gd`).
+- **Hujan.** `percikan.gd` memunculkan percikan di trotoar dan riak di genangan (hanya di nilai genangan ≥ 0,45), memakai `MultiMesh`.
+- **Suara.** Hujan (2D), motor (3D, puncak suara disetel saat motor di tikungan atau di depan kamera), radio dangdut warung dan ketukan bakso (3D, makin keras saat didekati), langkah kaki di frame 0 dan 4. Sumber di `game/suara/KREDIT.md`.
+- **Interaksi.** Dekat Bu Sari muncul ikon bicara. Tekan E, Enter, atau Spasi untuk membuka kotak dialog dengan potret dan teks mengetik. Pemain berhenti selama dialog.
+
+## Revisi v4.2: kamera, trotoar jalan samping, HP
+
+- **Kamera.** Disesuaikan dengan frame acuan (detik 4 dan 5): kamera dinaikkan dari 95 ke 108 unit dan garis horizon dari y 167 ke y 120. Kaki bangunan tetap di sekitar y 228, tetapi trotoar dan aspal basah tampil lebih lebar dan jalan samping tampak menjauh ke arah horizon. Nilainya ada di `mesin.CAM_TINGGI` dan `mesin.CAM_HORIZON`, diekspor ke `adegan.json` lalu dipakai `impor.gd`.
+- **Trotoar jalan samping.** Jalan Kenanga (lebar 240) sekarang terdiri dari trotoar 40, aspal 160, dan trotoar 40 (`SW_SIMPANG`), dengan kanstin menghadap aspal, menyambung dari trotoar utama seperti di frame acuan. Zebra cross tetap di mulut persimpangan.
+- **Skala motor.** Motor dan pengendara digambar 0,92 unit per texel (dulu 1,3), jadi tingginya sedikit di bawah orang berdiri. Motor parkir juga 1,0. Lajur mengikuti lalu lintas kiri: motor dari kanan ke kiri lewat di lajur dekat trotoar (z -78), motor dari jalan samping keluar di lajur kiri lalu belok kanan ke lajur sisi kamera (z -112). Motor di lajur sisi kamera tetap tampak sedikit lebih besar dari MC karena lebih dekat ke kamera.
+- **Cahaya tepi MC.** Outline di semua sisi diganti cahaya tepi lembut: hanya tepi atas dan samping, memudar 2 texel ke dalam, warnanya mengikuti cahaya di sekitar, kekuatan 0,6.
+- **HP Android.** Renderer Mobile, layar mendatar, mode imersif, dan tombol sentuh (`kontrol_sentuh.gd`). Di renderer Mobile, tekstur pantulan tidak boleh dibaca oleh bahan yang sedang digambar ke tekstur itu sendiri, jadi shader lantai (`lantai.gdshader`) dipisah dari shader bidang lain.

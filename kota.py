@@ -8,12 +8,14 @@ import random
 import numpy as np
 from PIL import Image, ImageDraw
 
+import kendaraan as KD
 import tekstur as T
 from tekstur import Art, mul
 from mesin import KIND_SURF, Scene, scale_at
 
 TX = 1.3
 CURB = -58.0
+SW_SIMPANG = 40.0          # lebar trotoar di kedua sisi jalan samping
 ROAD = -10.0
 D = 360.0
 
@@ -450,18 +452,38 @@ def sidewalk_tex(x0, x1, z0, z1, fronts, seed=1):
 
 
 def asphalt_tex(w, L, seed, lines=None):
+    """Aspal: butiran agregat, tambalan baru (gelap) dan lama (pudar), retak bercabang, noda oli."""
     A = Art(w, L)
-    A.rect([0, 0, w, L], (44, 44, 54, 255))
-    A.grain((0, 0, w, L), .22, seed)
-    A.grain((0, 0, w, L), .1, seed + 1, 6)
+    A.rect([0, 0, w, L], (76, 76, 84, 255))
+    A.grain((0, 0, w, L), .28, seed)
+    A.grain((0, 0, w, L), .12, seed + 1, 6)
+    A.grain((0, 0, w, L), .08, seed + 2, 24)
     r = random.Random(seed)
-    for _ in range(w * L // 9000):                         # tambalan aspal
+    for _ in range(w * L // 7000):                         # tambalan
         x, y = r.randrange(w), r.randrange(L)
-        A.rect([x, y, x + r.randint(20, 70), y + r.randint(10, 40)], (36, 36, 44, 255))
-    for _ in range(w * L // 5000):                         # retak
+        ww, hh = r.randint(20, 80), r.randint(10, 40)
+        baru = r.random() < .6
+        c = (56, 56, 64, 255) if baru else (92, 92, 96, 255)
+        A.rect([x, y, x + ww, y + hh], c)
+        A.grain((x, y, x + ww, y + hh), .2, x + y)
+        A.line([(x, y), (x + ww, y)], (40, 40, 48, 255) if baru else (108, 108, 112, 255))
+    for _ in range(w * L // 26):                           # butiran agregat terang / gelap
         x, y = r.randrange(w), r.randrange(L)
-        A.line([(x, y), (x + r.randint(-20, 20), y + r.randint(4, 20)), (x + r.randint(-30, 30), y + r.randint(10, 30))],
-               (26, 26, 34, 255))
+        A.rect([x, y, x, y], r.choice([(128, 128, 134, 255), (112, 112, 120, 255), (146, 142, 136, 255), (40, 40, 46, 255)]))
+    for _ in range(w * L // 3500):                         # retak bercabang
+        x, y = r.randrange(w), r.randrange(L)
+        pts = [(x, y)]
+        for _k in range(r.randint(2, 5)):
+            x, y = x + r.randint(-14, 14), y + r.randint(3, 12)
+            pts.append((x, y))
+        A.line(pts, (34, 34, 40, 255))
+        if r.random() < .5:
+            bx, by = pts[len(pts) // 2]
+            A.line([(bx, by), (bx + r.randint(-12, 12), by + r.randint(4, 10))], (30, 30, 36, 255))
+    for _ in range(w * L // 30000):                        # noda oli
+        x, y = r.randrange(w), r.randrange(L)
+        A.ell([x, y, x + r.randint(10, 30), y + r.randint(4, 9)], (48, 46, 56, 255))
+        A.ell([x + 3, y + 1, x + 8, y + 3], (84, 74, 100, 255))
     if lines:
         lines(A)
     return A
@@ -499,6 +521,9 @@ def rumah_tingkat():
     return A
 
 
+JEMURAN_BALKON = ((40, (206, 200, 188)), (64, (150, 68, 88)), (140, (60, 90, 140)))
+
+
 def balkon():
     w, h = 200, 40
     A = Art(w, h)
@@ -506,10 +531,7 @@ def balkon():
         A.line([(x, 6), (x, 34)], (44, 48, 56, 255))
     A.line([(0, 6), (w, 6)], (70, 74, 84, 255), 2)
     A.rect([0, 34, w - 1, 39], (120, 108, 98, 255))
-    for x, col in ((40, (206, 200, 188)), (64, (150, 68, 88)), (140, (60, 90, 140))):     # jemuran
-        A.poly([(x, 8), (x + 18, 8), (x + 19, 30), (x + 1, 28)], col + (255,))
-        for xx in range(x + 3, x + 18, 5):
-            A.line([(xx, 10), (xx, 27)], mul(col, .7))
+    # jemuran dibuat sebagai quad terpisah (lihat JEMURAN_BALKON) supaya bisa bergoyang di Godot
     for x in (8, 170):
         T.foliage(A, x + 8, 27, 9, 7, 30, x, True)
         A.rect([x + 2, 28, x + 14, 34], (160, 90, 62, 255))
@@ -1147,6 +1169,7 @@ def puddle_noise(seed=5):
         zi = (np.nan_to_num(z * 2).astype(np.int64)) % 800
         v = big[zi, xi]
         return np.clip((v - .52) * 4.0, 0, .85)
+    f.peta = np.clip((big - .52) * 4.0, 0, .85)      # peta 1800x800 (x, z*2) untuk diekspor ke Godot
     return f
 
 
@@ -1170,6 +1193,8 @@ def build():
     xa1 = x0 + A.w * TX
     fronts.append((x0, xa1, z))
     B.front(balkon(), x0, 134, z - 34)                        # balkon menjorok
+    for k, (jx, jc) in enumerate(JEMURAN_BALKON):             # jemuran tergantung di pagar balkon
+        B.front(KD.kain(jc, seed=k), x0 + jx * TX, 134 + 10 * TX, z - 34.6, tag="goyang")
     S.floor(solid((110, 100, 92, 255)), x0, z - 34, 134, sx=A.w * TX, sz=34, wet=0)
     B.S.ceiling(solid((70, 62, 60)), x0, z - 34, 133, sx=A.w * TX, sz=34)
     B.side(wall(tx(34), tx(10), (112, 100, 92, 255), 3), xa1, z - 34, 128, +1)
@@ -1257,7 +1282,7 @@ def build():
         side_x, f = (g0, +1) if k % 2 else (g1, -1)
         B.front(wall_lamp(), side_x + f * 8 - 4, 118, zz)
         B.light(P(side_x + f * 14, 112, zz), (255, 196, 120), 150, 1.3, .02)
-    B.front(jemuran_gang(tx(80)), g0, 120, 330)
+    B.front(jemuran_gang(tx(80)), g0, 120, 330, tag="goyang")
     B.front(bendera_tali(tx(80)), g0, 175, 200)
     B.front(bendera_tali(tx(80)), g0, 160, 520)
     for zz, c in ((300, (40, 40, 52, 255)), (650, (130, 40, 40, 255))):
@@ -1322,15 +1347,15 @@ def build():
     B.front(kompresor(), x0 + 120, 0, ze + 30)
     for zz, xx in ((60, x0 + 20), (70, x0 + 52)):
         B.bill(ban_stack(), xx, 0, zz, s=1.3)
-    B.bill(T.motor((60, 100, 60, 255)), x0 + 140, 0, 50, s=1.3)
+    B.bill(KD.motor_parkir((60, 100, 60, 255)), x0 + 140, 0, 50, s=1.0)
     B.attach.append(P(x0 + 100, 230, ze))
     MS.blok(x0, xe1, ze, ze + 160, 0, max(top_of(A), 232), (146, 128, 92), 42, front=None, sides=(True, False),
             extras=("toren",))
 
-    # ---------- F. Jalan Kenanga (persimpangan), jalan 240 tanpa trotoar: aspal langsung ke kaki bangunan
-    sl0 = xe1                                 # tepi kiri jalan samping
-    r0, r1 = sl0, sl0 + 240                   # badan jalan = seluruh lebar
-    sr1 = r1
+    # ---------- F. Jalan Kenanga (persimpangan): lebar 240 = trotoar 40 + aspal 160 + trotoar 40
+    sl0 = xe1                                 # tepi kiri jalan samping (kaki dinding)
+    sr1 = sl0 + 240                           # tepi kanan jalan samping (kaki dinding)
+    r0, r1 = sl0 + SW_SIMPANG, sr1 - SW_SIMPANG   # badan jalan (aspal) di antara dua trotoar
     zfar = 1500.0
     # dinding kiri jalan samping (menghadap +x): sisi bengkel lalu deretan ruko
     B.side(gang_side(tx(160), tx(240), (140, 120, 90, 255), 81, extra=lambda A: (
@@ -1385,8 +1410,9 @@ def build():
     # lantai jalan samping
     def zebra(A):
         for x in range(30, A.w - 30, 18):
-            A.rect([x, A.h - 110, x + 10, A.h - 20], (200, 200, 196, 255))
+            A.rect([x, A.h - 98, x + 10, A.h - 8], (200, 200, 196, 255))
         cx = A.w // 2
+        A.rect([cx + 6, A.h - 112, A.w - 30, A.h - 106], (214, 212, 204, 255))   # garis henti lajur keluar
         for y in range(0, A.h - 140, 50):
             A.rect([cx - 2, y, cx + 2, y + 24], (210, 200, 150, 255))
         for x in (6, A.w - 9):                              # garis tepi putus-putus + genangan di kaki dinding
@@ -1395,9 +1421,11 @@ def build():
         A.rect([0, 0, 4, A.h], (34, 34, 42, 255))
         A.rect([A.w - 4, 0, A.w, A.h], (34, 34, 42, 255))
         A.grain((0, 0, A.w, A.h), .12, 9)
-    B.floor(asphalt_tex(int(r1 - r0) + 4, int(zfar - CURB + 4), 21, zebra), r0 - 2, CURB - 4, ROAD, wet=.55)
-    # muka kanstin di sudut trotoar utama
-    B.side_fit(curb_tex(int(ze - CURB)), sl0, CURB, ze, ROAD, 0, +1)
+    B.floor(asphalt_tex(int(r1 - r0) + 4, int(zfar + 50), 21, zebra), r0 - 2, -50, ROAD, wet=.4)
+    # trotoar kiri & kanan jalan samping, menyambung dari trotoar utama, dengan muka kanstin menghadap aspal
+    for xa, xb, xc, f, sd in ((sl0, r0, r0, +1, 31), (r1, sr1, r1, -1, 32)):
+        B.floor(sidewalk_tex(xa, xb, CURB, zfar, [], sd), xa, CURB, 0, wet=.22)
+        B.side_fit(curb_tex(int(zfar - CURB)), xc, CURB, zfar, ROAD, 0, f)
     cs = Art(int(60 - CURB), 34)                            # profil tangga warkop dilihat dari jalan samping
     steps = ((CURB, 30, 10), (30, 45, 18), (45, 60, 26), (60, 62, 34))
     for za_, zb_, hh in steps:
@@ -1410,8 +1438,8 @@ def build():
     cs.ao((0, 0, cs.w, cs.h), .4, 1)
     B.side_fit(cs, sr1, CURB, 62, ROAD, 24, -1)
     # motor di jalan samping, lampu
-    for zz, xx in ((420, r0 + 40), (800, r1 - 30)):
-        B.bill(motor_rear((50, 50, 64, 255)), xx, ROAD, zz)
+    for zz, xx in ((420, r0 + 24), (800, r1 - 24)):
+        B.bill(motor_rear((50, 50, 64, 255)), xx, ROAD, zz, s=1.0)
     B.light(P(r0 + 120, 40, 250), (255, 240, 200), 90, .8)
 
     # ---------- G. Warkop Kenangan berteras (x 1110..1410)
@@ -1493,8 +1521,9 @@ def build():
     for k, (dz, dy, dx, dk) in enumerate(((-24, 150, -70, .8), (-10, 165, 40, .9), (-34, 178, -10, 1.0), (-16, 196, 60, .85), (-42, 160, -110, .75))):
         B.front(pohon_layer(300 + k, dark=dk), tr_x + dx - 105, dy, dz)
     B.front(T.gerobak(), tr_x + 90, 0, 0 + 22)
+    uap_bakso = (tr_x + 90 + 73 * TX, (96 - 27) * TX, 21.0)       # atas panci kuah
     B.light(P(tr_x + 150, 80, 20), (255, 196, 110), 130, 1.3)
-    B.bill(T.motor((44, 70, 134, 255)), x0 + 230, 0, 60, s=1.3)
+    B.bill(KD.motor_parkir((44, 70, 134, 255)), x0 + 230, 0, 60, s=1.0)
     B.attach.append(P(x0 + 140, 280, za))
 
     # ---------- I. kios tutup + kios terbuka (x 1700..2100)
@@ -1535,20 +1564,29 @@ def build():
     B.floor(sw, -400, CURB, 0, wet=.22)
     sw2 = sidewalk_tex(sr1, 2600, CURB, 260, fronts, 2)
     B.floor(sw2, sr1, CURB, 0, wet=.22)
-    B.front(curb_tex(int(r0 + 400)), -400, ROAD, CURB)
-    B.front(curb_tex(int(2600 - r1)), r1, ROAD, CURB)
+    B.front(curb_tex(tx(r0 + 400)), -400, ROAD, CURB)          # berhenti tepat di mulut persimpangan
+    B.front(curb_tex(tx(2600 - r1)), r1, ROAD, CURB)
 
     def edge(A):
         """Baris texel 0 = z -50 (bawah kanstin), naik 1 unit per baris ke arah kamera."""
         r = random.Random(77)
+        m0, m1 = int(r0 + 400) - 2, int(r1 + 400) + 2           # mulut persimpangan (texel x)
+        bebas = lambda x0_, x1_: x1_ < m0 or x0_ > m1
         for x in range(0, A.w, 60):
             A.rect([x, A.h - 22, x + 34, A.h - 20], (190, 188, 180, 255))
-        A.rect([0, 0, A.w, 9], (30, 30, 38, 255))                       # bayangan + air di kaki kanstin
-        A.rect([0, 17, A.w, 19], (176, 174, 166, 255))                  # marka tepi putih
+        for x in range(0, A.w, 70):                                       # marka tengah putus-putus
+            A.rect([x, 128, x + 36, 131], (200, 198, 186, 255))
+            A.grain((x, 128, x + 36, 131), .25, x)
+        A.rect([0, 0, m0, 9], (30, 30, 38, 255))                         # bayangan + air di kaki kanstin
+        A.rect([m1, 0, A.w, 9], (30, 30, 38, 255))
+        A.rect([0, 17, m0, 19], (176, 174, 166, 255))                    # marka tepi putih (terputus di persimpangan)
+        A.rect([m1, 17, A.w, 19], (176, 174, 166, 255))
         for x in range(0, A.w, 7):
-            if r.random() < .35:
+            if r.random() < .35 and bebas(x, x + 6):
                 A.rect([x, 17, x + r.randint(2, 6), 19], (120, 120, 120, 255))
         for x in range(30, A.w, 190):                                     # kisi saluran air
+            if not bebas(x, x + 34):
+                continue
             A.rect([x, 1, x + 34, 8], (26, 26, 30, 255))
             for k in range(x + 2, x + 34, 4):
                 A.line([(k, 2), (k, 7)], (92, 92, 96, 255))
@@ -1563,9 +1601,11 @@ def build():
             A.grain((0, y0, A.w, y0 + 14), .08, y0)
         for _ in range(A.w // 14):                                        # daun, plastik, puntung dekat kanstin
             x, y = r.randrange(A.w), r.randrange(1, 30)
+            if not bebas(x, x + 3):
+                continue
             c = r.choice([(120, 96, 50), (150, 110, 56), (90, 110, 60), (200, 200, 196), (190, 60, 50)])
             A.rect([x, y, x + r.randint(1, 3), y + 1], c + (255,))
-    B.floor(asphalt_tex(3000, 250, 7, edge), -400, -300, ROAD, wet=.6)
+    B.floor(asphalt_tex(3000, 250, 7, edge), -400, -300, ROAD, wet=.32)
 
     # ---------- tiang listrik + kabel + lampu jalan
     poles = [(-40, -42), (sl0 - 20, -42), (r1 + 12, -42), (x0 - 10, -42), (2060, -42)]
@@ -1595,7 +1635,7 @@ def build():
         for xs, f in ((sl0 + 6, +1), (sr1 - 12, -1)):
             if (zz // 380 + (f > 0)) % 2:
                 continue
-            B.front(tiang_tex(), xs, ROAD, zz)
+            B.front(tiang_tex(), xs, 0, zz)
             B.light(P(xs, 228, zz), (255, 210, 150), 260, 1.4)
             S.add(lamp_head(), (xs - 12, 236, zz - 10), (24, 0, 0), (0, 0, 20), two=True)
     a_, b_ = sl0 + 10, sr1 - 8
@@ -1619,7 +1659,7 @@ def build():
     B.bill(T.plang(["ES TEH", "3000"], (164, 124, 82, 255), (250, 240, 214, 255), 10), 372, 0, 42, s=1.25)
     B.bill(T.kardus(), 300, 0, 30, s=1.3)
     B.bill(T.galon(), 330, 0, 60, s=1.35)
-    B.bill(T.motor((150, 40, 46, 255)), 40, 0, 62, s=1.35)
+    B.bill(KD.motor_parkir((150, 40, 46, 255)), 40, 0, 62, s=1.0)
     B.bill(T.pot(1), -80, 0, 70, s=1.35)
     B.bill(T.pot(2, True), 110, 0, 78, s=1.35)
     B.bill(T.sangkar(), -20, 130, 70, s=1.35, shadow=0)
@@ -1627,5 +1667,17 @@ def build():
     B.bill(T.plang(["JL. KENANGA"], (30, 110, 70, 255), (240, 240, 230, 255), 0), r1 + 20, 196, -44, s=1.25, shadow=0)
     B.bill(T.pot(3, True), x2 - 30, 0, 70, s=1.35)
     B.light(P(1000, 230, -20), (255, 200, 60), 90, .8, .5)       # lampu kuning berkedip di persimpangan
-    return B, dict(gang=(g0, g1), simpang=(r0, r1), simpang_dinding=(sl0, sr1), warkop=(sr1, xg1), pos_ronda=(px0, pz0), apotek=(xg1, xh1),
+    # lampu jalan di seberang (di belakang kamera, tidak terlihat) menerangi aspal dekat kamera
+    for k, lx in enumerate(range(-200, 2700, 460)):
+        B.light(P(lx, 200, -330), (255, 214, 150) if k % 2 else (226, 236, 255), 260, .9)
+    # properti di DEPAN jalur MC (z < 0): MC lewat di belakangnya, menambah lapisan kedalaman
+    B.bill(T.pot(4, True), 60, 0, -30, s=1.35)
+    B.bill(T.tong(), 172, 0, -26, s=1.25)
+    B.bill(T.sampah(), 196, 0, -34, s=1.25)
+    B.bill(KD.kursi_tumpuk(), 690, 0, -30, s=1.3)
+    B.bill(KD.motor_parkir((70, 72, 84, 255)), 760, 0, -40, s=1.0)
+    B.bill(KD.ember_sapu(), 1205, 0, -26, s=1.3)
+    B.bill(T.galon(), 1560, 0, -28, s=1.35)
+    B.bill(T.pot(5, True), 1840, 0, -30, s=1.35)
+    return B, dict(gang=(g0, g1), simpang=(r0, r1), simpang_dinding=(sl0, sr1), warkop=(sr1, xg1), pos_ronda=(px0, pz0), apotek=(xg1, xh1), uap_bakso=uap_bakso,
                    tree=tr_x, end=x2)

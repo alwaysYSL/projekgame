@@ -698,8 +698,7 @@ def sangkar():
     for x in range(3, 25, 4):
         A.line([(x, 17), (x, 35)], (184, 142, 90, 255))
     A.rect([2, 35, 24, 38], (132, 92, 58, 255))
-    A.ell([8, 24, 16, 30], (216, 184, 70, 255))
-    A.ell([14, 21, 19, 26], (232, 204, 88, 255))
+    # burung kenari digambar terpisah (kendaraan.burung) supaya bisa bergerak
     A.line([(6, 31), (20, 31)], (120, 88, 56, 255))
     return A
 

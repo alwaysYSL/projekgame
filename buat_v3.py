@@ -15,11 +15,13 @@ from PIL import Image
 
 import animasi_npc as AN
 import karakter as K
+import kendaraan as KD
 import kota
 import mesin as M
 import tekstur as T
 
 OUT = Path(__file__).parent
+GAME = OUT / "game"                 # proyek Godot 4
 FPS = 10
 
 
@@ -57,15 +59,32 @@ def make_cast():
         "pengendara": [K.person(C["pemuda_jabrik"], "sit", 0)],
     }
     sp.update(AN.semua(C))                       # animasi kegiatan NPC (loop)
-    for old in (OUT / "karakter").glob("*.png"):
+    lain = lembar_lain()
+    for old in (GAME / "karakter").glob("*.png"):
         old.unlink()
     meta = {}
     for name, frames in sp.items():
         fn = f"{name}_{len(frames)}f.png"
-        save_sheet(frames, OUT / "karakter" / fn)
+        save_sheet(frames, GAME / "karakter" / fn)
         meta[name] = dict(file=fn, frames=len(frames), frame_w=K.FW, frame_h=K.FH, telapak_y=K.FOOT,
                           fps=10 if "jalan" in name else (4 if len(frames) > 1 else 0), loop=True)
-    (OUT / "karakter" / "animasi.json").write_text(json.dumps(meta, indent=1))
+    for name, (frames, fps) in lain.items():
+        fn = f"{name}_{len(frames)}f.png"
+        fw, fh = frames[0].w, frames[0].h
+        col = Image.new("RGBA", (fw * len(frames), fh))
+        emi = Image.new("L", (fw * len(frames), fh))
+        for i, a in enumerate(frames):
+            col.alpha_composite(a.im, (fw * i, 0))
+            emi.paste(a.e, (fw * i, 0))
+        col.save(GAME / "karakter" / fn)
+        if emi.getbbox():
+            emi.save(GAME / "karakter" / fn.replace(".png", "_emisi.png"))
+        meta[name] = dict(file=fn, frames=len(frames), frame_w=fw, frame_h=fh, telapak_y=fh - 1, fps=fps, loop=True)
+        sp[name] = [a.im for a in frames]
+    (GAME / "karakter" / "animasi.json").write_text(json.dumps(meta, indent=1))
+    for imp in (GAME / "karakter").glob("*.png.import"):     # .import yatim (gambarnya sudah tidak dibuat)
+        if not imp.with_suffix("").exists():
+            imp.unlink()
     # lembar perbandingan
     names = ["mc_diam_34", "mc_diam_samping", "pak_rt_duduk", "mbah_jongkok", "bu_sari_diam", "ibu_payung_jalan",
              "joko_diam", "mas_kacamata_duduk", "pemuda_duduk", "montir_jongkok", "anak_diam", "gadis_diam"]
@@ -92,6 +111,95 @@ def make_cast():
     return sp
 
 
+def lembar_lain():
+    """Sprite non-manusia: motor + pengendara (samping, 3/4, depan) dan burung di sangkar."""
+    return {
+        "motor_biru_samping": (KD.samping(KD.BIRU), 12),
+        "motor_merah_samping": (KD.samping(KD.MERAH_HITAM), 12),
+        "motor_merah_depan": (KD.depan(KD.MERAH_HITAM), 4),
+        "motor_merah_34": (KD.tiga_perempat(KD.MERAH_HITAM), 4),
+        "burung_sangkar": (KD.burung(), 3),
+    }
+
+
+def export_ui(sp):
+    """Gambar UI pixel art: ikon bicara, kotak dialog (nine-patch), potret wajah, tombol layar sentuh."""
+    d = GAME / "ui"
+    d.mkdir(exist_ok=True)
+    for k in range(2):                                            # ikon gelembung bicara, 2 frame
+        im = Image.new("RGBA", (18, 16))
+        A = T.Art(18, 16)
+        A.d.rounded_rectangle([1, 1, 16, 11], 3, fill=(246, 242, 228, 255), outline=(30, 28, 40, 255))
+        A.poly([(4, 11), (8, 11), (4, 15)], (246, 242, 228, 255))
+        A.line([(4, 11), (4, 15), (8, 11)], (30, 28, 40, 255))
+        for i, x in enumerate((5, 8, 11)):
+            dy = -1 if (i == k or i == k + 1) else 0
+            A.rect([x, 6 + dy, x + 1, 7 + dy], (60, 56, 80, 255))
+        A.im.save(d / f"ikon_bicara_{k}.png")
+    A = T.Art(24, 24)                                             # kotak dialog
+    A.rect([0, 0, 23, 23], (16, 18, 34, 235))
+    A.rect([1, 1, 22, 22], (226, 218, 196, 255))
+    A.rect([3, 3, 20, 20], (16, 18, 34, 235))
+    A.rect([4, 4, 19, 4], (44, 48, 80, 235))
+    for x, y in ((0, 0), (23, 0), (0, 23), (23, 23)):
+        A.rect([x, y, x, y], (0, 0, 0, 0))
+    A.im.save(d / "kotak_dialog.png")
+    for nama, anim in (("bu_sari", "bu_sari_diam"), ("mc", "mc_diam_34")):   # potret 32x32 dari frame pertama
+        fr = sp[anim][0]
+        box = fr.getbbox()
+        cx = (box[0] + box[2]) // 2
+        crop = fr.crop((cx - 16, box[1] - 4, cx + 16, box[1] + 28))
+        bg = Image.new("RGBA", (32, 32), (44, 48, 80, 255))
+        bg.alpha_composite(crop)
+        bg.save(d / f"potret_{nama}.png")
+    for nama, gambar in (("kiri", "panah"), ("kanan", "panah"), ("bicara", "gelembung")):   # tombol layar sentuh
+        for tekan in (False, True):
+            A = T.Art(40, 40)
+            isi = (236, 230, 214, 120) if tekan else (20, 22, 40, 110)
+            garis = (236, 230, 214, 210) if not tekan else (255, 250, 236, 240)
+            A.d.ellipse([1, 1, 38, 38], fill=isi, outline=garis, width=2)
+            tinta = (20, 22, 40, 230) if tekan else (236, 230, 214, 220)
+            if gambar == "panah":
+                pts = [(25, 11), (25, 29), (13, 20)] if nama == "kiri" else [(15, 11), (15, 29), (27, 20)]
+                A.d.polygon(pts, fill=tinta)
+            else:
+                A.d.rounded_rectangle([10, 11, 30, 25], 4, fill=tinta)
+                A.d.polygon([(14, 25), (19, 25), (14, 30)], fill=tinta)
+                for x in (14, 19, 24):
+                    A.d.rectangle([x, 17, x + 1, 18], fill=isi[:3] + (255,))
+            A.im.save(d / f"tombol_{nama}{'_tekan' if tekan else ''}.png")
+
+
+# ---------------------------------------------------------------- jalur kendaraan
+def jalur_simpang(info):
+    """Motor dari jalan samping (lajur kiri, lalu lintas Indonesia) lurus ke arah kamera,
+    lalu belok kanan (ke +x) ke lajur jalan utama di sisi kamera."""
+    r0, r1 = info["simpang"]
+    return dict(x=r0 + (r1 - r0) * .3, z_mulai=1300.0, z_lajur=-112.0, jari=70.0, x_akhir=2700.0, kecepatan=95.0, jeda=2.5)
+
+
+def titik_simpang(j, d):
+    """Posisi (x, z) dan arah hadap (derajat: 0 = ke kamera, 90 = ke kanan) pada jarak tempuh d."""
+    lurus = j["z_mulai"] - (j["z_lajur"] + j["jari"])
+    busur = math.pi / 2 * j["jari"]
+    if d < lurus:
+        return j["x"], j["z_mulai"] - d, 0.0
+    if d < lurus + busur:
+        th = (d - lurus) / j["jari"]
+        cx, cz = j["x"] + j["jari"], j["z_lajur"] + j["jari"]
+        return cx - j["jari"] * math.cos(th), cz - j["jari"] * math.sin(th), math.degrees(th)
+    return j["x"] + j["jari"] + (d - lurus - busur), j["z_lajur"], 90.0
+
+
+def panjang_simpang(j):
+    return (j["z_mulai"] - (j["z_lajur"] + j["jari"])) + math.pi / 2 * j["jari"] + (j["x_akhir"] - j["x"] - j["jari"])
+
+
+JALUR_UTAMA = dict(z=-78.0, x_mulai=2300.0, x_akhir=-500.0, kecepatan=160.0, tunda=6.0, jeda=4.0)
+SKALA_MOTOR = .92                              # motor + pengendara sedikit lebih rendah dari orang berdiri
+KELILING_RODA = 2 * math.pi * 11 * SKALA_MOTOR  # unit dunia per putaran roda
+
+
 # ---------------------------------------------------------------- jadwal adegan
 def timeline(info, n_frames):
     """Posisi MC dan kamera per frame."""
@@ -107,6 +215,33 @@ def timeline(info, n_frames):
             state = "idle34"
         plan.append((state, x))
     return plan
+
+
+def warga(info):
+    """Penempatan NPC: animasi, posisi dunia, arah hadap, langkah frame (frame video per frame animasi)."""
+    g0, _ = info["gang"]
+    px0, pz0 = info["pos_ronda"]
+    w0, _ = info["warkop"]
+    sl0, sr1 = info["simpang_dinding"]
+    rows = [  # animasi, langkah, mulai, x, y, z, balik, bayangan
+        ("bu_sari_melayani", 3, 0, 262, 12, 128, False, 0),          # berdiri di lantai warung yang ditinggikan
+        ("pak_rt_ngopi", 3, 0, px0 + 40, 22, pz0 + 50, False, 0),
+        ("mbah_kipas", 2, 0, g0 + 24, 0, 118, False, .55),
+        ("montir_kunci", 2, 0, 1000 - 230, 0, 46, True, .55),
+        ("joko_aduk_bakso", 2, 0, info["tree"] + 232, 0, 32, True, .55),
+        ("mas_kacamata_hp", 4, 0, w0 + 78, 34, 106, True, 0),
+        ("pemuda_makan_mie", 3, 3, w0 + 196, 34, 116, False, 0),
+        ("anak_bola", 2, 0, g0 + 50, 0, 300, False, .55),
+        ("gadis_hp", 4, 0, g0 + 30, 0, 470, True, .55),
+        ("gadis_hp", 4, 2, sl0 + 18, 0, 520, False, .55),
+        ("joko_diam", 7, 0, sr1 - 18, 0, 640, True, .55),
+    ]
+    keys = ("animasi", "langkah", "mulai", "x", "y", "z", "balik", "bayangan")
+    out = [dict(zip(keys, r), skala=1.0) for r in rows]
+    # burung kenari di sangkar (sangkar: bill x -20, y 130, z 70, skala 1.35)
+    out.append(dict(animasi="burung_sangkar", langkah=3, mulai=0, x=-19.0, y=130 + 9 * 1.35, z=70.6, balik=False,
+                    bayangan=0, skala=1.35))
+    return out
 
 
 def dynamic(sp, info, f, mc_state, mc_x, B):
@@ -132,47 +267,43 @@ def dynamic(sp, info, f, mc_state, mc_x, B):
         put(sp["mc_jalan"][(f // 1) % 8], mc_x, ground(mc_x), 0)
     else:
         put(sp["mc_diam_34"][(f // 4) % 6], mc_x, 0, 0)
-    # warga dengan animasi kegiatan
-    g0, g1 = info["gang"]
-    px0, pz0 = info["pos_ronda"]
-    w0, w1 = info["warkop"]
-    put(anim("bu_sari_melayani", 3), 262, 12, 128, sh=0)          # berdiri di lantai warung yang ditinggikan
-    put(anim("pak_rt_ngopi", 3), px0 + 40, 22, pz0 + 50, sh=0)
-    put(anim("mbah_kipas", 2), g0 + 24, 0, 118)
-    put(flip(anim("montir_kunci", 2)), 1000 - 230, 0, 46)
-    put(flip(anim("joko_aduk_bakso", 2)), info["tree"] + 232, 0, 32)
-    put(flip(anim("mas_kacamata_hp", 4)), w0 + 78, 34, 106, sh=0)
-    put(anim("pemuda_makan_mie", 3, 3), w0 + 196, 34, 116, sh=0)
-    put(anim("anak_bola", 2), g0 + 50, 0, 300)
-    put(flip(anim("gadis_hp", 4)), g0 + 30, 0, 470)
-    sl0, sr1 = info["simpang_dinding"]
-    put(anim("gadis_hp", 4, 2), sl0 + 18, kota.ROAD, 520)
-    put(flip(sp["joko_diam"][(f // 7) % 2]), sr1 - 18, kota.ROAD, 640)
+    # warga dengan animasi kegiatan (daftar yang sama diekspor ke Godot)
+    for w in warga(info):
+        fr = sp[w["animasi"]]
+        im = fr[(f // w["langkah"] + w["mulai"]) % len(fr)]
+        put(flip(im) if w["balik"] else im, w["x"], w["y"], w["z"], sh=w["bayangan"], s=w["skala"])
     # ibu berpayung berjalan ke kiri di belakang MC
     ix = 1320 - f * 3.4
     if -100 < ix < 1500:
         put(flip(sp["ibu_payung_jalan"][(f // 1) % 8]), ix, ground(ix), 34)
-    # motor masuk dari jalan samping ke arah kamera
-    mz = 1300 - (f % 120) * 11
-    if mz > 120:
-        mx = r0 + 80
-        q.append(M.sprite(kota.motor_front_rider().im, mx, kota.ROAD, mz, s=1.35))
-        lights.append((np.array([mx, 30, mz - 14.0]), np.array((1.0, .95, .82)), 260.0, 1.8, 0.0))
-    # motor lewat di jalan utama (depan kamera), kanan ke kiri
-    rx = 1900 - (f - 60) * 16
-    if 60 <= f and -300 < rx < 2000:
-        bike = flip(T.motor((40, 70, 140, 255)).im)
-        rider = flip(sp["pengendara"][0])
-        q.append(M.sprite(bike, rx, kota.ROAD, -95, s=1.3))
-        q.append(M.sprite(rider, rx + 6, kota.ROAD + 20, -94, s=1.0))
-        lights.append((np.array([rx - 60, 30, -105.0]), np.array((1.0, .95, .85)), 240.0, 1.6, 0.0))
-        shadows.append((rx, -93, 40, 8, .5))
+    # motor dari jalan samping: lurus ke kamera lalu belok kanan ke jalan utama
+    j = jalur_simpang(info)
+    d = (f / FPS * j["kecepatan"]) % (panjang_simpang(j) + j["jeda"] * j["kecepatan"])
+    if d < panjang_simpang(j):
+        mx, mz, hd = titik_simpang(j, d)
+        nama = "motor_merah_depan" if hd < 22.5 else ("motor_merah_34" if hd < 67.5 else "motor_merah_samping")
+        fr = sp[nama]
+        im = fr[int(d / KELILING_RODA * 5 * len(fr)) % len(fr)] if nama.endswith("samping") else fr[(f // 3) % len(fr)]
+        q.append(M.sprite(im, mx, kota.ROAD, mz, s=SKALA_MOTOR))
+        hx, hz = math.sin(math.radians(hd)), -math.cos(math.radians(hd))
+        lights.append((np.array([mx + hx * 24, 24, mz + hz * 24]), np.array((1.0, .95, .82)), 170.0, .8, 0.0))
+        shadows.append((mx, mz + 1, 14 + 17 * hd / 90, 7, .5))
+    # motor lewat di jalan utama (lajur dekat trotoar), kanan ke kiri
+    ju = JALUR_UTAMA
+    rx = ju["x_mulai"] - (f / FPS - ju["tunda"]) * ju["kecepatan"]
+    if f / FPS >= ju["tunda"] and ju["x_akhir"] < rx < ju["x_mulai"]:
+        fr = sp["motor_biru_samping"]
+        im = flip(fr[int((ju["x_mulai"] - rx) / KELILING_RODA * 5 * len(fr)) % len(fr)])
+        q.append(M.sprite(im, rx, kota.ROAD, ju["z"], s=SKALA_MOTOR))
+        lights.append((np.array([rx - 46, 24, ju["z"] - 6]), np.array((1.0, .95, .85)), 170.0, .8, 0.0))
+        shadows.append((rx, ju["z"] + 2, 31, 7, .5))
     return q, lights, shadows
 
 
 # ---------------------------------------------------------------- ekspor untuk Godot
-def export_godot(B):
-    tex_dir = OUT / "godot" / "tekstur"
+def export_godot(B, info, pud, sky):
+    data_dir = GAME / "data"
+    tex_dir = data_dir / "tekstur"
     tex_dir.mkdir(parents=True, exist_ok=True)
     for old in tex_dir.glob("*.png"):          # buang tekstur lama hasil generator ini
         old.unlink()
@@ -187,7 +318,7 @@ def export_godot(B):
             seen[h] = name
         quads.append(dict(tekstur=seen[h], emisi=bool(q.emi.any()), p0=q.p0.round(2).tolist(), eu=q.eu.round(2).tolist(),
                           ev=q.ev.round(2).tolist(), dua_sisi=bool(q.two), jenis=["", "permukaan", "billboard", "lantai"][q.kind],
-                          basah=round(float(q.wet), 2)))
+                          basah=round(float(q.wet), 2), tag=q.tag))
     data = dict(
         catatan="Koordinat dunia: x kanan, y atas, z menjauh dari kamera. Quad = p0 + u*eu + v*ev (u,v 0..1, v=0 di tepi atas tekstur).",
         kamera=dict(D=M.Cam().D, tinggi=M.Cam().h, horizon_px=M.Cam().hz, resolusi=[M.VW, M.VH],
@@ -196,8 +327,26 @@ def export_godot(B):
         lampu=[dict(pos=p.round(1).tolist(), warna=c.round(3).tolist(), jangkauan=r, energi=k, kedip=fl)
                for p, c, r, k, fl in B.S.lights],
         kabel=[dict(titik=p.round(1).tolist(), tebal=w) for p, c, w in B.S.cables],
+        bayangan=[dict(x=round(x, 1), z=round(z, 1), rx=round(rx, 1), rz=round(rz, 1), kuat=k) for x, z, rx, rz, k in B.S.shadows],
+        info={k: (list(v) if isinstance(v, tuple) else v) for k, v in info.items()},
+        jalan=dict(trotoar_y=0.0, aspal_y=kota.ROAD, fps_video=FPS),
+        warga=[dict(w, fps=round(FPS / w["langkah"], 2)) for w in warga(info)],
+        kendaraan=dict(simpang=dict(jalur_simpang(info), animasi_depan="motor_merah_depan", animasi_34="motor_merah_34",
+                                    animasi_samping="motor_merah_samping"),
+                       utama=dict(JALUR_UTAMA, animasi="motor_biru_samping"),
+                       skala=SKALA_MOTOR, keliling_roda=round(KELILING_RODA, 2)),
     )
-    (OUT / "godot" / "adegan.json").write_text(json.dumps(data))
+    (data_dir / "adegan.json").write_text(json.dumps(data))
+    for imp in tex_dir.glob("*.png.import"):                 # .import yatim
+        if not imp.with_suffix("").exists():
+            imp.unlink()
+    # langit (layar penuh 2x), peta genangan, dan sprite kendaraan
+    Image.fromarray((np.clip(sky, 0, 1) * 255).astype(np.uint8)).save(data_dir / "langit.png")
+    Image.fromarray((pud.peta / .85 * 255).astype(np.uint8), "L").save(data_dir / "genangan.png")
+    for old in (data_dir / "kendaraan").glob("*"):          # sprite kendaraan kini ada di karakter/
+        old.unlink()
+    if (data_dir / "kendaraan").exists():
+        (data_dir / "kendaraan").rmdir()
     return len(seen)
 
 
@@ -205,10 +354,11 @@ def export_godot(B):
 def main():
     fast = "--cepat" in sys.argv
     sp = make_cast()
+    export_ui(sp)
     B, info = kota.build()
-    n_tex = export_godot(B)
     pud = kota.puddle_noise()
     sky = M.sky_img()
+    n_tex = export_godot(B, info, pud, sky)
     W = M.Weather()
 
     def frame(f, state, x, cam_x):
