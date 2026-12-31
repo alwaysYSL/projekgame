@@ -299,3 +299,226 @@ def semua(C):
         "anak_bola": anak_bola(C["anak"]),
         "gadis_hp": gadis_hp(C["gadis"]),
     }
+
+
+# ================================================================ NPC baru (lokasi kedua)
+LAMPU = (255, 244, 214, 255)          # warna lampu kendaraan/senter: ikut menyala di peta emisi
+
+
+def senter(hand):
+    def f(im, R):
+        x, y = hand
+        part(im, poly([(x - 1, y - 2), (x + 5, y - 1), (x + 5, y + 1), (x - 1, y + 1)]), (40, 40, 48), True)
+        ImageDraw.Draw(im).rectangle([x + 5, y - 1, x + 6, y + 1], fill=LAMPU)
+    return f
+
+
+def kentongan_pegang(hand):
+    def f(im, R):
+        x, y = hand
+        part(im, poly([(x - 1, y - 9), (x + 3, y - 9), (x + 3, y + 5), (x - 1, y + 5)]), (168, 118, 68))
+        ImageDraw.Draw(im).line([(x + 1, y - 6), (x + 1, y + 2)], fill=(52, 34, 22, 255), width=1)
+    return f
+
+
+def pemukul(hand, a):
+    def f(im, R):
+        x, y = hand
+        d = ImageDraw.Draw(im)
+        d.line([(x, y), (x + math.cos(a) * 9, y + math.sin(a) * 9)], fill=(196, 150, 96, 255), width=2)
+        d.point((int(x + math.cos(a) * 9), int(y + math.sin(a) * 9)), fill=(110, 76, 46, 255))
+    return f
+
+
+def peluit(R):
+    nk = R["neck"]
+    d = ImageDraw.Draw
+    return lambda im, R_: (d(im).line([(nk[0] - 1, nk[1] + 1), (nk[0] + 3, nk[1] + 7)], fill=(30, 30, 36, 255)),
+                           d(im).rectangle([nk[0] + 3, nk[1] + 7, nk[0] + 4, nk[1] + 8], fill=(220, 220, 214, 255)))
+
+
+def gitar(R, L):
+    """Gitar kecil (ukulele) dipeluk di depan perut, leher gitar ke kiri-atas."""
+    def f(im, R_):
+        hx, hy = R["hip"]
+        H = L.height
+        cx, cy = hx + 4, hy - H * .07
+        part(im, ell([cx - 7, cy - 5, cx + 5, cy + 5]), (176, 118, 62))
+        part(im, ell([cx - 2, cy - 7, cx + 6, cy + 1]), (176, 118, 62))
+        d = ImageDraw.Draw(im)
+        d.ellipse([cx - 2, cy - 3, cx + 1, cy], fill=(40, 26, 20, 255))
+        d.line([(cx + 3, cy - 4), (cx + 14, cy - 14)], fill=(80, 52, 34, 255), width=2)
+        d.line([(cx - 5, cy + 1), (cx + 13, cy - 13)], fill=(220, 210, 180, 255))
+    return f
+
+
+def tongkat(hand, dx=4):
+    def f(im, R):
+        x, y = hand
+        ImageDraw.Draw(im).line([(x, y - 1), (x + dx, K.FOOT + 1)], fill=(140, 96, 56, 255), width=2)
+        ImageDraw.Draw(im).line([(x - 2, y - 1), (x + 1, y - 2)], fill=(140, 96, 56, 255), width=2)
+    return f
+
+
+def botol(hand, tilt):
+    def f(im, R):
+        x, y = hand
+        c, s_ = math.cos(tilt), math.sin(tilt)
+        pts = [(x - s_ * 1.5, y + c * 1.5), (x + c * 7 - s_ * 1.5, y + s_ * 7 + c * 1.5),
+               (x + c * 7 + s_ * 1.5, y + s_ * 7 - c * 1.5), (x + s_ * 1.5, y - c * 1.5)]
+        part(im, poly(pts), (210, 150, 60))
+        if tilt > .3:                                    # aliran jamu
+            ImageDraw.Draw(im).line([(x + c * 8, y + s_ * 8), (x + c * 8, y + s_ * 8 + 4)], fill=(190, 120, 40, 255))
+    return f
+
+
+def percik(x, y, k):
+    def f(im, R):
+        d = ImageDraw.Draw(im)
+        for i in (-1, 1):
+            for j in range(2):
+                px, py = int(x + i * (4 + k * 3 + j * 2)), int(y - 1 - (2 - k) * 2 - j * 2)
+                d.rectangle([px, py, px + 1, py + 1], fill=(170, 200, 236, 255))
+        d.line([(x - 7 - k * 2, y + 1), (x + 8 + k * 2, y + 1)], fill=(120, 150, 190, 255))
+    return f
+
+
+def hansip_kentongan(L):
+    """Hansip memukul kentongan di depan dada. 6 frame."""
+    R = K.rig(L, "idle", 0)
+    H = L.height
+    out = []
+    back = ik(R, L, rel(R, "sh", H * .27, H * .12), 1)
+    for i in range(6):
+        hit = i in (1, 4)
+        tg = rel(R, "sh", H * (.16 if hit else .12), H * (.2 if hit else .1))
+        hold = ik(R, L, tg, 1)
+        out.append(K.person(L, "idle", 0, blink=(i == 3), hold=hold, hold_back=back,
+                            props=[kentongan_pegang(back[1]), pemukul(hold[1], .15 if hit else -1.1)]))
+    return out
+
+
+def hansip_ronda(L):
+    """Berjalan pelan menyorotkan senter ke depan. 8 frame."""
+    out = []
+    for i in range(8):
+        ph = 2 * math.pi * i / 8
+        R = K.rig(L, "walk", ph)
+        hold = ik(R, L, rel(R, "sh", L.height * .26, L.height * .1), 1)
+        out.append(K.person(L, "walk", ph, hold=hold, props=[senter(hold[1])]))
+    return out
+
+
+def parkir_atur(L):
+    """Tukang parkir melambai mengatur motor keluar, peluit di leher. 8 frame."""
+    R = K.rig(L, "idle", 0)
+    H = L.height
+    out = []
+    for i in range(8):
+        a = math.sin(i / 8 * 2 * math.pi)
+        tg = rel(R, "sh", H * (.27 + .03 * a), -H * (.06 + .09 * a))
+        hold = ik(R, L, tg, 1)
+        out.append(K.person(L, "idle", 0, blink=(i == 6), hold=hold, props=[peluit(R)], head_off=(0, 0)))
+    return out
+
+
+def pengamen_genjreng(L):
+    """Pengamen memetik gitar kecil sambil mengangguk. 6 frame."""
+    R = K.rig(L, "idle", 0)
+    H = L.height
+    out = []
+    back = ik(R, L, rel(R, "hip", H * .3, -H * .17), 1)
+    for i in range(6):
+        a = math.sin(i / 6 * 2 * math.pi)
+        tg = rel(R, "hip", H * .06, -H * (.07 + .04 * a))
+        hold = ik(R, L, tg, 1)
+        out.append(K.person(L, "idle", i // 3, blink=(i == 4), hold=hold, hold_back=back, under=[gitar(R, L)],
+                            head_off=(0, 1 if i in (1, 4) else 0)))
+    return out
+
+
+def jamu_tuang(L):
+    """Mbok jamu menuang jamu dari botol ke gelas lalu menyodorkannya. 8 frame."""
+    R = K.rig(L, "idle", 0)
+    H = L.height
+    glass = rel(R, "sh", H * .24, H * .2)
+    seq = [0, .5, 1, 1, 1, .5, 0, 0]
+    out = []
+    for i, t in enumerate(seq):
+        hold = ik(R, L, glass if i < 6 else lerp(glass, rel(R, "sh", H * .32, H * .1), (i - 5) / 2), 1)
+        bt = lerp(rel(R, "sh", H * .1, H * .2), (glass[0] - 4, glass[1] - 8), ease(t))
+        back = ik(R, L, bt, 1)
+        out.append(K.person(L, "idle", 0, blink=(i == 7), hold=hold, hold_back=back,
+                            props=[gelas(hold[1]), botol(back[1], .2 + .9 * ease(t))], head_off=(0, 1)))
+    return out
+
+
+def anak_lompat(L):
+    """Anak berjas hujan melompat-lompat di genangan: ancang-ancang, melayang (tangan naik), mendarat + cipratan. 8 frame."""
+    from PIL import Image
+    H = L.height
+    seq = [(0, False, None), (1, False, None), (-4, True, None), (-8, True, None), (-9, True, None), (-6, True, None),
+           (0, False, 1), (1, False, 0)]
+    out = []
+    for dy, naik, sp in seq:
+        R = K.rig(L, "idle", 0)
+        hold = ik(R, L, rel(R, "sh", H * .18, -H * .14), -1) if naik else None
+        back = ik(R, L, rel(R, "sh", H * .08, -H * .16), -1) if naik else None
+        props = [percik(24, K.FOOT, sp)] if sp is not None else []
+        im = K.person(L, "idle", 0, hold=hold, hold_back=back)
+        sh = Image.new("RGBA", im.size)
+        sh.alpha_composite(im.crop((0, -dy, im.width, im.height - dy)) if dy > 0 else im.crop((0, -dy, im.width, im.height)), (0, 0))
+        if dy > 0:                                       # ancang-ancang: badan turun 1 px, kaki tetap di tanah
+            sh = Image.new("RGBA", im.size)
+            sh.alpha_composite(im.crop((0, 0, im.width, K.FOOT - 6)), (0, dy))
+            sh.alpha_composite(im.crop((0, K.FOOT - 6 + dy, im.width, im.height)), (0, K.FOOT - 6 + dy))
+        for f in props:
+            f(sh, R)
+        out.append(sh)
+    return out
+
+
+def nenek_jalan(L):
+    """Nenek bungkuk berjalan pelan bertongkat. 8 frame."""
+    out = []
+    for i in range(8):
+        ph = 2 * math.pi * i / 8
+        R = K.rig(L, "walk", ph)
+        dx = 2 + 3 * math.sin(ph + math.pi / 2)
+        hold = ik(R, L, rel(R, "sh", L.height * (.17 + .03 * math.sin(ph)), L.height * .3), 1)
+        out.append(K.person(L, "walk", ph, hold=hold, props=[tongkat(hold[1], dx)]))
+    return out
+
+
+def telepon(L):
+    """Menelepon: lengan jauh menempelkan HP ke telinga (di balik kepala), tangan dekat di pinggang. 6 frame."""
+    R = K.rig(L, "idle", 0)
+    H = L.height
+    ear = (R["hc"][0] - 1, R["hc"][1] + 3)
+    out = []
+
+    def hp_telinga(im, R_):
+        x, y = R_["hc"][0] - R_["hh"] * .05, R_["hc"][1] + 1
+        part(im, poly([(x - 1, y - 3), (x + 1, y - 3), (x + 2, y + 4), (x, y + 4)]), (24, 24, 30), True)
+        ImageDraw.Draw(im).point((int(x), int(y - 2)), fill=SCREEN)
+    for i in range(6):
+        back = ik(R, L, ear, -1)
+        hold = ik(R, L, rel(R, "hip", H * .06, -H * .03), 1)
+        out.append(K.person(L, "idle", i // 3, blink=(i == 2), hold=hold, hold_back=back, props=[hp_telinga],
+                            head_off=(0, 1 if i in (3, 4) else 0)))
+    return out
+
+
+def jalan_bawa(L, jenis):
+    """Jalan 8 frame membawa benda di tangan depan: 'kresek' (lengan berayun) atau 'hp' (lengan diam membaca HP)."""
+    out = []
+    for i in range(8):
+        ph = 2 * math.pi * i / 8
+        if jenis == "hp":
+            R = K.rig(L, "walk", ph)
+            hold = ik(R, L, rel(R, "sh", L.height * .17, L.height * .16), 1)
+            out.append(K.person(L, "walk", ph, hold=hold, props=[hp(hold[1], scroll=i, up=True)], head_off=(1, 1)))
+        else:
+            c = L.extra.get("kresek_col", (30, 30, 34))
+            out.append(K.person(L, "walk", ph, props=[lambda im, R, c=c: kresek(R["tangan"], c)(im, R)]))
+    return out

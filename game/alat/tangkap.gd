@@ -1,5 +1,6 @@
 ## Tangkap layar otomatis untuk memeriksa tampilan tanpa bermain.
 ##   godot --script res://alat/tangkap.gd -- x=250,450,990 keluar=res://tangkapan
+## Lokasi lain: -- lokasi=pasar x=400,900
 ## Deret waktu di satu posisi (pakai --fixed-fps 24): -- x=990 seri=12,13,14 (detik sejak mulai)
 ## Untuk setiap x: pemain dipindah ke x, kamera melompat, tunggu beberapa frame, lalu simpan PNG.
 extends SceneTree
@@ -10,6 +11,7 @@ var _tunggu := 30
 var _seri: Array[float] = []
 var _glow := []
 var _env := {}
+var _lokasi := ""
 
 
 func _initialize() -> void:
@@ -23,6 +25,8 @@ func _initialize() -> void:
 		elif a.begins_with("seri="):
 			for v in a.substr(5).split(","):
 				_seri.append(float(v))
+		elif a.begins_with("lokasi="):
+			_lokasi = a.substr(7)
 		elif a.begins_with("tunggu="):
 			_tunggu = int(a.substr(7))
 		elif a.begins_with("env:"):       # env:properti=nilai (untuk menyetel Environment)
@@ -44,6 +48,10 @@ func _initialize() -> void:
 
 
 func _jalan(adegan: Node) -> void:
+	adegan.get_node("Waktu").set("jalan", false)
+	var lok := adegan.get_node("Lokasi") as Lokasi
+	if _lokasi != "" and lok.aktif != _lokasi:
+		lok.pasang(_lokasi)
 	var pemain: Node3D = adegan.get_node("Pemain")
 	var kam = adegan.get_node("Kamera")
 	if not _seri.is_empty():

@@ -8,6 +8,7 @@ var _xs: Array[float] = [250.0, 620.0, 990.0, 1500.0]
 var _frame := 120
 var _mulai := 0
 var _skrip_us := 0
+var _lokasi := ""
 
 
 class Penanda extends Node:
@@ -24,6 +25,8 @@ func _initialize() -> void:
 				_xs.append(float(s))
 		elif a.begins_with("frame="):
 			_frame = a.substr(6).to_int()
+		elif a.begins_with("lokasi="):
+			_lokasi = a.substr(7)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var adegan: Node = load("res://adegan/utama.tscn").instantiate()
@@ -40,6 +43,8 @@ func _initialize() -> void:
 
 
 func _jalan(adegan: Node) -> void:
+	if _lokasi != "" and adegan.has_node("Lokasi"):        # sesudah _ready Utama (yang memasang lokasi awal)
+		adegan.get_node("Lokasi").pasang(_lokasi)
 	var kam := adegan.get_node("Kamera")
 	var pemain := adegan.get_node("Pemain") as Node3D
 	pemain.process_mode = Node.PROCESS_MODE_DISABLED
@@ -50,7 +55,7 @@ func _jalan(adegan: Node) -> void:
 			vps.append((v as SubViewport).get_viewport_rid())
 	for v in vps:
 		RenderingServer.viewport_set_measure_render_time(v, true)
-	print("UKURCPU layar ", root.get_visible_rect().size)
+	print("UKURCPU layar ", root.get_visible_rect().size, " lokasi ", DataJalan.lokasi)
 	print("UKURCPU     x  draw  objek  segitiga  cpu_render  skrip   frame (ms)")
 	for x in _xs:
 		pemain.global_position.x = x

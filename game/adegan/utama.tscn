@@ -1,30 +1,27 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://skrip/utama.gd" id="1_jkgho"]
-[ext_resource type="PackedScene" path="res://adegan/dunia.tscn" id="2_vlqxi"]
-[ext_resource type="Script" path="res://skrip/pemain.gd" id="3_5axw8"]
-[ext_resource type="AudioStream" path="res://suara/langkah_1.ogg" id="4_eycdk"]
-[ext_resource type="AudioStream" path="res://suara/langkah_2.ogg" id="5_a5dbq"]
-[ext_resource type="AudioStream" path="res://suara/langkah_3.ogg" id="6_sqetw"]
-[ext_resource type="AudioStream" path="res://suara/langkah_4.ogg" id="7_l2d7d"]
-[ext_resource type="Script" path="res://skrip/sprite_anim.gd" id="8_8mg77"]
-[ext_resource type="Script" path="res://skrip/bayangan.gd" id="9_i68xh"]
-[ext_resource type="Script" path="res://skrip/lampu.gd" id="10_blnye"]
-[ext_resource type="Script" path="res://skrip/pejalan.gd" id="11_kvkhd"]
-[ext_resource type="Script" path="res://skrip/kendaraan.gd" id="12_67l4b"]
-[ext_resource type="AudioStream" path="res://suara/motor_lewat.ogg" id="13_73bjc"]
-[ext_resource type="Script" path="res://skrip/hujan.gd" id="14_54y56"]
-[ext_resource type="Script" path="res://skrip/kamera.gd" id="15_wxmla"]
-[ext_resource type="AudioStream" path="res://suara/hujan.ogg" id="16_smksc"]
-[ext_resource type="Script" path="res://skrip/suara_latar.gd" id="17_wtxg2"]
-[ext_resource type="AudioStream" path="res://suara/radio_dangdut.ogg" id="18_vw61v"]
-[ext_resource type="AudioStream" path="res://suara/bakso_ketuk.ogg" id="19_yv1gp"]
-[ext_resource type="Script" path="res://skrip/dialog.gd" id="20_50yyw"]
-[ext_resource type="Script" path="res://skrip/kontrol_sentuh.gd" id="21_tqeu1"]
-[ext_resource type="Script" path="res://skrip/panel_debug.gd" id="22_j6p8t"]
-[ext_resource type="Shader" path="res://shader/akhir.gdshader" id="23_i1gfc"]
+[ext_resource type="Script" path="res://skrip/utama.gd" id="1_wvbcr"]
+[ext_resource type="Script" path="res://skrip/pemain.gd" id="2_i5215"]
+[ext_resource type="AudioStream" path="res://suara/langkah_1.ogg" id="3_661y0"]
+[ext_resource type="AudioStream" path="res://suara/langkah_2.ogg" id="4_jkgho"]
+[ext_resource type="AudioStream" path="res://suara/langkah_3.ogg" id="5_vlqxi"]
+[ext_resource type="AudioStream" path="res://suara/langkah_4.ogg" id="6_5axw8"]
+[ext_resource type="Script" path="res://skrip/sprite_anim.gd" id="7_eycdk"]
+[ext_resource type="Script" path="res://skrip/bayangan.gd" id="8_a5dbq"]
+[ext_resource type="Script" path="res://skrip/lampu.gd" id="9_sqetw"]
+[ext_resource type="Script" path="res://skrip/hujan.gd" id="10_l2d7d"]
+[ext_resource type="Script" path="res://skrip/kamera.gd" id="11_8mg77"]
+[ext_resource type="AudioStream" path="res://suara/hujan.ogg" id="12_i68xh"]
+[ext_resource type="Script" path="res://skrip/suara_latar.gd" id="13_blnye"]
+[ext_resource type="Script" path="res://skrip/dialog.gd" id="14_kvkhd"]
+[ext_resource type="Script" path="res://skrip/lokasi.gd" id="15_67l4b"]
+[ext_resource type="Script" path="res://skrip/waktu.gd" id="16_73bjc"]
+[ext_resource type="Script" path="res://skrip/kontrol_sentuh.gd" id="17_54y56"]
+[ext_resource type="Script" path="res://skrip/panel_debug.gd" id="18_wxmla"]
+[ext_resource type="Script" path="res://skrip/menu.gd" id="19_smksc"]
+[ext_resource type="Shader" path="res://shader/akhir.gdshader" id="20_wtxg2"]
 
-[sub_resource type="Environment" id="Environment_5wxti"]
+[sub_resource type="Environment" id="Environment_vw61v"]
 background_mode = 1
 ambient_light_source = 1
 reflected_light_source = 1
@@ -39,168 +36,86 @@ glow_blend_mode = 0
 glow_hdr_threshold = 0.35
 glow_hdr_scale = 0.5
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_j8yf4"]
-shader = ExtResource("23_i1gfc")
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_yv1gp"]
+shader = ExtResource("20_wtxg2")
 shader_parameter/kekuatan_vinyet = null
 
-[node name="Utama" type="Node3D" unique_id=142060819]
-script = ExtResource("1_jkgho")
+[node name="Utama" type="Node3D" unique_id=1388967438]
+script = ExtResource("1_wvbcr")
 
-[node name="Dunia" parent="." unique_id=368414723 instance=ExtResource("2_vlqxi")]
+[node name="Lingkungan" type="WorldEnvironment" parent="." unique_id=29354280]
+environment = SubResource("Environment_vw61v")
 
-[node name="Lingkungan" type="WorldEnvironment" parent="." unique_id=1648432208]
-environment = SubResource("Environment_5wxti")
+[node name="Pemain" type="Node3D" parent="." unique_id=2085301539]
+script = ExtResource("2_i5215")
+suara_langkah = Array[AudioStream]([ExtResource("3_661y0"), ExtResource("4_jkgho"), ExtResource("5_vlqxi"), ExtResource("6_5axw8")])
 
-[node name="Pemain" type="Node3D" parent="." unique_id=197739194]
-script = ExtResource("3_5axw8")
-batas_kanan = 1900.0
-suara_langkah = Array[AudioStream]([ExtResource("4_eycdk"), ExtResource("5_a5dbq"), ExtResource("6_sqetw"), ExtResource("7_l2d7d")])
-
-[node name="Sprite" type="MeshInstance3D" parent="Pemain" unique_id=1973251219]
-script = ExtResource("8_8mg77")
+[node name="Sprite" type="MeshInstance3D" parent="Pemain" unique_id=464046600]
+script = ExtResource("7_eycdk")
 sorot = 0.6
 
-[node name="Bayangan" type="Node3D" parent="Pemain" unique_id=1127721867]
+[node name="Bayangan" type="Node3D" parent="Pemain" unique_id=374176400]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
-script = ExtResource("9_i68xh")
-bergerak = true
+script = ExtResource("8_a5dbq")
 
-[node name="LampuTokoh" type="Node3D" parent="Pemain" unique_id=1598277586]
+[node name="LampuTokoh" type="Node3D" parent="Pemain" unique_id=339884624]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 72, 34)
-script = ExtResource("10_blnye")
-bergerak = true
+script = ExtResource("9_sqetw")
 warna = Color(0.72, 0.8, 1, 1)
 jangkauan = 95.0
 energi = 0.42
+panggang = PackedFloat32Array()
 
-[node name="Langkah" type="AudioStreamPlayer3D" parent="Pemain" unique_id=2113806246]
+[node name="Langkah" type="AudioStreamPlayer3D" parent="Pemain" unique_id=208014687]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
 volume_db = -9.0
 unit_size = 90.0
 max_distance = 2600.0
 
-[node name="IbuPayung" type="Node3D" parent="." unique_id=1139378526]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1320, 0, -34)
-script = ExtResource("11_kvkhd")
-
-[node name="Sprite" type="MeshInstance3D" parent="IbuPayung" unique_id=81648351]
-script = ExtResource("8_8mg77")
-animasi = "ibu_payung_jalan"
-fps = 10.0
-balik = true
-
-[node name="Bayangan" type="Node3D" parent="IbuPayung" unique_id=1358368335]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
-script = ExtResource("9_i68xh")
-bergerak = true
-
-[node name="MotorSimpang" type="Node3D" parent="." unique_id=1698005512]
-script = ExtResource("12_67l4b")
-
-[node name="Sprite" type="MeshInstance3D" parent="MotorSimpang" unique_id=11509008]
-script = ExtResource("8_8mg77")
-animasi = "motor_merah_depan"
-skala = 0.92
-
-[node name="LampuDepan" type="Node3D" parent="MotorSimpang" unique_id=1866825185]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 34, 24)
-script = ExtResource("10_blnye")
-bergerak = true
-warna = Color(1, 0.95, 0.82, 1)
-jangkauan = 170.0
-energi = 0.8
-
-[node name="Bayangan" type="Node3D" parent="MotorSimpang" unique_id=1667072211]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
-script = ExtResource("9_i68xh")
-bergerak = true
-rx = 14.0
-rz = 7.0
-kuat = 0.5
-
-[node name="Suara" type="AudioStreamPlayer3D" parent="MotorSimpang" unique_id=1480021290]
-stream = ExtResource("13_73bjc")
-volume_db = -2.0
-unit_size = 220.0
-max_distance = 2600.0
-
-[node name="MotorUtama" type="Node3D" parent="." unique_id=1640296204]
-script = ExtResource("12_67l4b")
-mode = 1
-
-[node name="Sprite" type="MeshInstance3D" parent="MotorUtama" unique_id=1196301123]
-script = ExtResource("8_8mg77")
-animasi = "motor_biru_samping"
-skala = 0.92
-
-[node name="LampuDepan" type="Node3D" parent="MotorUtama" unique_id=1075431671]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 34, 6)
-script = ExtResource("10_blnye")
-bergerak = true
-warna = Color(1, 0.95, 0.85, 1)
-jangkauan = 170.0
-energi = 0.8
-
-[node name="Bayangan" type="Node3D" parent="MotorUtama" unique_id=676000493]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
-script = ExtResource("9_i68xh")
-bergerak = true
-rx = 31.0
-rz = 7.0
-kuat = 0.5
-
-[node name="Suara" type="AudioStreamPlayer3D" parent="MotorUtama" unique_id=919035444]
-stream = ExtResource("13_73bjc")
-unit_size = 260.0
-max_distance = 2600.0
-
-[node name="Hujan" type="MultiMeshInstance3D" parent="." unique_id=1456610968]
+[node name="Hujan" type="MultiMeshInstance3D" parent="." unique_id=1721773393]
 layers = 16
 cast_shadow = 0
-script = ExtResource("14_54y56")
+script = ExtResource("10_l2d7d")
 
-[node name="Kamera" type="Node3D" parent="." unique_id=1007459084 node_paths=PackedStringArray("target")]
-script = ExtResource("15_wxmla")
+[node name="Kamera" type="Node3D" parent="." unique_id=1407662969 node_paths=PackedStringArray("target")]
+script = ExtResource("11_8mg77")
 target = NodePath("../Pemain")
-batas_kanan = 1620.0
 
-[node name="SuaraHujan" type="AudioStreamPlayer" parent="." unique_id=1171775201]
-stream = ExtResource("16_smksc")
+[node name="SuaraHujan" type="AudioStreamPlayer" parent="." unique_id=2107597738]
+stream = ExtResource("12_i68xh")
 volume_db = -3.0
-script = ExtResource("17_wtxg2")
+script = ExtResource("13_blnye")
 
-[node name="RadioWarung" type="AudioStreamPlayer3D" parent="." unique_id=1616332092]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 302, 72, -148)
-stream = ExtResource("18_vw61v")
-volume_db = -4.0
-unit_size = 120.0
-max_distance = 2600.0
-script = ExtResource("17_wtxg2")
-
-[node name="TukangBakso" type="AudioStreamPlayer3D" parent="." unique_id=687619721]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1591.9, 59.7, -21)
-stream = ExtResource("19_yv1gp")
-volume_db = -6.0
-unit_size = 140.0
-max_distance = 2600.0
-script = ExtResource("17_wtxg2")
-
-[node name="Dialog" type="CanvasLayer" parent="." unique_id=1056730947 node_paths=PackedStringArray("pemain", "npc")]
-script = ExtResource("20_50yyw")
+[node name="Dialog" type="CanvasLayer" parent="." unique_id=1057011419 node_paths=PackedStringArray("pemain")]
+script = ExtResource("14_kvkhd")
 pemain = NodePath("../Pemain")
-npc = NodePath("../Dunia/Warga/00_bu_sari_melayani")
 
-[node name="KontrolSentuh" type="CanvasLayer" parent="." unique_id=548997159 node_paths=PackedStringArray("dialog")]
-script = ExtResource("21_tqeu1")
+[node name="Lokasi" type="Node" parent="." unique_id=136454462 node_paths=PackedStringArray("pemain", "kamera", "dialog")]
+script = ExtResource("15_67l4b")
+pemain = NodePath("../Pemain")
+kamera = NodePath("../Kamera")
 dialog = NodePath("../Dialog")
 
-[node name="PanelDebug" type="CanvasLayer" parent="." unique_id=569462625]
-script = ExtResource("22_j6p8t")
+[node name="Waktu" type="CanvasLayer" parent="." unique_id=387219877 node_paths=PackedStringArray("dialog")]
+script = ExtResource("16_73bjc")
+dialog = NodePath("../Dialog")
 
-[node name="Akhir" type="CanvasLayer" parent="." unique_id=1853349821]
+[node name="KontrolSentuh" type="CanvasLayer" parent="." unique_id=964592540 node_paths=PackedStringArray("dialog")]
+script = ExtResource("17_54y56")
+dialog = NodePath("../Dialog")
 
-[node name="Layar" type="ColorRect" parent="Akhir" unique_id=897091330]
-material = SubResource("ShaderMaterial_j8yf4")
+[node name="PanelDebug" type="CanvasLayer" parent="." unique_id=424939429]
+script = ExtResource("18_wxmla")
+
+[node name="Menu" type="CanvasLayer" parent="." unique_id=427177323 node_paths=PackedStringArray("pemain", "lokasi")]
+script = ExtResource("19_smksc")
+pemain = NodePath("../Pemain")
+lokasi = NodePath("../Lokasi")
+
+[node name="Akhir" type="CanvasLayer" parent="." unique_id=447022228]
+
+[node name="Layar" type="ColorRect" parent="Akhir" unique_id=1342252602]
+material = SubResource("ShaderMaterial_yv1gp")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

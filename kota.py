@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import kendaraan as KD
+import motor as MB
 import tekstur as T
 from tekstur import Art, mul
 from mesin import KIND_SURF, Scene, scale_at
@@ -270,10 +271,12 @@ class Massa:
 
     def __init__(self, B):
         self.B = B
+        self.jejak = []            # (x0, x1, z0, z1, y0, puncak, seed): diperiksa periksa_tumpang()
 
     def blok(self, x0, x1, z0, z1, y0, h, col, seed, front="auto", sides=(True, True), back=True,
              roof="dak", roof_col=(150, 74, 54, 255), rh=60, eave=10, extras=(), lit=.35, toko=False):
         B, S = self.B, self.B.S
+        self.jejak.append((min(x0, x1), max(x0, x1), min(z0, z1), max(z0, z1), y0, y0 + h, seed))
         top = y0 + h
         w, d = x1 - x0, z1 - z0
         col = tuple(col[:3]) + (255,)
@@ -317,6 +320,45 @@ class Massa:
                 B.bill(antena(), x0 + w * r.uniform(.15, .85), top + (rh if roof.startswith("pelana") else 0) - 6,
                        z0 + d * .5, shadow=0)
         return top + (rh if roof.startswith("pelana") else 0)
+
+    def mundur(self, x0, x1, z0, jarak=4.0):
+        """z depan paling dekat untuk blok baru di x0..x1 supaya berada di belakang semua blok yang sudah ada."""
+        for (bx0, bx1, bz0, bz1, *_r) in self.jejak:
+            if min(x1, bx1) - max(x0, bx0) > .5 and bz0 < z0 + 140 and bz1 > z0:
+                z0 = bz1 + jarak
+        return z0
+
+    def periksa_tumpang(self, papan=(), tol=.5):
+        """Aturan tata letak: bangunan tidak boleh saling menimpa dan papan nama tidak boleh tertutup.
+
+        1. Jejak dua blok (x-z) tidak boleh beririsan bila rentang tingginya juga beririsan (bersentuhan boleh).
+        2. Papan/fasad (x0, x1, z, y0, y1, pemilik) tidak boleh berada di dalam atau di belakang muka blok lain yang
+           menutup rentang x-nya: blok dengan z0 < z (yang lebih maju) dan z1 > z - tol.
+        3. Dua papan milik bangunan berbeda tidak boleh bertumpuk dilihat dari depan (x dan y beririsan).
+        Mengembalikan daftar pelanggaran; kosong = lolos."""
+        salah = []
+        J = self.jejak
+
+        def iris(a0, a1, b0, b1):
+            return min(a1, b1) - max(a0, b0) > tol
+
+        for i in range(len(J)):
+            for k in range(i + 1, len(J)):
+                a, b = J[i], J[k]
+                if iris(a[0], a[1], b[0], b[1]) and iris(a[2], a[3], b[2], b[3]) and iris(a[4], a[5], b[4], b[5]):
+                    salah.append("blok %d x%.0f-%.0f z%.0f-%.0f menimpa blok %d x%.0f-%.0f z%.0f-%.0f"
+                                 % (a[6], a[0], a[1], a[2], a[3], b[6], b[0], b[1], b[2], b[3]))
+        for (x0, x1, z, y0, y1, nama) in papan:
+            for (bx0, bx1, bz0, bz1, by0, by1, seed) in J:
+                if bz0 < z - tol and bz1 > z - tol and iris(x0, x1, bx0, bx1) and iris(y0, y1, by0, by1):
+                    salah.append("papan %s x%.0f-%.0f z%.0f tertutup blok %d x%.0f-%.0f z%.0f-%.0f"
+                                 % (nama, x0, x1, z, seed, bx0, bx1, bz0, bz1))
+        for i in range(len(papan)):
+            for k in range(i + 1, len(papan)):
+                a, b = papan[i], papan[k]
+                if a[5] != b[5] and iris(a[0], a[1], b[0], b[1]) and iris(a[3], a[4], b[3], b[4]):
+                    salah.append("papan %s dan %s bertumpuk" % (a[5], b[5]))
+        return salah
 
 
 # ---------------------------------------------------------------- bangunan pembentuk scene
@@ -1347,7 +1389,7 @@ def build():
     B.front(kompresor(), x0 + 120, 0, ze + 30)
     for zz, xx in ((60, x0 + 20), (70, x0 + 52)):
         B.bill(ban_stack(), xx, 0, zz, s=1.3)
-    B.bill(KD.motor_parkir((60, 100, 60, 255)), x0 + 140, 0, 50, s=1.0)
+    B.bill(MB.parkir(MB.VARIAN["beat_hitam"]), x0 + 140, 0, 50, s=1.0)
     B.attach.append(P(x0 + 100, 230, ze))
     MS.blok(x0, xe1, ze, ze + 160, 0, max(top_of(A), 232), (146, 128, 92), 42, front=None, sides=(True, False),
             extras=("toren",))
@@ -1523,7 +1565,7 @@ def build():
     B.front(T.gerobak(), tr_x + 90, 0, 0 + 22)
     uap_bakso = (tr_x + 90 + 73 * TX, (96 - 27) * TX, 21.0)       # atas panci kuah
     B.light(P(tr_x + 150, 80, 20), (255, 196, 110), 130, 1.3)
-    B.bill(KD.motor_parkir((44, 70, 134, 255)), x0 + 230, 0, 60, s=1.0)
+    B.bill(MB.parkir(MB.VARIAN["activa_biru"]), x0 + 230, 0, 60, s=1.0)
     B.attach.append(P(x0 + 140, 280, za))
 
     # ---------- I. kios tutup + kios terbuka (x 1700..2100)
@@ -1553,6 +1595,7 @@ def build():
             continue
         zb0 = rb.choice((330, 360, 390))
         hb = rb.choice((330, 370, 410, 450))
+        zb0 = MS.mundur(xb, xb + wb, zb0)          # jangan menembus blok depan yang lebih dalam
         rf = rb.choice(("dak", "dak", "pelana_x", "pelana_z"))
         MS.blok(xb, xb + wb, zb0, zb0 + 140, 0, hb, rb.choice(palette), 500 + int(xb), sides=(True, True), back=False,
                 roof=rf, rh=rb.randint(40, 64), eave=12, roof_col=rb.choice([(130, 66, 50, 255), (100, 60, 52, 255), (84, 84, 96, 255)]),
@@ -1659,7 +1702,7 @@ def build():
     B.bill(T.plang(["ES TEH", "3000"], (164, 124, 82, 255), (250, 240, 214, 255), 10), 372, 0, 42, s=1.25)
     B.bill(T.kardus(), 300, 0, 30, s=1.3)
     B.bill(T.galon(), 330, 0, 60, s=1.35)
-    B.bill(KD.motor_parkir((150, 40, 46, 255)), 40, 0, 62, s=1.0)
+    B.bill(MB.parkir(MB.VARIAN["scoopy_krem"]), 40, 0, 62, s=1.0)
     B.bill(T.pot(1), -80, 0, 70, s=1.35)
     B.bill(T.pot(2, True), 110, 0, 78, s=1.35)
     B.bill(T.sangkar(), -20, 130, 70, s=1.35, shadow=0)
@@ -1675,9 +1718,12 @@ def build():
     B.bill(T.tong(), 172, 0, -26, s=1.25)
     B.bill(T.sampah(), 196, 0, -34, s=1.25)
     B.bill(KD.kursi_tumpuk(), 690, 0, -30, s=1.3)
-    B.bill(KD.motor_parkir((70, 72, 84, 255)), 760, 0, -40, s=1.0)
+    B.bill(MB.parkir(MB.VARIAN["maxi_abu"]), 760, 0, -40, s=1.0)
     B.bill(KD.ember_sapu(), 1205, 0, -26, s=1.3)
     B.bill(T.galon(), 1560, 0, -28, s=1.35)
     B.bill(T.pot(5, True), 1840, 0, -30, s=1.35)
+    salah = MS.periksa_tumpang()
+    if salah:
+        raise SystemExit("Gang Melati: tata letak melanggar aturan tumpang-tindih:\n  " + "\n  ".join(salah))
     return B, dict(gang=(g0, g1), simpang=(r0, r1), simpang_dinding=(sl0, sr1), warkop=(sr1, xg1), pos_ronda=(px0, pz0), apotek=(xg1, xh1), uap_bakso=uap_bakso,
                    tree=tr_x, end=x2)

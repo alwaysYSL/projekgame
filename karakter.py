@@ -1,5 +1,9 @@
 """Karakter semi-realistis dengan variasi bentuk kepala, wajah, badan, dan postur.
 Frame 48x92, telapak di y=89, menghadap kanan. Pose: walk, idle, sit, squat, dan idle 3/4 (khusus figur depan-samping).
+Atasan: kaos, kemeja, jaket, kutang, daster, batik, ponco (jas hujan), kebaya, koko, rompi (rompi parkir di atas kaos).
+Bawahan: jeans, pendek, sarung, rok, jarik. Alas kaki: sepatu, sandal, bot.
+Rambut/penutup kepala: pendek, acak, belah, keriting, panjang, kuncir, jabrik, uban, botak, hijab, peci, topi,
+tudung (kerudung jas hujan), kupluk, pet (topi hansip).
 """
 import math
 from dataclasses import dataclass, field, replace
@@ -75,12 +79,12 @@ class Look:
     hair: str = "pendek"
     hair_col: tuple = (28, 22, 30)
     skin: tuple = (186, 130, 94)
-    top: str = "kaos"            # kaos, kemeja, jaket, kutang, daster, batik
+    top: str = "kaos"            # kaos, kemeja, jaket, kutang, daster, batik, ponco, kebaya, koko, rompi
     top_col: tuple = (96, 112, 88)
     inner_col: tuple = (210, 204, 190)
-    bottom: str = "jeans"        # jeans, pendek, sarung, rok
+    bottom: str = "jeans"        # jeans, pendek, sarung, rok, jarik
     bottom_col: tuple = (54, 66, 94)
-    shoe: str = "sepatu"         # sepatu, sandal
+    shoe: str = "sepatu"         # sepatu, sandal, bot
     shoe_col: tuple = (196, 190, 178)
     belly: float = 0.0
     width: float = 1.0
@@ -129,6 +133,17 @@ def rig(L, pose, ph):
     return dict(H=H, T=T, S=S, hip=hip, sh=sh, neck=neck, hc=hc, hh=hh, lean=lean, legs=legs, pa=pa, pb=pb)
 
 
+def draw_foot(im, L, x, y, k):
+    if L.shoe == "sandal":
+        part(im, poly([(x - 2, y - 1), (x + 3, y), (x + 5, y + 1), (x - 2, y + 1)]), mul(L.skin, k))
+        part(im, poly([(x - 3, y + 1), (x + 6, y + 1), (x + 6, y + 2), (x - 3, y + 2)]), mul((60, 70, 120), k), True)
+    elif L.shoe == "bot":                                 # sepatu bot karet
+        part(im, poly([(x - 3, y - 8), (x + 2, y - 8), (x + 2, y - 2), (x + 6, y), (x + 6, y + 2), (x - 3, y + 2)]),
+             mul(L.shoe_col, k))
+    else:
+        part(im, poly([(x - 3, y - 2), (x + 2, y - 2), (x + 6, y), (x + 6, y + 2), (x - 3, y + 2)]), mul(L.shoe_col, k))
+
+
 def draw_leg(im, L, R, ang, k, pose):
     a, b = ang
     hip = R["hip"]
@@ -142,12 +157,7 @@ def draw_leg(im, L, R, ang, k, pose):
     else:
         part(im, taper(hip, knee, tw, kw), mul(L.bottom_col, k))
         part(im, taper(knee, ank, kw, aw), mul(L.bottom_col, k))
-    x, y = ank
-    if L.shoe == "sandal":
-        part(im, poly([(x - 2, y - 1), (x + 3, y), (x + 5, y + 1), (x - 2, y + 1)]), mul(L.skin, k))
-        part(im, poly([(x - 3, y + 1), (x + 6, y + 1), (x + 6, y + 2), (x - 3, y + 2)]), mul((60, 70, 120), k), True)
-    else:
-        part(im, poly([(x - 3, y - 2), (x + 2, y - 2), (x + 6, y), (x + 6, y + 2), (x - 3, y + 2)]), mul(L.shoe_col, k))
+    draw_foot(im, L, ank[0], ank[1], k)
     return knee, ank
 
 
@@ -167,18 +177,21 @@ def draw_arm(im, L, R, s, k, pose, hold=None):
     hand = add(el, rot((0, fa), -f))
     if hold:
         el, hand = hold
-    long_sleeve = L.top in ("kemeja", "jaket", "batik", "daster") and not L.extra.get("pendek")
-    sw = H * .075 + L.belly * .6
+    long_sleeve = L.top in ("kemeja", "jaket", "batik", "daster", "ponco", "kebaya", "koko") and not L.extra.get("pendek")
+    sw = H * .075 + L.belly * .6 + (1.0 if L.top == "ponco" else 0)
+    sc = L.inner_col if L.top == "rompi" else L.top_col          # warna lengan baju
     if L.top == "kutang":
         part(im, taper((sh[0], sh[1] + 1), el, sw - 1, sw - 2), mul(L.skin, k))
     elif long_sleeve:
-        part(im, taper((sh[0], sh[1] + 1), el, sw, sw - 1), mul(L.top_col, k))
+        part(im, taper((sh[0], sh[1] + 1), el, sw, sw - 1), mul(sc, k))
     else:
         mid = add(sh, ((el[0] - sh[0]) * .55, (el[1] - sh[1]) * .55))
         part(im, taper((sh[0], sh[1] + 1), el, sw - 1, sw - 2), mul(L.skin, k))
-        part(im, taper((sh[0], sh[1] + 1), mid, sw + .5, sw), mul(L.top_col, k))
+        part(im, taper((sh[0], sh[1] + 1), mid, sw + .5, sw), mul(sc, k))
     part(im, taper(el, hand, sw - 1.5 if not long_sleeve else sw - 1, H * .045),
-         mul(L.top_col if long_sleeve else L.skin, k))
+         mul(sc if long_sleeve else L.skin, k))
+    if L.top == "ponco" and long_sleeve:                                          # kilap plastik di lengan
+        ImageDraw.Draw(im).line([add(sh, (1, 3)), add(el, (1, 0))], fill=mul(sc, 1.45 * k))
     if long_sleeve:
         part(im, ell([hand[0] - 1.5, hand[1] - 1.5, hand[0] + 1.5, hand[1] + 1.5]), mul(L.skin, k))
     return el, hand
@@ -199,8 +212,42 @@ def draw_torso(im, L, R, pose):
     if L.top == "daster":
         mid = (hip[0], hip[1] + H * .27)
         pts = back[:3] + [(mid[0] - d * 1.3, mid[1]), (mid[0] + d * 1.6, mid[1])] + front[1:]
-    part(im, poly(pts), L.top_col)
+    if L.top == "ponco":                                  # jas hujan ponco: jubah sampai lutut, mengembang
+        mid = (hip[0], hip[1] + H * .2)
+        ay = L.extra.get("ayun", 0)
+        pts = [f((-d * 1.05, -1)), f((-d * 1.25, H * .1)), (mid[0] - d * 1.7 + ay, mid[1]),
+               (mid[0] + d * 1.9 + ay, mid[1] - 1), f((d * 1.3 + bl * .3, H * .16)), f((d * 1.1, H * .04)),
+               f((d * .5, -1))]
+    if L.top == "kebaya":                                 # kebaya: sedikit lebih panjang dari pinggul
+        pts = back[:3] + [g((-d * 1.05, 4)), g((d * 1.0 + bl * .4, 4))] + front[1:]
+    body_col = L.inner_col if L.top == "rompi" else L.top_col
+    part(im, poly(pts), body_col)
     dd = ImageDraw.Draw(im)
+    if L.top == "ponco":
+        mid = (hip[0], hip[1] + H * .2)
+        dd.line([f((d * .9, H * .04)), (mid[0] + d * 1.4, mid[1] - 2)], fill=mul(L.top_col, .7))     # belahan depan
+        dd.line([f((-d * .4, H * .05)), (mid[0] - d * .9, mid[1] - 2)], fill=mul(L.top_col, 1.5))   # kilap
+        dd.line([f((d * .3, H * .08)), (mid[0] + d * .4, mid[1] - 3)], fill=mul(L.top_col, 1.35))
+        dd.line([(mid[0] - d * 1.6, mid[1]), (mid[0] + d * 1.8, mid[1] - 1)], fill=mul(L.top_col, .62))
+    if L.top == "kebaya":
+        dd.line([f((d * .6, 0)), g((d * .9, 3))], fill=L.inner_col)                                 # renda depan
+        dd.line([g((-d * 1.0, 4)), g((d * .95, 4))], fill=L.inner_col)
+        p = f((d * .7, H * .05))
+        dd.rectangle([p[0] - 1, p[1], p[0], p[1] + 1], fill=L.accent)                               # bros
+    if L.top == "koko":
+        part(im, poly([f((d * .3, -1)), f((d * .95, 0)), f((d * .9, H * .02)), f((d * .3, H * .01))]), mul(L.top_col, .85), True)
+        part(im, poly([f((d * .55, H * .02)), f((d * .85, H * .02)), g((d * .85, -H * .03)), g((d * .6, -H * .03))]),
+             L.inner_col, True)                                                                    # bordir
+        for i in range(3):
+            q = f((d * .7, H * (.05 + i * .05)))
+            dd.point((int(q[0]), int(q[1])), fill=mul(L.inner_col, .6))
+    if L.top == "rompi":                                  # rompi oranye dengan dua garis pantul
+        vest = [f((-d * 1.0, 1)), f((-d * 1.05, H * .08)), g((-d * 1.0, -H * .02)), g((d * .95 + bl * .4, -H * .02)),
+                f((d * 1.0 + bl * .3, H * .1)), f((d * .9, H * .03)), f((d * .55, 0)), f((d * .25, H * .05)),
+                f((-d * .2, 1))]
+        part(im, poly(vest), L.top_col)
+        for v in (.09, .17):
+            dd.line([f((-d * 1.0, H * v)), f((d * 1.0 + bl * .3 * v / .17, H * v))], fill=(250, 244, 210, 255))
     if L.top == "jaket":
         part(im, poly([f((d * .55, 0)), f((d * 1.0, H * .04)), f((d * .9, H * .2)), f((d * .55, H * .21))]), L.inner_col, True)
         dd.line([f((d * .5, H * .02)), g((d * .65, -2))], fill=mul(L.top_col, .7))
@@ -224,9 +271,14 @@ def draw_torso(im, L, R, pose):
     elif L.top == "kaos" and L.extra.get("logo"):
         p = f((d * .4, H * .07))
         dd.rectangle([p[0] - 1, p[1], p[0] + 2, p[1] + 2], fill=L.accent)
-    if L.bottom in ("jeans", "pendek"):
+    if L.bottom in ("jeans", "pendek") and L.top not in ("ponco",):
         part(im, poly([g((-d * 1.0, -2)), g((d * .95 + bl * .4, -2)), g((d * .95 + bl * .4, 0)), g((-d * 1.0, 0))]),
              (40, 32, 30), True)
+    if L.extra.get("sarung_bahu"):                         # sarung diselempangkan dari bahu ke pinggang
+        sc = L.extra["sarung_bahu"]
+        part(im, poly([f((-d * .9, -1)), f((-d * .2, -1)), g((d * 1.0, -H * .04)), g((d * .9, H * .0)),
+                       g((d * .1, H * .0))]), sc)
+        dd.line([f((-d * .6, 0)), g((d * .9, -H * .02))], fill=mul(sc, .65))
     return pts
 
 
@@ -242,6 +294,31 @@ def draw_sarung(im, L, R, knees, ankles):
     part(im, poly(pts), L.bottom_col)
     dd = ImageDraw.Draw(im)
     if L.bottom == "rok":
+        return
+    if L.bottom == "jarik":                               # jarik batik: titik motif + lipatan wiru di depan
+        m = Image.new("L", im.size, 0)
+        poly(pts)(ImageDraw.Draw(m))
+        a = np.array(m) > 0
+        yy, xx = np.mgrid[0:im.height, 0:im.width]
+        arr = np.array(im)
+        arr[a & ((xx * 2 + yy) % 5 == 0) & (yy % 2 == 0)] = mul(L.accent, 1.0)
+        im.paste(Image.fromarray(arr))
+        dd = ImageDraw.Draw(im)
+        fx = max(xs) + 1
+        for k in range(3):
+            dd.line([(fx - 2 - k * 2, hip[1] + 6), (fx - 1 - k * 2, lo - 1)], fill=mul(L.bottom_col, .7 + k * .15))
+        return
+    if L.extra.get("sarung_rapi"):                       # motif dibatasi ke bentuk sarung (pose jalan)
+        lap = Image.new("RGBA", im.size)
+        dl = ImageDraw.Draw(lap)
+        for i in range(3):
+            y = hip[1] + 4 + i * (lo - hip[1]) / 3
+            dl.line([(min(xs) - 3, y), (max(xs) + 3, y)], fill=mul(L.accent, .9))
+        for x in range(int(min(xs)) - 2, int(max(xs)) + 3, 4):
+            dl.line([(x, hip[1] + 2), (x + 1, lo - 1)], fill=mul(L.bottom_col, .7))
+        m = Image.new("L", im.size, 0)
+        poly(pts)(ImageDraw.Draw(m))
+        im.paste(lap, (0, 0), Image.composite(lap.getchannel("A"), Image.new("L", im.size, 0), m))
         return
     for i in range(3):                                   # motif kotak sarung
         y = hip[1] + 4 + i * (lo - hip[1]) / 3
@@ -308,6 +385,16 @@ def hair_side(im, L, x, y, rx, ry):
         part(im, poly([(x - rx * .95, y - ry * .1), (x - rx * .6, y + ry * .5), (x - rx * .25, y + ry * .45),
                        (x - rx * .55, y - ry * .15)]), hc)
         return
+    if st == "tudung":                                     # kerudung jas hujan, wajah terbuka
+        tc = L.extra.get("tudung", L.top_col)
+        part(im, poly([(x + rx * .35, y - ry * 1.15), (x + rx * .9, y - ry * .65), (x + rx * .75, y - ry * .4),
+                       (x + rx * .35, y - ry * .5), (x + rx * .2, y + ry * .25), (x + rx * .45, y + ry * .8),
+                       (x + rx * .7, y + ry * 1.25), (x - rx * 1.3, y + ry * 1.3), (x - rx * 1.25, y + ry * .1),
+                       (x - rx * 1.05, y - ry * .8)]), tc)
+        d = ImageDraw.Draw(im)
+        d.line([(x - rx * .7, y - ry * .9), (x - rx * 1.05, y + ry * .2)], fill=mul(tc, 1.45))
+        d.line([(x + rx * .35, y - ry * .5), (x + rx * .2, y + ry * .25)], fill=mul(tc, .7))
+        return
     if st == "hijab":
         part(im, poly([(x + rx * .3, y - ry * 1.12), (x + rx * .85, y - ry * .62), (x + rx * .8, y - ry * .35),
                        (x + rx * .4, y - ry * .45), (x + rx * .25, y + ry * .2), (x + rx * .55, y + ry * .78),
@@ -354,6 +441,21 @@ def hair_side(im, L, x, y, rx, ry):
                        (x - rx * .9, y - ry * 1.2)]), (26, 22, 32))
         part(im, poly([(x - rx * .9, y - ry * .3), (x - rx * .5, y - ry * .5), (x - rx * .4, y), (x - rx * .7, y + ry * .2)]),
              L.extra.get("rambut", (40, 36, 40)))
+    if st == "kupluk":                                     # topi rajut menutup kepala sampai atas telinga
+        part(im, poly(cap), hc)
+        kc = L.extra.get("kupluk", L.accent)
+        part(im, poly([(x - rx * 1.05, y - ry * .2), (x - rx * .9, y - ry * .95), (x - rx * .2, y - ry * 1.3),
+                       (x + rx * .5, y - ry * 1.1), (x + rx * .72, y - ry * .55), (x + rx * .65, y - ry * .35),
+                       (x - rx * 1.0, y - ry * .05)]), kc)
+        ImageDraw.Draw(im).line([(x - rx * 1.0, y - ry * .3), (x + rx * .7, y - ry * .55)], fill=mul(kc, .65))
+    if st == "pet":                                        # topi pet hansip/satpam: mahkota tegak + lidah
+        part(im, poly(cap), hc)
+        pc = L.extra.get("pet", L.accent)
+        part(im, poly([(x - rx * .95, y - ry * .45), (x + rx * .7, y - ry * .55), (x + rx * .8, y - ry * 1.3),
+                       (x - rx * .9, y - ry * 1.25)]), pc)
+        part(im, poly([(x + rx * .4, y - ry * .55), (x + rx * 1.35, y - ry * .42), (x + rx * 1.2, y - ry * .3),
+                       (x + rx * .4, y - ry * .38)]), (24, 22, 28), True)
+        ImageDraw.Draw(im).point((int(x + rx * .45), int(y - ry * .95)), fill=(236, 210, 120, 255))
     if st == "topi":
         part(im, poly(cap), L.extra.get("rambut", (30, 24, 28)))
         part(im, ell([x - rx * 1.0, y - ry * 1.2, x + rx * .8, y - ry * .2]), L.accent)
@@ -373,8 +475,8 @@ def person(L, pose="walk", ph=0.0, blink=False, hold=None, props=(), hold_back=N
         sh = R["sh"]
         hold = ((sh[0] + 3, sh[1] + L.height * .13), (sh[0] + 8, sh[1] + L.height * .05))
     sw = math.sin(R["pa"] + math.pi) * .68 if pose == "walk" else .04
-    draw_arm(im, L, R, -sw, .62, pose, hold_back)
-    if L.bottom not in ("sarung", "rok"):
+    R["siku_bk"], R["tangan_bk"] = draw_arm(im, L, R, -sw, .62, pose, hold_back)
+    if L.bottom not in ("sarung", "rok", "jarik"):
         draw_leg(im, L, R, R["legs"][1], .64, pose)
     if L.bag:
         sh = R["sh"]
@@ -383,7 +485,18 @@ def person(L, pose="walk", ph=0.0, blink=False, hold=None, props=(), hold_back=N
         b = [add(sh, rot(v, ln)) for v in ((-H * .085, H * .01), (-H * .14, H * .03), (-H * .16, H * .2),
                                            (-H * .1, H * .24), (-H * .07, H * .18))]
         part(im, poly(b), L.bag)
-    if L.bottom in ("sarung", "rok"):
+    if L.extra.get("bakul"):                              # bakul jamu digendong di punggung, botol menyembul
+        sh = R["sh"]
+        H = L.height
+        bx, by = sh[0] - H * .2, sh[1] + H * .1
+        for i, c in enumerate(((236, 230, 210), (200, 120, 40), (236, 230, 210), (120, 70, 40))):
+            part(im, poly([(bx - 6 + i * 3, by - 9), (bx - 4 + i * 3, by - 9), (bx - 4 + i * 3, by - 1),
+                           (bx - 6 + i * 3, by - 1)]), c)
+        part(im, poly([(bx - 8, by - 2), (bx + 6, by - 2), (bx + 5, by + 11), (bx - 7, by + 11)]), L.extra["bakul"])
+        d = ImageDraw.Draw(im)
+        for yy in range(int(by), int(by + 11), 3):
+            d.line([(bx - 7, yy), (bx + 5, yy)], fill=mul(L.extra["bakul"], .7))
+    if L.bottom in ("sarung", "rok", "jarik"):
         kn, an = [], []
         for leg, k in ((R["legs"][1], .64), (R["legs"][0], 1.0)):
             a, b = leg
@@ -394,11 +507,11 @@ def person(L, pose="walk", ph=0.0, blink=False, hold=None, props=(), hold_back=N
             an.append(ank)
         for ank, k in zip(an, (.64, 1.0)):
             x, y = ank
-            if L.shoe == "sandal":
+            if L.shoe == "sandal":                        # (kaki sandal di balik sarung sedikit lebih tinggi)
                 part(im, poly([(x - 2, y - 2), (x + 3, y), (x + 5, y + 1), (x - 2, y + 1)]), mul(L.skin, k))
                 part(im, poly([(x - 3, y + 1), (x + 6, y + 1), (x + 6, y + 2), (x - 3, y + 2)]), mul((60, 70, 120), k), True)
             else:
-                part(im, poly([(x - 3, y - 2), (x + 2, y - 2), (x + 6, y), (x + 6, y + 2), (x - 3, y + 2)]), mul(L.shoe_col, k))
+                draw_foot(im, L, x, y, k)
         draw_sarung(im, L, R, kn, an)
     else:
         draw_leg(im, L, R, R["legs"][0], 1.0, pose)
@@ -413,7 +526,7 @@ def person(L, pose="walk", ph=0.0, blink=False, hold=None, props=(), hold_back=N
     head_side(im, L, R, blink)
     for f in under:
         f(im, R)
-    draw_arm(im, L, R, sw, 1.0, pose, hold)
+    R["siku"], R["tangan"] = draw_arm(im, L, R, sw, 1.0, pose, hold)
     if umb:
         d = ImageDraw.Draw(im)
         hx, hy = hold[1]

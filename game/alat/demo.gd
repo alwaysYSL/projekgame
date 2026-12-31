@@ -62,8 +62,13 @@ func _jalan(adegan: Node) -> void:
 	dialog.tekan()                                    # buka dialog
 	while dialog.aktif:
 		await _tunggu(0.25)
-		var teks: String = dialog.baris[dialog._i][1]
-		if dialog._tampil >= teks.length():
+		if dialog._pilih >= 0:                        # pilihan jawaban: ambil yang pertama
+			await _tunggu(1.1)
+			dialog.tekan()
+			continue
+		if dialog._baris.is_empty():
+			continue
+		if dialog._tampil >= dialog._teks_baris().length():
 			await _tunggu(1.1)                        # beri waktu membaca
 			dialog.tekan()
 	await _tunggu(0.8)

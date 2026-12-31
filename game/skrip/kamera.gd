@@ -11,7 +11,6 @@ const LAPIS_LANGIT_PANTUL := 8
 const LAPIS_EFEK := 16
 const LAPIS_PANTUL := 32          # bidang dunia versi pantulan (kisi lebih jarang), hanya kamera pantulan
 const LAPIS_BIDANG := 64          # bidang dunia (dinding, papan), hanya kamera utama
-const BIDANG_PANTUL := "res://adegan/bidang_pantul.scn"
 
 @export var target: Node3D
 @export var jarak := 360.0
@@ -88,14 +87,7 @@ func _ready() -> void:
 	kamera_pantul.cull_mask = LAPIS_DUNIA | LAPIS_PANTUL | LAPIS_LANGIT_PANTUL
 	# kamera pantulan menggambar bidang dunia dari mesh sendiri yang segitiganya jauh lebih sedikit
 	# (alat/impor.gd, KISI_PANTUL); tokoh dan kendaraan (lapis dunia) dipakai kedua kamera
-	if ResourceLoader.exists(BIDANG_PANTUL):
-		var bp := (load(BIDANG_PANTUL) as PackedScene).instantiate() as Node3D
-		bp.name = "BidangPantul"
-		add_child(bp)
-		bp.top_level = true
-		bp.global_transform = Transform3D.IDENTITY
-	else:
-		push_warning("Kamera: %s tidak ada, pantulan tanpa bangunan. Jalankan alat/impor.gd." % BIDANG_PANTUL)
+	# (bidang pantulan lokasi dipasang skrip/lokasi.gd lewat pasang_bidang_pantul)
 	var env := Environment.new()            # pantulan tanpa glow, seperti pratinjau Python
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color.BLACK
@@ -301,6 +293,24 @@ func pantulan_hemat() -> bool:
 func _tempatkan() -> void:
 	kamera.position = Vector3(x, tinggi, jarak)
 	kamera_pantul.global_position = Vector3(x, -tinggi, jarak)
+
+
+## Ganti bidang dunia versi pantulan (satu per lokasi, dibuat alat/impor.gd). Kosong = lepas saja.
+func pasang_bidang_pantul(jalur: String) -> void:
+	var lama := get_node_or_null("BidangPantul")
+	if lama:
+		remove_child(lama)
+		lama.free()
+	if jalur == "":
+		return
+	if not ResourceLoader.exists(jalur):
+		push_warning("Kamera: %s tidak ada, pantulan tanpa bangunan. Jalankan alat/impor.gd." % jalur)
+		return
+	var bp := (load(jalur) as PackedScene).instantiate() as Node3D
+	bp.name = "BidangPantul"
+	add_child(bp)
+	bp.top_level = true
+	bp.global_transform = Transform3D.IDENTITY
 
 
 ## Pindahkan kamera langsung ke sasaran (tanpa menyusul), misalnya setelah pemain dipindah.
