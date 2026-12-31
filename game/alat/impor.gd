@@ -321,6 +321,7 @@ func _bangun_utama(d: Dictionary) -> Node3D:
 	dlg.set("npc", bu_sari)
 	var sentuh := _node("KontrolSentuh", root, "CanvasLayer", "res://skrip/kontrol_sentuh.gd")
 	sentuh.set("dialog", dlg)
+	_node("PanelDebug", root, "CanvasLayer", "res://skrip/panel_debug.gd")
 
 	var akhir := _node("Akhir", root, "CanvasLayer") as CanvasLayer
 	var layar := _node("Layar", akhir, "ColorRect") as ColorRect

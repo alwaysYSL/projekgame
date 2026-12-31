@@ -1,0 +1,145 @@
+# Ekspor APK Android dari proyek Godot di game/ lalu terbitkan sebagai GitHub Release (prerelease).
+#
+# Pemicu:
+#   - push tag "prototipe" atau "prototipe-<versi>", misalnya prototipe-0.4.3
+#   - manual dari tab Actions (workflow_dispatch): APK hanya diunggah sebagai artifact, tanpa release
+#
+# Secret repo yang dibutuhkan (Settings > Secrets and variables > Actions):
+#   ANDROID_KEYSTORE_BASE64    isi file keystore dalam base64
+#   ANDROID_KEYSTORE_PASSWORD  sandi keystore (sama dengan sandi kunci)
+#   ANDROID_KEY_ALIAS          alias kunci di dalam keystore
+name: Rilis Android
+
+on:
+  push:
+    tags:
+      - "prototipe"
+      - "prototipe-*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rilis-android-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSI: "4.8"
+  GODOT_RILIS: "4.8-stable"
+  GODOT_TEMPLATE: "4.8.stable"
+  BUILD_TOOLS: "36.1.0"
+  PLATFORM: "android-36"
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Periksa secret
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          AL: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          kurang=""
+          [ -n "$KS" ] || kurang="$kurang ANDROID_KEYSTORE_BASE64"
+          [ -n "$PW" ] || kurang="$kurang ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$AL" ] || kurang="$kurang ANDROID_KEY_ALIAS"
+          if [ -n "$kurang" ]; then
+            echo "::error::Secret belum diisi:$kurang"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK (build-tools, platform)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;${BUILD_TOOLS}" "platforms;${PLATFORM}" "platform-tools" > /dev/null
+          ls "$ANDROID_HOME/build-tools/${BUILD_TOOLS}/apksigner"
+
+      - name: Cache Godot dan template ekspor
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE }}
+          key: godot-${{ env.GODOT_RILIS }}-android
+
+      - name: Unduh Godot dan template Android
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          B="https://github.com/godotengine/godot/releases/download/${GODOT_RILIS}"
+          mkdir -p ~/godot
+          curl -sSLo /tmp/godot.zip "$B/Godot_v${GODOT_RILIS}_linux.x86_64.zip"
+          unzip -oq /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v${GODOT_RILIS}_linux.x86_64 ~/godot/godot
+          curl -sSLo /tmp/tpl.tpz "$B/Godot_v${GODOT_RILIS}_export_templates.tpz"
+          D=~/.local/share/godot/export_templates/${GODOT_TEMPLATE}
+          mkdir -p "$D"
+          unzip -oqj /tmp/tpl.tpz templates/android_debug.apk templates/android_release.apk templates/version.txt -d "$D"
+          rm /tmp/godot.zip /tmp/tpl.tpz
+
+      - name: Atur editor Godot (path SDK dan JDK)
+        run: |
+          ~/godot/godot --headless --editor --quit --path game > /dev/null 2>&1 || true
+          F=$(ls ~/.config/godot/editor_settings-*.tres | head -1)
+          grep -v '^export/android/android_sdk_path\|^export/android/java_sdk_path' "$F" > "$F.baru"
+          echo "export/android/android_sdk_path = \"$ANDROID_HOME\"" >> "$F.baru"
+          echo "export/android/java_sdk_path = \"$JAVA_HOME\"" >> "$F.baru"
+          mv "$F.baru" "$F"
+
+      - name: Versi
+        id: versi
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            nama="${GITHUB_REF_NAME#prototipe}"
+            nama="${nama#-}"
+            [ -n "$nama" ] || nama="prototipe-${GITHUB_RUN_NUMBER}"
+          else
+            nama="dev-${GITHUB_RUN_NUMBER}"
+          fi
+          echo "nama=$nama" >> "$GITHUB_OUTPUT"
+          sed -i "s/^version\/code=.*/version\/code=${GITHUB_RUN_NUMBER}/; s/^version\/name=.*/version\/name=\"${nama}\"/" game/export_presets.cfg
+          grep '^version/' game/export_presets.cfg
+
+      - name: Ekspor APK
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_KEY_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/rilis.keystore"
+          echo "$KS" | base64 -d > "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          mkdir -p build
+          ~/godot/godot --headless --path game --import > /dev/null 2>&1 || true
+          ~/godot/godot --headless --path game --export-release "Android" "$PWD/build/GangKotaKecil-${{ steps.versi.outputs.nama }}.apk"
+          rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
+          "$ANDROID_HOME/build-tools/${BUILD_TOOLS}/apksigner" verify build/*.apk
+          ls -la build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GangKotaKecil-${{ steps.versi.outputs.nama }}
+          path: build/*.apk
+
+      - name: Terbitkan release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Prototipe ${{ steps.versi.outputs.nama }}
+          prerelease: true
+          files: build/*.apk
+          body: |
+            APK Android uji coba (arm64, Android 7.0 ke atas), dibuat otomatis dari `${{ github.sha }}`.
+
+            Pasang: unduh `.apk` di HP, izinkan "pasang dari sumber tak dikenal", lalu buka.
+            Kontrol: panah kiri/kanan di kiri bawah, gelembung bicara di kanan bawah saat dekat Bu Sari,
+            ketuk layar untuk melanjutkan dialog. Ketuk "FPS" di kiri atas untuk membuka panel performa.

@@ -8,15 +8,29 @@ Resolusi dasar 640×360, ditampilkan ×2 menjadi 1280×720.
 
 1. Pasang [Godot 4.8](https://godotengine.org/download) (versi standar, bukan .NET).
 2. Buka Godot, pilih **Import**, lalu pilih `game/project.godot`.
-3. Tekan **F5**. Kontrol: **A/D** atau **panah kiri/kanan** untuk berjalan, **E/Enter/Spasi** untuk bicara (dekat Bu Sari, saat ikon bicara muncul), **Esc** untuk keluar.
+3. Tekan **F5**. Kontrol: **A/D** atau **panah kiri/kanan** untuk berjalan, **E/Enter/Spasi** untuk bicara (dekat Bu Sari, saat ikon bicara muncul), **F3** untuk panel performa, **Esc** untuk keluar.
 
 `pratinjau_godot.mp4` adalah rekaman Godot versi 4.1 (Movie Maker, dengan suara). Kamera, trotoar jalan samping, dan skala motor sudah berubah sejak rekaman itu.
 
 ### Main di HP Android
 
-APK siap pasang ada di branch `apk`: https://github.com/alwaysYSL/projekgame/raw/apk/GangKotaKecil.apk (arm64, Android 7.0 ke atas). Unduh di HP, izinkan "pasang dari sumber tak dikenal", lalu buka. Kontrol sentuh: tombol panah kiri/kanan di kiri bawah, tombol gelembung di kanan bawah saat dekat Bu Sari, dan ketuk layar untuk melanjutkan dialog.
+APK ada di halaman [Releases](https://github.com/alwaysYSL/projekgame/releases) (prerelease "Prototipe ..."). Unduh di HP, izinkan "pasang dari sumber tak dikenal", lalu buka. APK uji coba lama (0.4.2) masih ada di branch `apk`.
 
-Membuat APK sendiri: pasang template ekspor Godot 4.8, Android SDK (`build-tools/36.1.0`, `platforms/android-36`, `platform-tools`), dan JDK 17. Isi path SDK dan JDK di Editor Settings, lalu pakai preset **Android** di `export_presets.cfg`. Kunci rilis diberikan lewat variabel lingkungan `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `..._USER`, dan `..._PASSWORD` (tidak disimpan di repo).
+- Kontrol sentuh: panah kiri/kanan di kiri bawah, gelembung bicara di kanan bawah saat dekat Bu Sari, ketuk layar untuk melanjutkan dialog.
+- Layar penuh tanpa bingkai hitam: lebar dunia yang terlihat mengikuti layar (misalnya 800x360 di HP 20:9), skala tetap bilangan bulat jadi piksel tetap tajam.
+- Panel performa: ketuk **FPS** di kiri atas (atau tekan **F3** di PC). Isinya FPS, waktu frame, waktu CPU/GPU, draw call, lampu aktif, memori, ukuran layar, GPU, grafik waktu frame, dan sakelar efek (pantulan, glow, hujan, percikan, uap, pilah lampu, pantulan setengah resolusi).
+
+### Rilis APK otomatis (GitHub Actions)
+
+Workflow `.github/workflows/rilis-android.yml` mengekspor APK lalu menerbitkannya sebagai prerelease setiap ada tag `prototipe` atau `prototipe-<versi>`.
+
+1. Isi tiga secret di **Settings > Secrets and variables > Actions**: `ANDROID_KEYSTORE_BASE64` (isi keystore dalam base64), `ANDROID_KEYSTORE_PASSWORD`, dan `ANDROID_KEY_ALIAS`.
+2. Buat tag, misalnya dari **Releases > Draft a new release**, tulis tag baru `prototipe-0.4.3`, pilih branch, lalu **Publish**. Bisa juga dari terminal: `git tag prototipe-0.4.3 && git push origin prototipe-0.4.3`.
+3. Workflow berjalan sekitar 5-10 menit, lalu APK muncul di release tersebut. `version/code` diisi nomor run, `version/name` diisi versi dari nama tag.
+
+Workflow juga bisa dijalankan manual dari tab **Actions** (APK hanya diunggah sebagai artifact). Pakai keystore yang sama untuk setiap rilis supaya APK baru bisa dipasang menimpa yang lama.
+
+Membuat APK di komputer sendiri: pasang template ekspor Godot 4.8, Android SDK (`build-tools/36.1.0`, `platforms/android-36`, `platform-tools`), dan JDK 17. Isi path SDK dan JDK di Editor Settings, lalu pakai preset **Android** di `export_presets.cfg`. Kunci rilis diberikan lewat variabel lingkungan `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `..._USER`, dan `..._PASSWORD`.
 
 ```bash
 godot --headless --export-release "Android" ../build/GangKotaKecil.apk
@@ -28,9 +42,9 @@ godot --headless --export-release "Android" ../build/GangKotaKecil.apk
 |---|---|
 | `adegan/dunia.tscn` | Kota statis hasil impor: 409 bidang, 47 lampu, kabel, bayangan, warga beranimasi, props latar depan |
 | `adegan/utama.tscn` | Adegan main: pemain, kamera, dua motor, ibu berpayung, hujan, percikan dan riak, uap bakso, suara, dialog, lingkungan, efek layar |
-| `skrip/` | `kamera.gd` (kamera + pantulan), `pemain.gd`, `sprite_anim.gd`, `lampu.gd`, `pencahayaan.gd`, `kendaraan.gd`, `pejalan.gd`, `hujan.gd`, `percikan.gd`, `uap.gd`, `suara_latar.gd`, `dialog.gd`, `kontrol_sentuh.gd`, `data_jalan.gd` |
+| `skrip/` | `kamera.gd` (kamera + pantulan), `pemain.gd`, `sprite_anim.gd`, `lampu.gd`, `pencahayaan.gd`, `kendaraan.gd`, `pejalan.gd`, `hujan.gd`, `percikan.gd`, `uap.gd`, `suara_latar.gd`, `dialog.gd`, `kontrol_sentuh.gd`, `panel_debug.gd`, `data_jalan.gd` |
 | `shader/` | `dunia.gdshader` (bidang dan sprite), `lantai.gdshader` (lantai + pantulan), `dunia_inti.gdshaderinc` (isi bersama), `cahaya.gdshaderinc` (rumus cahaya bersama), `langit`, `kabel`, `hujan`, `riak`, `percik`, `akhir` |
-| `alat/` | `impor.gd` (bangun adegan dari data), `tangkap.gd` (tangkap layar), `demo.gd` (rekam demo), `uji_jalan.gd` (uji kontrol), `uji_sentuh.gd` (uji tombol sentuh) |
+| `alat/` | `impor.gd` (bangun adegan dari data), `tangkap.gd` (tangkap layar), `demo.gd` (rekam demo), `uji_jalan.gd` (uji kontrol), `uji_sentuh.gd` (uji tombol sentuh), `uji_panel.gd` (uji panel debug) |
 | `data/` | `adegan.json`, `tekstur/`, `langit.png`, `genangan.png` (semua dari Python) |
 | `karakter/` | Sprite sheet karakter, motor, burung, dan `animasi.json` |
 | `ui/` | Ikon bicara, kotak dialog, potret, tombol sentuh (dari Python) |
