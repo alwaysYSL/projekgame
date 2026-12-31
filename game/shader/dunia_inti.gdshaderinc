@@ -65,9 +65,12 @@ void fragment() {
 	float t = TIME * 10.0;               // pratinjau Python berjalan 10 fps
 	vec3 P = ke_py(pos_dunia);
 	vec3 N = jenis == 2 ? vec3(0.0, 0.0, -1.0) : ke_py(nrm_dunia);
-	vec3 L = cahaya(P, N, jenis == 2, t);
+	float kilau = 0.0;
+	vec3 L;
 	if (jenis == 3) {
-		L *= bayangan_lantai(P);
+		L = cahaya_lantai(P, N, ke_py(CAMERA_POSITION_WORLD), kilau) * bayangan_lantai(P);
+	} else {
+		L = cahaya(P, N, jenis == 2, t);
 	}
 	vec3 c = tx.rgb * (L * (1.0 - e) + e * 1.25);
 	if (sorot > 0.0) {
@@ -126,7 +129,7 @@ void fragment() {
 			c += coret * k * (0.05 + 0.05 * bawah) * vec3(1.0, 0.95, 0.9);
 		}
 #endif
-		c += spekular(P, N, C, t) * wet * vec3(1.0, 0.86, 0.64);
+		c += kilau * wet * vec3(1.0, 0.86, 0.64);
 	}
 	ALBEDO = ke_linear(c);
 }

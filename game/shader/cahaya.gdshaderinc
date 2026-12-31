@@ -119,6 +119,48 @@ float spekular(vec3 P, vec3 N, vec3 C, float t) {
 	return s;
 }
 
+// Lantai: cahaya dan kilau basah dalam satu putaran (data tiap lampu dibaca sekali, bukan dua kali).
+void satu_lantai(int i, vec3 P, vec3 N, vec3 v, inout vec3 L, inout float s) {
+	vec4 a = texelFetch(lampu_data, ivec2(i, 0), 0);
+	vec3 d = a.xyz - P;
+	float r = a.w;
+	if (any(greaterThan(abs(d), vec3(r)))) {
+		return;
+	}
+	vec4 b = texelFetch(lampu_data, ivec2(i, 1), 0);
+	float jarak = length(d) + 1e-3;
+	vec3 arah = d / jarak;
+	if (jarak < r) {
+		float att = pow(1.0 - jarak / r, 2.0) * b.w;
+		L += att * clamp(dot(N, arah) * 0.85 + 0.15, 0.0, 1.0) * b.rgb;
+	}
+	vec3 hv = normalize(arah + v);
+	s += pow(clamp(dot(N, hv), 0.0, 1.0), 70.0) * clamp(1.0 - jarak / (r * 1.6), 0.0, 1.0) * b.w * 2.2;
+}
+
+// Sama dengan cahaya(P, N, false, t) dan spekular(P, N, C, t) sekaligus.
+vec3 cahaya_lantai(vec3 P, vec3 N, vec3 C, out float s) {
+	vec3 L = AMBIEN * (0.72 + 0.28 * clamp(N.y, 0.0, 1.0) + 0.08 * clamp(-N.x, 0.0, 1.0));
+	s = 0.0;
+	vec3 v = normalize(C - P);
+	if (grid_aktif) {
+		vec4 g = sel_grid(P);
+		int o = int(g.x);
+		int n = int(g.y);
+		for (int j = 0; j < n; j++) {
+			satu_lantai(indeks_grid(o + j), P, N, v, L, s);
+		}
+		for (int j = 0; j < lampu_dinamis; j++) {
+			satu_lantai(int(texelFetch(lampu_data, ivec2(j, 2), 0).r), P, N, v, L, s);
+		}
+	} else {
+		for (int i = 0; i < lampu_jumlah; i++) {
+			satu_lantai(i, P, N, v, L, s);
+		}
+	}
+	return L;
+}
+
 float satu_bayangan(int i, vec3 P) {
 	vec4 s = texelFetch(lampu_data, ivec2(i, 3), 0);
 	float dx = (P.x - s.x) / s.z;

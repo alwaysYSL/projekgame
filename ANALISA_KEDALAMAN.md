@@ -138,3 +138,16 @@ Hasil di HP setelah v4.4 (RMX2193): 29 FPS (32,5 ms) dengan pantulan penuh, 24 F
 
 
 Hasil tombol Ukur di HP: semua susunan 30-36 ms, termasuk "semua efek mati" (33,6 ms). Angka yang menempel di 33,3 ms (30 FPS) adalah tanda Swappy (pengatur ritme frame Android di Godot): mode bawaan `auto_fps_auto_pipeline` menurunkan batas FPS ke 30 bila game tidak stabil di 60, jadi waktu GPU sebenarnya tersembunyi. v4.4 memakai `display/window/frame_pacing/android/swappy_mode=0` (`pipeline_forced_on`, batas = refresh layar) supaya ms per frame menunjukkan biaya sebenarnya, dan menambah susunan "tanpa lampu" di tombol Ukur.
+
+Hasil Ukur 0.4.6 di HP (tanpa kunci 30 FPS): semua efek 32 ms, semua efek mati 40 ms, tanpa lampu 25,5 ms. Mematikan efek hampir tidak berpengaruh dan angkanya naik-turun, tapi tanpa lampu jelas lebih cepat. Waktu skrip di sandbox hanya 0,9 ms per frame (pencahayaan.gd 0,4 ms), jadi CPU bukan penyebabnya. Beban dasar ada di penggambaran dunia.
+
+- **Urutan gambar depan ke belakang** (`skrip/urut_gambar.gd`, dipasang oleh `utama.gd`). Renderer Mobile mengurutkan objek tak tembus pandang menurut nomor shader lalu nomor material, bukan menurut jarak (`render_forward_mobile.h`: `sort_key2 = material_id | shader_id`). Nomor material = urutan pembuatan, jadi bangunan belakang bisa digambar dulu lalu ditimpa. Rata-rata 4 lapisan per piksel dan di area bangunan lebih dari 10 (`DEBUG_DRAW_OVERDRAW`). Skrip membuat ulang 423 material bidang dunia sehingga nomor terkecil jatuh ke bidang terdekat kamera; piksel di belakang lalu ditolak uji kedalaman sebelum shader berjalan.
+- **Lantai: cahaya dan kilau dalam satu putaran** (`cahaya_lantai`), data tiap lampu dibaca sekali.
+
+| Susunan (sandbox) | 0.4.4 | 0.4.7 |
+|---|---|---|
+| Semua efek | 66,1 ms | 51,9 ms |
+| Tanpa pantulan | 46,3 ms | 39,7 ms |
+| Pantulan 1/2 | 57,0 ms | 44,7 ms |
+
+Tampilan sama (1,7-3,9% piksel berbeda dari hujan dan NPC). Di GPU Mali, penolakan piksel tersembunyi lebih awal biasanya memberi hasil lebih besar daripada di lavapipe.
