@@ -14,7 +14,7 @@ const JARAK_TOMBOL := 6
 @export var pemain: Pemain
 @export var lokasi: Lokasi
 
-## "" (tertutup), "utama", "jeda", atau "atur".
+## "" (tertutup), "utama", "jeda", "atur", atau "yakin" (konfirmasi mulai baru).
 var keadaan := ""
 var _kembali_ke := ""                     # halaman sebelum pengaturan
 var _font: FontFile
@@ -118,6 +118,9 @@ func _tata_letak() -> void:
 func buka_utama() -> void:
 	keadaan = "utama"
 	get_tree().paused = false
+	var dialog := get_parent().get_node_or_null("Dialog") as Dialog
+	if dialog:
+		dialog.batal()                   # percakapan yang masih terbuka tidak dibawa ke menu utama
 	_atur_main(false)
 	_bersihkan()
 	_judul.text = "GANG KOTA KECIL"
@@ -126,7 +129,7 @@ func buka_utama() -> void:
 	var pertama: Button
 	if Status.ada_simpanan():
 		pertama = _tombol("Lanjutkan", _lanjutkan)
-	var baru := _tombol("Mulai baru", _mulai_baru)
+	var baru := _tombol("Mulai baru", _tekan_mulai_baru)
 	if pertama == null:
 		pertama = baru
 	_tombol("Pengaturan", _buka_atur)
@@ -249,6 +252,24 @@ func _atur_main(main: bool) -> void:
 
 
 # ------------------------------------------------------------------ aksi
+## Tombol "Mulai baru": bila sudah ada simpanan, tanya dulu.
+func _tekan_mulai_baru() -> void:
+	if Status.ada_simpanan():
+		_buka_yakin()
+	else:
+		_mulai_baru()
+
+
+func _buka_yakin() -> void:
+	keadaan = "yakin"
+	_bersihkan()
+	_judul.text = "MULAI BARU?"
+	_sub.text = "simpanan lama tertimpa saat kamu menyimpan lagi"
+	var batal := _tombol("Batal", buka_utama)
+	_tombol("Ya, mulai baru", _mulai_baru)
+	_tampil(batal)
+
+
 func _mulai_baru() -> void:
 	Status.baru()
 	_mulai()
@@ -291,6 +312,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			buka_jeda()
 		elif keadaan == "jeda":
 			tutup()
+		elif keadaan == "yakin":
+			buka_utama()
 		elif keadaan == "atur":
 			Pengaturan.simpan()
 			if _kembali_ke == "utama":

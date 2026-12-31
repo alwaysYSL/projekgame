@@ -62,6 +62,14 @@ func _bicara(id: String) -> bool:
 	return d.aktif and d._lawan == it
 
 
+## Pejalan di lokasi aktif dihentikan dan dijauhkan, supaya tidak lewat dan merebut sasaran bicara di tengah uji.
+func _singkirkan_pejalan() -> void:
+	for n in _adegan.get_children():
+		if n.name.begins_with("Pejalan"):
+			n.process_mode = Node.PROCESS_MODE_DISABLED
+			(n as Node3D).position.x = -5000.0
+
+
 ## Tekan terus sampai muncul pilihan atau dialog selesai.
 func _lewati(d: Dialog) -> void:
 	for k in 60:
@@ -282,6 +290,72 @@ func _uji() -> void:
 	await _tunggu(4)
 	_cek("mulai baru", menu.keadaan == "" and pemain.bisa_gerak and waktu.jalan and Status.uang == 20000
 			and Status.flag.is_empty() and lok.aktif == "gang")
+
+	# --- sasaran bicara dilepas saat pemain menjauh (dulu ikon menempel pada NPC yang sudah ditinggalkan)
+	_singkirkan_pejalan()
+	var bu_sari := _titik("bu_sari")
+	pemain.position.x = bu_sari.global_position.x - 4.0
+	await _tunggu(3)
+	_cek("sasaran: Bu Sari saat dekat", d._sasaran == bu_sari)
+	var lepas := true
+	while pemain.position.x < bu_sari.global_position.x + 420.0:
+		pemain.position.x += 2.5
+		await process_frame
+		var sasaran := d._sasaran
+		if sasaran != null and absf(sasaran.global_position.x - pemain.position.x) >= sasaran.jarak:
+			lepas = false
+	_cek("sasaran tidak pernah di luar jangkauan saat berjalan menjauh", lepas)
+
+	# --- "Mulai baru" tidak menimpa simpanan, dan menanyakan dulu bila ada simpanan
+	Status.uang = 777
+	Status.flag = {"beli_teh": true}
+	_cek("simpan sebelum mulai baru", Status.simpan(pemain.position.x))
+	menu.buka_utama()
+	await _tunggu(2)
+	menu._tekan_mulai_baru()
+	await _tunggu(2)
+	_cek("mulai baru dengan simpanan: tanya dulu", menu.keadaan == "yakin" and Status.uang == 777)
+	menu.buka_utama()
+	await _tunggu(2)
+	_cek("batal: kembali ke menu utama, keadaan utuh", menu.keadaan == "utama" and Status.uang == 777)
+	menu._tekan_mulai_baru()
+	await _tunggu(2)
+	menu._mulai_baru()
+	await _tunggu(4)
+	_cek("mulai baru: keadaan baru", menu.keadaan == "" and Status.uang == 20000 and Status.flag.is_empty())
+	var isi = JSON.parse_string(FileAccess.get_file_as_string(Status.BERKAS))
+	_cek("simpanan lama belum tertimpa", isi is Dictionary and int(isi.uang) == 777)
+	_cek("pintu ke pasar setelah mulai baru", await _bicara("ke_pasar"))
+	for k in 120:
+		await process_frame
+		if lok.aktif == "pasar" and not lok.sedang_pindah:
+			break
+	isi = JSON.parse_string(FileAccess.get_file_as_string(Status.BERKAS))
+	_cek("simpan otomatis saat pindah lokasi", isi is Dictionary and int(isi.uang) == 20000 and isi.lokasi == "pasar")
+
+	# --- dialog terbuka -> jeda -> menu utama -> lanjutkan: dialog ditutup, pemain tidak terkunci
+	_singkirkan_pejalan()
+	_cek("dialog hansip terbuka", await _bicara("hansip"))
+	menu.buka_jeda()
+	await _tunggu(2)
+	menu.buka_utama()
+	await _tunggu(2)
+	_cek("ke menu utama menutup dialog", not d.aktif and not d._kotak.visible and menu.keadaan == "utama")
+	menu._lanjutkan()
+	await _tunggu(4)
+	_cek("lanjutkan: pemain bebas di lokasi simpanan", not d.aktif and pemain.bisa_gerak and lok.aktif == "pasar")
+	_singkirkan_pejalan()
+	_cek("dialog bisa dibuka lagi", await _bicara("hansip"))
+	lok.pasang("gang")                     # lokasi dipasang ulang saat dialog terbuka (lawan bicara dibuang)
+	await _tunggu(3)
+	_cek("pasang lokasi menutup dialog", not d.aktif and pemain.bisa_gerak)
+	_singkirkan_pejalan()
+	pemain.position.x = _titik("bu_sari").global_position.x - 4.0
+	await _tunggu(3)
+	d.tekan()
+	await _tunggu(2)
+	_cek("dialog baru di lokasi baru", d.aktif and d._lawan == _titik("bu_sari"))
+	await _lewati(d)
 	Status.hapus_simpanan()
 	print("UJI CERITA: ", "LULUS" if _ok else "GAGAL")
 	quit(0 if _ok else 1)

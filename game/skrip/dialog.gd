@@ -183,9 +183,12 @@ func _cari_sasaran() -> Interaktif:
 		if sk < skor_terbaik:
 			terbaik = it
 			skor_terbaik = sk
+	# sasaran lama hanya dipertahankan selama ia sendiri masih dalam jangkauan (skor INF = di luar jangkauan)
 	var lama := _sasaran if is_instance_valid(_sasaran) else null
-	if lama != null and lama != terbaik and skor(lama) <= skor_terbaik + LENGKET:
-		return lama
+	if lama != null and lama != terbaik:
+		var skor_lama := skor(lama)
+		if skor_lama < INF and skor_lama <= skor_terbaik + LENGKET:
+			return lama
 	return terbaik
 
 
@@ -395,7 +398,7 @@ func narasi(baris: Array) -> void:
 
 
 func _masuk(nama: String) -> void:
-	_simpul = Cerita.simpul(_lawan.id, nama) if nama != "" else {}
+	_simpul = Cerita.simpul(_lawan.id, nama) if nama != "" and is_instance_valid(_lawan) else {}
 	if _simpul.is_empty():
 		_tutup()
 		return
@@ -417,7 +420,8 @@ func _teks_baris() -> String:
 func _baris_baru() -> void:
 	_sembunyikan_pilihan()
 	var siapa := String(_baris[_i][0])
-	var info := Cerita.interaksi(_lawan.id) if _lawan else {}
+	var id_lawan := _lawan.id if is_instance_valid(_lawan) else ""
+	var info := Cerita.interaksi(id_lawan) if id_lawan != "" else {}
 	match siapa:
 		"pemain":
 			_potret.texture = potret_pemain
@@ -426,7 +430,7 @@ func _baris_baru() -> void:
 			_potret.texture = null
 			_nama.text = ""
 		_:
-			var id_lain := (_lawan.id if _lawan else "") if siapa == "npc" else siapa
+			var id_lain := id_lawan if siapa == "npc" else siapa
 			var info_lain := info if siapa == "npc" else Cerita.interaksi(siapa)
 			_potret.texture = _cari_potret(id_lain, info_lain)
 			_nama.text = String(info_lain.get("nama", ""))
@@ -550,9 +554,28 @@ func _tutup() -> void:
 	_baris = []
 	_simpul = {}
 	pemain.bisa_gerak = true
-	if _lawan:
+	if is_instance_valid(_lawan):
 		var id := _lawan.id
 		Status.flag["bicara_" + id] = true
 		_lawan.selesai_bicara()
 		_lawan = null
 		selesai.emit(id)
+	_lawan = null
+
+
+## Tutup dialog yang sedang terbuka tanpa menyelesaikannya: tidak ada efek, flag, atau pindah lokasi.
+## Dipakai saat lawan bicaranya akan hilang (lokasi dipasang ulang, kembali ke menu utama).
+func batal() -> void:
+	if not aktif:
+		return
+	if is_instance_valid(_lawan):
+		_lawan.selesai_bicara()
+	_lawan = null
+	_sasaran = null
+	_pindah = {}
+	aktif = false
+	_kotak.visible = false
+	_sembunyikan_pilihan()
+	_baris = []
+	_simpul = {}
+	pemain.bisa_gerak = true

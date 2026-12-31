@@ -5,7 +5,8 @@
 class_name Lokasi
 extends Node
 
-signal berganti(id: String)
+## Lokasi baru selesai dipasang. pindah = pemain berjalan ke sana lewat pintu (bukan mulai baru atau muat simpanan).
+signal berganti(id: String, pindah: bool)
 
 @export var pemain: Pemain
 @export var kamera: KameraJalan
@@ -38,6 +39,8 @@ func pasang(id: String, titik := "", x := -1.0) -> void:
 	if not ResourceLoader.exists(jalur):
 		push_error("Lokasi: %s tidak ada (jalankan alat/impor.gd)" % jalur)
 		return
+	if dialog:
+		dialog.batal()                   # lawan bicara ikut dibuang bersama lokasi lama
 	var induk := get_parent()
 	for n in _milik:
 		if is_instance_valid(n):
@@ -76,7 +79,7 @@ func pasang(id: String, titik := "", x := -1.0) -> void:
 		kamera.batas_kanan = bk[1]
 		kamera.pasang_bidang_pantul(bidang_pantul)
 		kamera.lompat()
-	berganti.emit(id)
+	berganti.emit(id, sedang_pindah)
 
 
 static func _lepas_pemilik(n: Node, pemilik: Node) -> void:

@@ -46,7 +46,7 @@ func _suara_3d_tanpa_area() -> void:
 		(s as AudioStreamPlayer3D).area_mask = 0
 
 
-func _lokasi_berganti(_id: String) -> void:
+func _lokasi_berganti(_id: String, pindah: bool) -> void:
 	_suara_3d_tanpa_area()
 	var panel := get_node_or_null("PanelDebug")
 	if panel and panel.has_method("terapkan_ulang"):
@@ -54,10 +54,11 @@ func _lokasi_berganti(_id: String) -> void:
 	var w := get_node_or_null("Waktu")
 	if w and w.has_method("segarkan"):
 		w.segarkan()
-	var menu := get_node_or_null("Menu") as Menu
+	# simpan otomatis hanya saat pemain pindah lokasi lewat pintu. Lokasi yang dipasang oleh "Mulai baru" atau
+	# "Lanjutkan" tidak menyimpan, supaya simpanan lama tidak langsung tertimpa.
 	var p := get_node_or_null("Pemain") as Node3D
-	if menu and menu.keadaan == "" and p:
-		Status.simpan(p.position.x)           # simpan otomatis setiap pindah lokasi
+	if pindah and p:
+		Status.simpan(p.position.x)
 
 
 func _notification(what: int) -> void:
@@ -65,6 +66,8 @@ func _notification(what: int) -> void:
 		var menu := get_node_or_null("Menu") as Menu
 		if menu == null or menu.keadaan == "utama":
 			get_tree().quit()
+		elif menu.keadaan == "yakin":
+			menu.buka_utama()
 		elif menu.keadaan == "":
 			menu.buka_jeda()
 		else:
