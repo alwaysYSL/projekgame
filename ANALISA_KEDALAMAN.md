@@ -222,3 +222,11 @@ Perubahan 0.4.13:
 
 Tampilan dibanding 0.4.12: 0,09-0,23% piksel berbeda lebih dari 8/255 (letak cipratan sekarang dari kumpulan, uap acak); 1,6-18% piksel berbeda 1-7 tingkat dari pembulatan cahaya panggang. Jemuran yang bergoyang memakai cahaya panggang di posisi diamnya (goyangan paling jauh 2 unit, jangkauan lampu 60-330).
 
+Hasil 0.4.13 di HP: saat baru dibuka FPS sempat 59-60, lalu turun dan menetap di sekitar 30 (rata-rata 29,4 ms, grafik rata). CPU render 0,9 ms dan skrip 1-3 ms, jadi CPU yang terukur bukan batasnya. Ukur (vsync nyala): semua efek 32-35 ms, semua efek mati 27-32 ms, tanpa lampu 25 ms, tanpa dunia 18 ms; selisih antar susunan lebih kecil dari naik-turun antar dua kali uji. Kolom waktu CPU thread kosong: Godot di Android tidak bisa membuka `/proc` lewat `FileAccess`. CPU render turun dari 3,7 ke 0,9 ms tanpa perubahan pada draw call, jadi kecepatan CPU HP sendiri berubah besar antar uji (pengatur frekuensi).
+
+Waktu frame yang rata di 30 FPS setelah sempat 60 lebih cocok dengan pengatur ritme frame daripada dengan beban: beban yang sedikit di atas 16,7 ms membuat setiap frame menunggu vsync berikutnya. Proyek memakai Swappy (frame pacing Android di Godot), yang menahan frame supaya ritmenya rata.
+
+Perubahan 0.4.14 (sengaja sedikit, supaya bisa dibandingkan dengan 0.4.13):
+- **Frame pacing Android dimatikan** (`display/window/frame_pacing/android/enable_frame_pacing=false`): vsync biasa tanpa Swappy. Bila beban sedikit di atas 16,7 ms, hasilnya di antara 30 dan 60 FPS, bukan terkunci di 30, dan angka Ukur menunjukkan biaya sebenarnya.
+- **Ukur:** kolom `cpu` = waktu CPU per frame dan nama thread tersibuk, dibaca dengan `cat /proc/<pid>/task/*/stat`. Susunan "kisi kasar" memakai `adegan/bidang_kasar.scn` (846 segitiga, bukan 77.770) untuk mengukur biaya jumlah segitiga di HP; menggantikan "tanpa lampu".
+

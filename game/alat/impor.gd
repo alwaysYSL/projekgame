@@ -20,6 +20,9 @@ const TEKSTUR := "res://data/tekstur/"
 const ATLAS := "res://data/atlas/"
 const ATLAS_MAKS := 4096              # sisi atlas paling besar (batas aman tekstur GPU HP)
 const BIDANG := "res://adegan/bidang.scn"
+## Bidang yang sama tanpa kisi titik sudut (2 segitiga per bidang, cahaya kasar). Hanya untuk tombol Ukur di panel
+## debug: mengukur biaya jumlah segitiga di HP.
+const BIDANG_KASAR := "res://adegan/bidang_kasar.scn"
 
 const SHADER_BIDANG := ["res://shader/dunia_depan.gdshader", "res://shader/dunia.gdshader", "res://shader/lantai.gdshader"]
 const NAMA_BIDANG := ["dinding", "dua_sisi", "lantai"]
@@ -50,7 +53,8 @@ func _init() -> void:
 	if not _buat_atlas(d):
 		quit(1)
 		return
-	_simpan(_bangun_bidang(d), BIDANG)
+	_simpan(_bangun_bidang(d, JARAK_TITIK), BIDANG)
+	_simpan(_bangun_bidang(d, 1e6), BIDANG_KASAR)
 	_simpan(_bangun_dunia(d), DUNIA)
 	if "--utama" in OS.get_cmdline_user_args() or not FileAccess.file_exists(UTAMA):
 		_simpan(_bangun_utama(d), UTAMA)
@@ -319,7 +323,7 @@ static func _kolom(jarak: float) -> Array:
 ## UV = posisi di atlas warna, UV2 = posisi di atlas emisi. Data per titik sudut di CUSTOM0: x = kebasahan lantai, y = goyangan (jemuran) x posisi v, z = 1 untuk papan
 ## yang selalu menghadap kamera (billboard). CUSTOM1 = cahaya lampu diam yang tidak berkedip ("dipanggang"):
 ## dihitung di sini sekali, jadi GPU tidak mengulanginya untuk setiap titik sudut setiap frame.
-func _bangun_bidang(d: Dictionary) -> Node3D:
+func _bangun_bidang(d: Dictionary, jarak_titik: float) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Bidang"
 	var quads: Array = d.quads
@@ -345,7 +349,7 @@ func _bangun_bidang(d: Dictionary) -> Node3D:
 		var ev := g(q.ev)
 		var dekat := maxf(maxf(p0.z, p0.z + eu.z), maxf(p0.z + ev.z, p0.z + eu.z + ev.z))
 		# bidang jauh tampak kecil di layar: titik sudutnya boleh lebih jarang (sampai 4x pada kedalaman 4x)
-		var jarak := JARAK_TITIK * clampf((Z_KAMERA - dekat) / 360.0, 1.0, 4.0)
+		var jarak := jarak_titik * clampf((Z_KAMERA - dekat) / 360.0, 1.0, 4.0)
 		var nu := maxi(1, ceili(eu.length() / jarak))
 		var nv := maxi(1, ceili(ev.length() / jarak))
 		var ku := maxi(1, floori(_kolom(Z_KAMERA - dekat)[1] / jarak))      # sel per potongan

@@ -21,6 +21,7 @@ window/stretch/mode="viewport"
 window/stretch/aspect="expand"
 window/stretch/scale_mode="integer"
 window/handheld/orientation=4
+window/frame_pacing/android/enable_frame_pacing=false
 window/frame_pacing/android/swappy_mode=0
 
 [importer_defaults]

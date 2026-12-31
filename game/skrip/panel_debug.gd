@@ -155,7 +155,8 @@ func _alih() -> void:
 
 # ------------------------------------------------------------------ ukur otomatis
 ## Susunan diagnosa: [nama, sakelar yang menyala, pilihan]. Sakelar lain dimatikan (Grid lampu selalu menyala).
-## Pilihan: "gelap" = tanpa lampu, "kosong" = dunia disembunyikan (hanya langit, UI, layar akhir).
+## Pilihan: "kasar" = bidang dunia tanpa kisi titik sudut (2 segitiga per bidang, cahaya kasar; hanya untuk mengukur
+## biaya jumlah segitiga), "kosong" = dunia disembunyikan (hanya langit, UI, layar akhir).
 ## Setiap efek dinyalakan sendiri di atas "semua efek mati" supaya biayanya terlihat satu per satu.
 const EFEK := ["Pantulan", "Pantulan 1/2", "Glow", "Hujan", "Percikan", "Uap"]
 const SUSUNAN := [
@@ -164,16 +165,14 @@ const SUSUNAN := [
 	["3 No.2 + pantulan", ["Pantulan", "Pantulan 1/2"], ""],
 	["4 No.2 + glow", ["Glow"], ""],
 	["5 No.2 + hujan percik uap", ["Hujan", "Percikan", "Uap"], ""],
-	["6 No.2 tanpa lampu", [], "gelap"],
+	["6 No.2 kisi kasar", [], "kasar"],
 	["7 No.2 tanpa dunia", [], "kosong"],
 	["8 Ulang no.1 (HP panas?)", EFEK, ""],
 ]
+const BIDANG_KASAR := "res://adegan/bidang_kasar.scn"
 
+var _kasar: Node3D
 var _skrip_us := 0
-var _cpu_lalu := Vector2(-1, -1)
-var _cpu_frame := 0
-var _cpu_n := 0
-var _cpu_teks := "-"
 var _skrip_mulai := 0
 var _penanda: Node
 
@@ -198,38 +197,46 @@ func _terapkan(susunan: Array) -> void:
 	var pilihan: String = susunan[2]
 	for k in _s:
 		(_s[k] as Button).button_pressed = k == "Grid lampu" or nyala.has(k)
-	var cahaya := _cari("Dunia/Pencahayaan")
-	if cahaya:
-		cahaya.set("tanpa_lampu", pilihan == "gelap")
+	var halus := _cari("Dunia/Bidang") as Node3D
+	if pilihan == "kasar" and _kasar == null and halus and ResourceLoader.exists(BIDANG_KASAR):
+		_kasar = (load(BIDANG_KASAR) as PackedScene).instantiate()
+		_kasar.name = "BidangKasar"
+		halus.get_parent().add_child(_kasar)
+	if _kasar:
+		_kasar.visible = pilihan == "kasar"
+		if halus:
+			halus.visible = pilihan != "kasar"
 	var dunia := _cari("Dunia") as Node3D
 	if dunia:
 		dunia.visible = pilihan != "kosong"
 
 
-## Waktu CPU yang sudah dipakai sejauh ini, dalam ms: x = thread utama (skrip + menyusun dan mengirim perintah
-## gambar), y = seluruh proses (semua thread). Dibaca dari /proc (Linux dan Android; ketelitian 10 ms, jadi hanya
-## berarti sebagai selisih selama beberapa detik). (-1, -1) bila tidak tersedia.
-func _cpu_ms() -> Vector2:
-	var hasil := Vector2(-1, -1)
-	var jalur := ["/proc/thread-self/stat", "/proc/self/stat"]
-	for i in 2:
-		var f := FileAccess.open(jalur[i], FileAccess.READ)
-		if f == null:
-			return Vector2(-1, -1)
-		var isi := f.get_buffer(1024).get_string_from_ascii()   # berkas /proc tidak punya panjang, baca langsung
-		# "pid (nama) status ...": kolom ke-14 dan ke-15 = utime dan stime dalam tik 1/100 detik
-		var kolom := isi.substr(isi.rfind(")") + 2).split(" ")
+## Waktu CPU setiap thread proses ini sejauh ini: {tid: [nama, ms]}. Dibaca dengan `cat /proc/<pid>/task/*/stat`
+## (Linux dan Android; ketelitian 10 ms, jadi hanya berarti sebagai selisih selama beberapa detik).
+## Kosong bila tidak tersedia. Memanggil program luar, jadi jangan dipanggil di dalam rentang yang diukur.
+func _cpu_thread() -> Dictionary:
+	var keluaran := []
+	if OS.execute("sh", ["-c", "cat /proc/%d/task/*/stat" % OS.get_process_id()], keluaran) != 0 or keluaran.is_empty():
+		return {}
+	var hasil := {}
+	for baris: String in String(keluaran[0]).split("\n", false):
+		# "tid (nama) status ...": kolom ke-14 dan ke-15 = utime dan stime dalam tik 1/100 detik
+		var buka := baris.find("(")
+		var tutup := baris.rfind(")")
+		if buka < 0 or tutup < buka:
+			continue
+		var kolom := baris.substr(tutup + 2).split(" ")
 		if kolom.size() < 13:
-			return Vector2(-1, -1)
-		hasil[i] = (kolom[11].to_float() + kolom[12].to_float()) * 10.0
+			continue
+		hasil[baris.substr(0, buka).strip_edges().to_int()] = [baris.substr(buka + 1, tutup - buka - 1),
+				(kolom[11].to_float() + kolom[12].to_float()) * 10.0]
 	return hasil
 
 
 ## Coba setiap susunan di tempat yang sama (layar dibiarkan, pemain diam): 1 detik pemanasan + 4 detik diukur.
 ## Vsync dibiarkan seperti saat main, supaya angkanya sama dengan yang dirasakan pemain.
-## Kolom: frame = ms per frame, skrip = semua _process, utama = waktu CPU thread utama per frame, semua = waktu
-## CPU seluruh thread per frame. Bila "utama" hampir sama dengan "frame", batasnya CPU; bila jauh lebih kecil,
-## thread utama menunggu GPU (atau vsync).
+## Kolom: frame = ms per frame, skrip = semua _process, cpu = waktu CPU thread tersibuk per frame dan namanya.
+## Bila "cpu" hampir sama dengan "frame", batasnya thread itu (CPU); bila jauh lebih kecil, batasnya GPU.
 func _ukur_otomatis() -> void:
 	if _mengukur:
 		return
@@ -237,25 +244,34 @@ func _ukur_otomatis() -> void:
 	var awal := {}
 	for k in _s:
 		awal[k] = (_s[k] as Button).button_pressed
-	var baris := PackedStringArray(["Ukur                      frame skrip utama semua"])
+	var baris := PackedStringArray(["Ukur                      frame skrip   cpu thread"])
 	for i in SUSUNAN.size():
 		var nama: String = SUSUNAN[i][0]
 		_terapkan(SUSUNAN[i])
 		_hasil = "\n".join(baris) + "\n%s ... (%d/%d)" % [nama, i + 1, SUSUNAN.size()]
 		await get_tree().create_timer(1.0).timeout
+		var cpu0 := _cpu_thread()
+		await get_tree().process_frame
 		_ukur_ms = 0.0
 		_ukur_n = 0
 		_skrip_us = 0
-		var cpu0 := _cpu_ms()
 		await get_tree().create_timer(4.0).timeout
 		var n := maxi(_ukur_n, 1)
-		var cpu := (_cpu_ms() - cpu0) / n
-		var kolom_cpu := "%5.1f %5.1f" % [cpu.x, cpu.y] if cpu0.x >= 0.0 else "    -     -"
-		baris.append("%-25s %5.1f %5.1f %s" % [nama, _ukur_ms / n, _skrip_us / 1000.0 / n, kolom_cpu])
+		var ms := _ukur_ms / n
+		var skrip := _skrip_us / 1000.0 / n
+		var cpu1 := _cpu_thread()
+		var sibuk := "    - -"
+		var puncak := -1.0
+		for tid in cpu1:
+			var pakai: float = cpu1[tid][1] - (cpu0[tid][1] if cpu0.has(tid) else 0.0)
+			if pakai > puncak:
+				puncak = pakai
+				sibuk = "%5.1f %s" % [pakai / n, String(cpu1[tid][0]).left(12)]
+		baris.append("%-25s %5.1f %5.1f %s" % [nama, ms, skrip, sibuk])
 	_terapkan(["", [], ""])
 	for k in awal:
 		(_s[k] as Button).button_pressed = awal[k]
-	baris.append("ms per frame. utama/semua = waktu CPU thread utama/semua.")
+	baris.append("ms per frame. cpu = thread tersibuk.")
 	_hasil = "\n".join(baris)
 	_mengukur = false
 
@@ -353,17 +369,7 @@ func _process(delta: float) -> void:
 	var jendela := DisplayServer.window_get_size()
 	var t := PackedStringArray()
 	t.append("FPS %d  rata %.1f ms  terburuk %.1f ms" % [fps, jumlah / RIWAYAT, terburuk])
-	# CPU utama = waktu CPU thread utama per frame (skrip + menyusun dan mengirim perintah gambar), rata-rata 2 detik
-	_cpu_n += 1
-	if _cpu_n >= 8:
-		var kini := _cpu_ms()
-		var frame := Engine.get_frames_drawn()
-		if _cpu_lalu.x >= 0.0 and frame > _cpu_frame:
-			_cpu_teks = "%.1f" % ((kini.x - _cpu_lalu.x) / (frame - _cpu_frame))
-		_cpu_lalu = kini
-		_cpu_frame = frame
-		_cpu_n = 0
-	t.append("CPU utama %s ms  CPU render %.1f ms" % [_cpu_teks, cpu_render])
+	t.append("CPU render %.1f ms" % cpu_render)
 	if gpu > 0.0:
 		t.append("GPU %.1f ms (layar + pantulan)" % gpu)
 	else:

@@ -18,14 +18,14 @@ APK ada di halaman [Releases](https://github.com/alwaysYSL/projekgame/releases) 
 
 - Kontrol sentuh: panah kiri/kanan di kiri bawah, gelembung bicara di kanan bawah saat dekat Bu Sari, ketuk layar untuk melanjutkan dialog.
 - Layar penuh tanpa bingkai hitam: lebar dunia yang terlihat mengikuti layar (misalnya 800x360 di HP 20:9), skala tetap bilangan bulat jadi piksel tetap tajam.
-- Panel performa: ketuk **FPS** di kiri atas (atau tekan **F3** di PC). Isinya FPS, waktu frame, waktu CPU/GPU, draw call, lampu aktif, memori, ukuran layar, GPU, grafik waktu frame, dan sakelar efek (pantulan, glow, hujan, percikan, uap, grid lampu, pantulan setengah resolusi, pantulan 30 Hz). Di HP, pantulan setengah resolusi menyala sejak awal. Tombol **Ukur** menjalankan 8 susunan diagnosa (5 detik per susunan, sekitar 40 detik) dan menampilkan ms per frame, waktu skrip, serta waktu CPU thread utama dan semua thread per frame. Setiap efek (pantulan, glow, hujan + percikan + uap) dinyalakan sendiri di atas "semua efek mati", lalu ada susunan tanpa lampu dan tanpa dunia; susunan terakhir mengulang yang pertama untuk melihat apakah HP melambat karena panas. Bila waktu CPU thread utama hampir sama dengan waktu frame, batasnya CPU; bila jauh lebih kecil, batasnya GPU.
+- Panel performa: ketuk **FPS** di kiri atas (atau tekan **F3** di PC). Isinya FPS, waktu frame, waktu CPU/GPU, draw call, lampu aktif, memori, ukuran layar, GPU, grafik waktu frame, dan sakelar efek (pantulan, glow, hujan, percikan, uap, grid lampu, pantulan setengah resolusi, pantulan 30 Hz). Di HP, pantulan setengah resolusi menyala sejak awal. Tombol **Ukur** menjalankan 8 susunan diagnosa (5 detik per susunan, sekitar 40 detik) dan menampilkan ms per frame, waktu skrip, serta waktu CPU per frame dan nama thread yang paling sibuk. Setiap efek (pantulan, glow, hujan + percikan + uap) dinyalakan sendiri di atas "semua efek mati", lalu ada susunan kisi kasar (bidang dunia dengan 2 segitiga per bidang, untuk mengukur biaya jumlah segitiga) dan tanpa dunia; susunan terakhir mengulang yang pertama untuk melihat apakah HP melambat karena panas. Bila waktu CPU thread tersibuk hampir sama dengan waktu frame, batasnya CPU; bila jauh lebih kecil, batasnya GPU.
 
 ### Rilis APK otomatis (GitHub Actions)
 
 Workflow `.github/workflows/rilis-android.yml` mengekspor APK lalu menerbitkannya sebagai prerelease setiap ada tag `prototipe` atau `prototipe-<versi>`.
 
 1. Isi tiga secret di **Settings > Secrets and variables > Actions**: `ANDROID_KEYSTORE_BASE64` (isi keystore dalam base64), `ANDROID_KEYSTORE_PASSWORD`, dan `ANDROID_KEY_ALIAS`.
-2. Buat tag, misalnya dari **Releases > Draft a new release**, tulis tag baru `prototipe-0.4.13`, pilih branch, lalu **Publish**. Bisa juga dari terminal: `git tag prototipe-0.4.13 && git push origin prototipe-0.4.13`.
+2. Buat tag, misalnya dari **Releases > Draft a new release**, tulis tag baru `prototipe-0.4.14`, pilih branch, lalu **Publish**. Bisa juga dari terminal: `git tag prototipe-0.4.14 && git push origin prototipe-0.4.14`.
 3. Workflow berjalan sekitar 5-10 menit, lalu APK muncul di release tersebut. `version/code` diisi nomor run, `version/name` diisi versi dari nama tag.
 
 Workflow juga bisa dijalankan manual dari tab **Actions** (APK hanya diunggah sebagai artifact). Pakai keystore yang sama untuk setiap rilis supaya APK baru bisa dipasang menimpa yang lama.
@@ -41,6 +41,7 @@ godot --headless --export-release "Android" ../build/GangKotaKecil.apk
 | Folder | Isi |
 |---|---|
 | `adegan/dunia.tscn` | Kota statis hasil impor: bidang (dari `bidang.scn`), 54 lampu, kabel, bayangan, warga beranimasi |
+| `adegan/bidang_kasar.scn` | Bidang yang sama tanpa kisi titik sudut, hanya dipakai tombol Ukur |
 | `adegan/bidang.scn` | 423 bidang dunia (dinding, lantai, papan) sebagai 61 mesh gabungan yang memakai satu atlas tekstur. Dibuat `alat/impor.gd`, jangan disunting |
 | `adegan/utama.tscn` | Adegan main: pemain, kamera, dua motor, ibu berpayung, hujan, percikan dan riak, uap bakso, suara, dialog, lingkungan, efek layar |
 | `skrip/` | `kamera.gd` (kamera + pantulan), `pemain.gd`, `sprite_anim.gd`, `lampu.gd`, `pencahayaan.gd`, `kendaraan.gd`, `pejalan.gd`, `hujan.gd`, `percikan.gd`, `uap.gd`, `suara_latar.gd`, `dialog.gd`, `kontrol_sentuh.gd`, `panel_debug.gd`, `data_jalan.gd` |
