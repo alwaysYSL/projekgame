@@ -318,7 +318,9 @@ def export_godot(B, info, pud, sky):
             seen[h] = name
         quads.append(dict(tekstur=seen[h], emisi=bool(q.emi.any()), p0=q.p0.round(2).tolist(), eu=q.eu.round(2).tolist(),
                           ev=q.ev.round(2).tolist(), dua_sisi=bool(q.two), jenis=["", "permukaan", "billboard", "lantai"][q.kind],
-                          basah=round(float(q.wet), 2), tag=q.tag))
+                          basah=round(float(q.wet), 2), tag=q.tag,
+                          # tanpa piksel transparan (ambang alfa sama dengan shader): Godot memakai shader tanpa discard
+                          opak=bool((q.col[..., 3] > 110).all())))
     data = dict(
         catatan="Koordinat dunia: x kanan, y atas, z menjauh dari kamera. Quad = p0 + u*eu + v*ev (u,v 0..1, v=0 di tepi atas tekstur).",
         kamera=dict(D=M.Cam().D, tinggi=M.Cam().h, horizon_px=M.Cam().hz, resolusi=[M.VW, M.VH],

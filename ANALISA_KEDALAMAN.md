@@ -168,3 +168,10 @@ Perbaikan v4.4 (0.4.9), semua setara secara hitungan dengan versi sebelumnya:
 - Ukur: susunan "tanpa lantai basah" (`mode_uji = 2`) untuk memisahkan biaya lantai dari bangunan.
 
 Tampilan sama (kecerahan rata-rata 40,5 → 40,7 dari 255, selisih per piksel dari hujan/NPC).
+
+Hasil 0.4.9 di HP hampir sama dengan 0.4.8: mengganti operasi mahal tidak banyak membantu. Yang tetap: lampu ~10 ms untuk ~6 lampu per piksel, shader tekstur saja ~18 ms. Artinya biaya per piksel dikalikan banyaknya lapisan yang dihitung. Semua bidang memakai shader dengan `discard` (alfa dan sisi belakang); di GPU Mali, shader dengan discard tidak bisa ikut dibuang lebih awal (Forward Pixel Kill dan pembaruan kedalaman awal mati), sehingga urutan depan ke belakang dari 0.4.7 tidak berpengaruh di HP.
+
+- **Shader tanpa discard untuk bidang opak.** 259 dari 423 bidang (80% luas tekstur) tidak punya piksel transparan. `adegan.json` mendapat tanda `opak` (dihitung `buat_v3.py`, ambang alfa sama dengan shader). `urut_gambar.gd` memberi bidang itu varian `#define OPAK` (tanpa discard, sisi belakang dibuang lewat `cull_back`). Varian dibuat saat main dengan nomor RID berurutan (bangunan opak, lantai opak, lalu bidang berlubang), karena renderer menggambar kelompok shader menurut nomor RID shader.
+- **Ukur:** susunan 7 "No.1 tanpa shader opak" mengembalikan semua bidang ke shader dengan discard, untuk membandingkan langsung di HP.
+
+Di sandbox tidak ada perubahan waktu (lavapipe tidak punya pembuangan piksel tersembunyi seperti Mali); tampilan sama.

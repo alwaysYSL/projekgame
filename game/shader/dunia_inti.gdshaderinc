@@ -1,4 +1,6 @@
 // Isi bersama dunia.gdshader dan lantai.gdshader. LANTAI = bidang lantai yang membaca tekstur pantulan.
+// OPAK = bidang yang teksturnya tidak punya piksel transparan: tanpa discard (sisi belakang dibuang lewat cull_back),
+// supaya GPU HP bisa membuang piksel yang tertutup sebelum shader berjalan (discard mematikan kemampuan itu di Mali).
 // Tekstur pantulan hanya diikat di shader lantai: di renderer Mobile, tekstur yang sedang menjadi target
 // render tidak boleh sekaligus dibaca oleh bahan yang digambar ke target itu.
 
@@ -47,18 +49,22 @@ float peta_genangan(vec3 P) {
 }
 
 void fragment() {
+#ifndef OPAK
 	if (!dua_sisi && !FRONT_FACING) {
 		discard;
 	}
+#endif
 	vec2 uv = UV;
 	if (balik) {
 		uv.x = 1.0 - uv.x;
 	}
 	uv.x = (clamp(uv.x, 0.0, 0.9999) + float(frame_ke)) / float(jumlah_frame);
 	vec4 tx = texture(tekstur, uv);
+#ifndef OPAK
 	if (tx.a * 255.0 <= 110.0) {
 		discard;
 	}
+#endif
 	if (mode_uji == 1) {
 		ALBEDO = tx.rgb * tx.rgb;
 	} else {
