@@ -25,7 +25,7 @@ APK ada di halaman [Releases](https://github.com/alwaysYSL/projekgame/releases) 
 Workflow `.github/workflows/rilis-android.yml` mengekspor APK lalu menerbitkannya sebagai prerelease setiap ada tag `prototipe` atau `prototipe-<versi>`.
 
 1. Isi tiga secret di **Settings > Secrets and variables > Actions**: `ANDROID_KEYSTORE_BASE64` (isi keystore dalam base64), `ANDROID_KEYSTORE_PASSWORD`, dan `ANDROID_KEY_ALIAS`.
-2. Buat tag, misalnya dari **Releases > Draft a new release**, tulis tag baru `prototipe-0.4.11`, pilih branch, lalu **Publish**. Bisa juga dari terminal: `git tag prototipe-0.4.5 && git push origin prototipe-0.4.5`.
+2. Buat tag, misalnya dari **Releases > Draft a new release**, tulis tag baru `prototipe-0.4.12`, pilih branch, lalu **Publish**. Bisa juga dari terminal: `git tag prototipe-0.4.12 && git push origin prototipe-0.4.12`.
 3. Workflow berjalan sekitar 5-10 menit, lalu APK muncul di release tersebut. `version/code` diisi nomor run, `version/name` diisi versi dari nama tag.
 
 Workflow juga bisa dijalankan manual dari tab **Actions** (APK hanya diunggah sebagai artifact). Pakai keystore yang sama untuk setiap rilis supaya APK baru bisa dipasang menimpa yang lama.
@@ -40,12 +40,13 @@ godot --headless --export-release "Android" ../build/GangKotaKecil.apk
 
 | Folder | Isi |
 |---|---|
-| `adegan/dunia.tscn` | Kota statis hasil impor: 409 bidang, 47 lampu, kabel, bayangan, warga beranimasi, props latar depan |
+| `adegan/dunia.tscn` | Kota statis hasil impor: bidang (dari `bidang.scn`), 54 lampu, kabel, bayangan, warga beranimasi |
+| `adegan/bidang.scn` | 423 bidang dunia (dinding, lantai, papan) sebagai 61 mesh gabungan yang memakai satu atlas tekstur. Dibuat `alat/impor.gd`, jangan disunting |
 | `adegan/utama.tscn` | Adegan main: pemain, kamera, dua motor, ibu berpayung, hujan, percikan dan riak, uap bakso, suara, dialog, lingkungan, efek layar |
 | `skrip/` | `kamera.gd` (kamera + pantulan), `pemain.gd`, `sprite_anim.gd`, `lampu.gd`, `pencahayaan.gd`, `kendaraan.gd`, `pejalan.gd`, `hujan.gd`, `percikan.gd`, `uap.gd`, `suara_latar.gd`, `dialog.gd`, `kontrol_sentuh.gd`, `panel_debug.gd`, `data_jalan.gd` |
-| `shader/` | `dunia.gdshader` (bidang dan sprite), `lantai.gdshader` (lantai + pantulan), `dunia_inti.gdshaderinc` (isi bersama), `cahaya.gdshaderinc` (rumus cahaya bersama), `langit`, `kabel`, `hujan`, `riak`, `percik`, `akhir` |
-| `alat/` | `impor.gd` (bangun adegan dari data), `tangkap.gd` (tangkap layar), `demo.gd` (rekam demo), `uji_jalan.gd` (uji kontrol), `uji_sentuh.gd` (uji tombol sentuh), `uji_panel.gd` (uji panel debug) |
-| `data/` | `adegan.json`, `tekstur/`, `langit.png`, `genangan.png` (semua dari Python) |
+| `shader/` | `dunia_depan.gdshader` (dinding satu sisi), `dunia.gdshader` (bidang dua sisi), `lantai.gdshader` (lantai + pantulan), `tokoh.gdshader` (sprite), `dunia_inti.gdshaderinc` (isi bersama), `cahaya.gdshaderinc` (rumus cahaya bersama), `langit`, `kabel`, `hujan`, `riak`, `percik`, `akhir` |
+| `alat/` | `impor.gd` (buat atlas, mesh gabungan, dan adegan dari data), `ukur.gd` (waktu frame per susunan efek), `ukur_cpu.gd` (draw call, waktu CPU render, waktu skrip), `tangkap.gd` (tangkap layar), `demo.gd` (rekam demo), `uji_jalan.gd` (uji kontrol), `uji_sentuh.gd` (uji tombol sentuh), `uji_panel.gd` (uji panel debug) |
+| `data/` | `adegan.json`, `tekstur/`, `langit.png`, `genangan.png` (semua dari Python), `atlas/` (gabungan `tekstur/`, dibuat `alat/impor.gd`; hanya atlas yang ikut ke APK) |
 | `karakter/` | Sprite sheet karakter, motor, burung, dan `animasi.json` |
 | `ui/` | Ikon bicara, kotak dialog, potret, tombol sentuh (dari Python) |
 | `suara/` | Suara OGG. Sumber dan lisensi di `suara/KREDIT.md` |
@@ -66,11 +67,11 @@ Satuan dunia = 1 piksel sprite karakter (sekitar 2 cm). Sumbu x ke kanan, y ke a
 python buat_v3.py --cepat          # tulis ulang game/data dan game/karakter
 cd game
 godot --headless --import
-godot --headless --script res://alat/impor.gd            # buat ulang dunia.tscn
+godot --headless --script res://alat/impor.gd            # buat ulang data/atlas/, bidang.scn, dunia.tscn
 godot --headless --script res://alat/impor.gd -- --utama # juga utama.tscn (suntingan di sana hilang)
 ```
 
-`dunia.tscn` selalu dibuat ulang. Jadi simpan suntingan Anda di `utama.tscn` atau di adegan lain.
+`impor.gd` menyatukan `data/tekstur/` menjadi atlas (`data/atlas/dunia_0.png` dan `emisi.png`), mengimpornya, lalu menggabungkan semua bidang menjadi mesh di `bidang.scn`. `bidang.scn` dan `dunia.tscn` selalu dibuat ulang. Jadi simpan suntingan Anda di `utama.tscn` atau di adegan lain.
 
 ## Pembuat aset (Python)
 

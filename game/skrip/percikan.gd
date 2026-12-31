@@ -1,5 +1,8 @@
 ## Cipratan hujan di trotoar/aspal dan riak di genangan.
 ## Setiap butir hidup sebentar lalu dipindah ke titik acak baru di lantai yang terbuka ke langit.
+## Umur butir dihitung shader dari satu angka per frame (`fase`) ditambah geseran tetap tiap butir
+## (INSTANCE_CUSTOM.x), jadi CPU hanya mengirim data butir yang baru saja dipindah (sekitar 10 per frame),
+## bukan semua butir setiap frame.
 extends Node3D
 
 const LAPIS_EFEK := 16
@@ -18,8 +21,13 @@ var _genangan: Image
 var _rng := RandomNumberGenerator.new()
 var _cip: MultiMesh
 var _riak: MultiMesh
-var _umur_cip := PackedFloat32Array()
-var _umur_riak := PackedFloat32Array()
+var _umur_cip := PackedFloat64Array()      # umur 0..1 pada frame terakhir
+var _umur_riak := PackedFloat64Array()
+var _geser_cip := PackedFloat32Array()     # geseran fase tetap tiap butir (= umur awalnya)
+var _geser_riak := PackedFloat32Array()
+var _fase_cip := 0.0
+var _fase_riak := 0.0
+var _bahan := {}                           # MultiMesh -> ShaderMaterial
 
 
 func _ready() -> void:
@@ -43,12 +51,16 @@ func _ready() -> void:
 	_riak = _buat(jumlah_riak, _quad_datar(), "res://shader/riak.gdshader", "Riak")
 	_umur_cip.resize(jumlah_cipratan)
 	_umur_riak.resize(jumlah_riak)
+	_geser_cip.resize(jumlah_cipratan)
+	_geser_riak.resize(jumlah_riak)
 	for i in jumlah_cipratan:
-		_umur_cip[i] = _rng.randf()
-		_pindah(_cip, i, false)
+		_geser_cip[i] = _rng.randf()
+		_umur_cip[i] = _geser_cip[i]
+		_pindah(_cip, i, false, _geser_cip[i])
 	for i in jumlah_riak:
-		_umur_riak[i] = _rng.randf()
-		_pindah(_riak, i, true)
+		_geser_riak[i] = _rng.randf()
+		_umur_riak[i] = _geser_riak[i]
+		_pindah(_riak, i, true, _geser_riak[i])
 
 
 func _baca_lantai() -> void:
@@ -89,6 +101,7 @@ func _buat(n: int, mesh: Mesh, shader: String, nama: String) -> MultiMesh:
 	var bahan := ShaderMaterial.new()
 	bahan.shader = load(shader)
 	mmi.material_override = bahan
+	_bahan[mm] = bahan
 	mmi.layers = LAPIS_EFEK
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
@@ -133,23 +146,27 @@ func _acak_titik(harus_genangan: bool) -> Vector3:
 	return Vector3(0, -1e4, 0)
 
 
-func _pindah(mm: MultiMesh, i: int, datar: bool) -> void:
+func _pindah(mm: MultiMesh, i: int, datar: bool, geser: float) -> void:
 	var p := _acak_titik(datar)
 	mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, p + Vector3(0, 0.3, 0)))
-	mm.set_instance_custom_data(i, Color(0, _rng.randf(), 0, 0))
+	mm.set_instance_custom_data(i, Color(geser, _rng.randf(), 0, 0))
 
 
 func _process(delta: float) -> void:
-	_jalankan(_cip, _umur_cip, umur_cipratan, delta, false)
-	_jalankan(_riak, _umur_riak, umur_riak, delta, true)
+	_fase_cip = fposmod(_fase_cip + delta / umur_cipratan, 1.0)
+	_fase_riak = fposmod(_fase_riak + delta / umur_riak, 1.0)
+	_jalankan(_cip, _umur_cip, _geser_cip, _fase_cip, false)
+	_jalankan(_riak, _umur_riak, _geser_riak, _fase_riak, true)
 
 
-func _jalankan(mm: MultiMesh, umur: PackedFloat32Array, lama: float, delta: float, datar: bool) -> void:
+## Umur butir = pecahan (fase + geseran), sama dengan hitungan di shader. Butir yang umurnya baru saja kembali
+## ke awal dipindah ke titik baru.
+func _jalankan(mm: MultiMesh, umur: PackedFloat64Array, geser: PackedFloat32Array, fase: float, datar: bool) -> void:
+	(_bahan[mm] as ShaderMaterial).set_shader_parameter("fase", fase)
 	for i in umur.size():
-		umur[i] += delta / lama
-		if umur[i] >= 1.0:
-			umur[i] = fmod(umur[i], 1.0)
-			_pindah(mm, i, datar)
-		var c := mm.get_instance_custom_data(i)
-		c.r = umur[i]
-		mm.set_instance_custom_data(i, c)
+		var u := fase + geser[i]
+		if u >= 1.0:
+			u -= 1.0
+		if u < umur[i]:
+			_pindah(mm, i, datar, geser[i])
+		umur[i] = u

@@ -1,9 +1,11 @@
 // Cipratan tetes hujan: beberapa butir air memantul ke atas lalu jatuh, lalu hilang.
-// Quad tegak menghadap kamera; INSTANCE_CUSTOM.x = umur (0..1), .y = benih acak.
+// Quad tegak menghadap kamera; INSTANCE_CUSTOM.x = geseran umur (umur = pecahan dari fase + geseran), .y = benih acak.
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
 
 #include "res://shader/cahaya.gdshaderinc"
+
+uniform float fase = 0.0;         // 0..1, maju satu putaran per umur butir (dari percikan.gd)
 
 varying vec3 pos_py;
 varying vec2 lokal;
@@ -12,7 +14,7 @@ varying float benih;
 
 void vertex() {
 	lokal = VERTEX.xy;                    // 0 di dasar, satuan dunia
-	umur = INSTANCE_CUSTOM.x;
+	umur = fract(fase + INSTANCE_CUSTOM.x);
 	benih = INSTANCE_CUSTOM.y;
 	pos_py = ke_py((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
 }
@@ -34,6 +36,9 @@ void fragment() {
 	}
 	float mahkota = step(umur, 0.25) * step(abs(lokal.y - px * 0.5), px * 0.6) * step(abs(lokal.x), px * (1.0 + umur * 10.0));
 	a = min(1.0, a + mahkota * 0.7) * (1.0 - umur * 0.6);
+	if (a <= 0.0) {
+		discard;                          // piksel kosong: lewati hitungan lampu
+	}
 	vec3 L = cahaya(pos_py, vec3(0.0, 0.0, -1.0), true, TIME * 10.0);
 	ALBEDO = ke_linear(a * (0.16 + clamp(L, vec3(0.0), vec3(2.0)) * 0.45) * vec3(0.82, 0.9, 1.05));
 }

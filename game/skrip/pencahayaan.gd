@@ -1,4 +1,6 @@
-## Mengumpulkan semua node Lampu dan Bayangan ke tekstur data global "lampu_data" setiap frame.
+## Mengumpulkan semua node Lampu dan Bayangan ke tekstur data global "lampu_data".
+## Setiap frame hanya lampu/bayangan yang berubah (bergerak, disunting, tampil/sembunyi: tanda `kotor` di node)
+## dan lampu yang berkedip yang ditulis ulang; sisanya sudah ada di tekstur.
 ## Berjalan juga di editor (@tool), jadi adegan terlihat terang saat disunting.
 ##
 ## Grid lampu (saat main): lantai dunia dibagi sel SEL x SEL (bidang x-z). Setiap sel menyimpan daftar lampu
@@ -35,6 +37,15 @@ var _diam_bayangan := {}
 var _grid_siap := false
 var _grid_isi := PackedInt32Array()   # per sel: [jumlah lampu, jumlah bayangan]
 var _asal := Vector2.ZERO
+var _pos_lampu := PackedVector3Array() # posisi (koordinat py), jangkauan, dan kekuatan yang terakhir dikirim
+var _r_lampu := PackedFloat32Array()
+var _kuat_bayangan := PackedFloat32Array()
+var _dinamis := 0
+var _dinamis_b := 0
+var _tulis_semua := true
+var _pakai_grid := false
+var _tanpa_lampu := false
+var _waktu := 0.0                     # detik sejak mulai (jumlah delta), sejalan dengan TIME di shader
 
 
 func _ready() -> void:
@@ -44,66 +55,94 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("grid_aktif", false)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _gambar == null:
 		return
+	_waktu += delta
 	var main := not Engine.is_editor_hint()
 	_kumpulkan()
 	if main and pilah and not _grid_siap:
 		_bangun_grid.call_deferred()
 		_grid_siap = true                # cegah dibangun dua kali sebelum deferred berjalan
 	var pakai_grid := main and pilah and _grid_tekstur != null and not tanpa_lampu
+	# susunan berubah (grid nyala/mati, uji tanpa lampu, daftar node baru): tulis ulang semuanya
+	var semua := _tulis_semua or pakai_grid != _pakai_grid or tanpa_lampu != _tanpa_lampu
+	_tulis_semua = false
+	_pakai_grid = pakai_grid
+	_tanpa_lampu = tanpa_lampu
 
-	var t := Time.get_ticks_msec() * 0.01   # sama dengan TIME * 10 di shader (pratinjau Python 10 fps)
-	var dinamis := 0
-	var berubah := false
+	var t := _waktu * 10.0                  # sama dengan TIME * 10 di shader (pratinjau Python 10 fps)
+	var berubah := false                    # ada lampu/bayangan "diam" yang ternyata berpindah
+	var daftar := semua                     # daftar tambahan (baris 2 dan 5) perlu disusun ulang
+	var tulis := semua
 	for i in _lampu.size():
 		var l := _lampu[i]
-		var p := l.global_position
-		var py := Vector3(p.x, p.y, -p.z)
-		var r := l.jangkauan if l.is_visible_in_tree() else 0.0
+		var kedip := l.kedip
+		if not (l.kotor or semua or kedip > 0.0):
+			continue
+		tulis = true
 		var k := l.energi
-		if l.kedip > 0.0:
-			k *= 1.0 + l.kedip * (sin(t * 2.3 + py.x) * 0.6 + sin(t * 7.1 + py.z) * 0.4)
-		_gambar.set_pixel(i, 0, Color(py.x, py.y, py.z, 1.0 / r if r > 0.0 else 1e4))   # shader memakai 1/jangkauan
-		_gambar.set_pixel(i, 1, Color(l.warna.r, l.warna.g, l.warna.b, k))
-		if pakai_grid and _diam_lampu.has(l):
-			if (_diam_lampu[l] as Vector3).distance_squared_to(p) > 0.25:
+		if kedip > 0.0:
+			var q := _pos_lampu[i]
+			k *= 1.0 + kedip * (sin(t * 2.3 + q.x) * 0.6 + sin(t * 7.1 + q.z) * 0.4)
+		if l.kotor or semua:
+			l.kotor = false
+			daftar = true
+			var p := l.global_position
+			var py := Vector3(p.x, p.y, -p.z)
+			var r := l.jangkauan if l.is_visible_in_tree() else 0.0
+			_pos_lampu[i] = py
+			_r_lampu[i] = r
+			if kedip > 0.0:
+				k = l.energi * (1.0 + kedip * (sin(t * 2.3 + py.x) * 0.6 + sin(t * 7.1 + py.z) * 0.4))
+			_gambar.set_pixel(i, 0, Color(py.x, py.y, py.z, 1.0 / r if r > 0.0 else 1e4))   # shader memakai 1/jangkauan
+			if pakai_grid and _diam_lampu.has(l) and (_diam_lampu[l] as Vector3).distance_squared_to(p) > 0.25:
 				_diam_lampu.erase(l)         # lampu "diam" ternyata bergerak: pindahkan ke daftar tambahan
 				berubah = true
-		# daftar tambahan (baris 2): lampu bergerak, atau semua lampu bila grid mati
-		if (not pakai_grid or not _diam_lampu.has(l)) and r > 0.0 and not tanpa_lampu:
-			_gambar.set_pixel(dinamis, 2, Color(i, 0, 0, 0))
-			dinamis += 1
-	var dinamis_b := 0
+		_gambar.set_pixel(i, 1, Color(l.warna.r, l.warna.g, l.warna.b, k))
 	for i in _bayangan.size():
 		var b := _bayangan[i]
+		if not (b.kotor or semua):
+			continue
+		b.kotor = false
+		tulis = true
+		daftar = true
 		var p := b.global_position
 		var kuat := b.kuat if b.is_visible_in_tree() else 0.0
+		_kuat_bayangan[i] = kuat
 		_gambar.set_pixel(i, 3, Color(p.x, -p.z, 1.0 / maxf(b.rx, 0.01), 1.0 / maxf(b.rz, 0.01)))
 		_gambar.set_pixel(i, 4, Color(kuat, 0, 0, 0))
-		if pakai_grid and _diam_bayangan.has(b):
-			if (_diam_bayangan[b] as Vector3).distance_squared_to(p) > 0.25:
-				_diam_bayangan.erase(b)
-				berubah = true
-		if (not pakai_grid or not _diam_bayangan.has(b)) and kuat > 0.0 and not tanpa_lampu:
-			_gambar.set_pixel(dinamis_b, 5, Color(i, 0, 0, 0))
-			dinamis_b += 1
+		if pakai_grid and _diam_bayangan.has(b) and (_diam_bayangan[b] as Vector3).distance_squared_to(p) > 0.25:
+			_diam_bayangan.erase(b)
+			berubah = true
+	if daftar:
+		# daftar tambahan: lampu/bayangan bergerak, atau semuanya bila grid mati
+		_dinamis = 0
+		for i in _lampu.size():
+			if (not pakai_grid or not _diam_lampu.has(_lampu[i])) and _r_lampu[i] > 0.0 and not tanpa_lampu:
+				_gambar.set_pixel(_dinamis, 2, Color(i, 0, 0, 0))
+				_dinamis += 1
+		_dinamis_b = 0
+		for i in _bayangan.size():
+			if (not pakai_grid or not _diam_bayangan.has(_bayangan[i])) and _kuat_bayangan[i] > 0.0 and not tanpa_lampu:
+				_gambar.set_pixel(_dinamis_b, 5, Color(i, 0, 0, 0))
+				_dinamis_b += 1
+		RenderingServer.global_shader_parameter_set("grid_aktif", pakai_grid)
+		RenderingServer.global_shader_parameter_set("lampu_dinamis", _dinamis)
+		RenderingServer.global_shader_parameter_set("bayangan_dinamis", _dinamis_b)
 	if berubah:
 		_bangun_grid.call_deferred()
+	if tulis:
+		_tekstur.update(_gambar)
 
 	lampu_total = _lampu.size()
 	if pakai_grid:
 		var n := _di_sel_kamera()
-		lampu_aktif = n.x + dinamis
-		bayangan_aktif = n.y + dinamis_b
+		lampu_aktif = n.x + _dinamis
+		bayangan_aktif = n.y + _dinamis_b
 	else:
-		lampu_aktif = dinamis
-		bayangan_aktif = dinamis_b
-	_tekstur.update(_gambar)
-	RenderingServer.global_shader_parameter_set("grid_aktif", pakai_grid)
-	RenderingServer.global_shader_parameter_set("lampu_dinamis", dinamis)
-	RenderingServer.global_shader_parameter_set("bayangan_dinamis", dinamis_b)
+		lampu_aktif = _dinamis
+		bayangan_aktif = _dinamis_b
 
 
 ## Daftar node tetap urut seperti di pohon adegan; hanya diperbarui bila jumlahnya berubah.
@@ -120,6 +159,10 @@ func _kumpulkan() -> void:
 	for n in gb:
 		if n is Bayangan and _bayangan.size() < MAKS:
 			_bayangan.append(n)
+	_pos_lampu.resize(_lampu.size())
+	_r_lampu.resize(_lampu.size())
+	_kuat_bayangan.resize(_bayangan.size())
+	_tulis_semua = true
 	_grid_siap = false
 
 
@@ -228,6 +271,7 @@ func _bangun_grid() -> void:
 	RenderingServer.global_shader_parameter_set("grid_info", Vector4(x0, z0, 1.0 / SEL, 0.0))
 	RenderingServer.global_shader_parameter_set("grid_ukuran", grid_sel)
 	_grid_siap = true
+	_tulis_semua = true
 
 
 ## Jumlah lampu dan bayangan diam di sel lantai tepat di bawah kamera (untuk panel debug).

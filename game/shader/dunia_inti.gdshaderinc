@@ -1,14 +1,17 @@
-// Isi bersama shader dunia. Tiga varian, masing-masing hanya membawa kode yang ia pakai:
-//   dunia.gdshader  = dinding, atap, papan diam (jenis 1 dan 2)
-//   lantai.gdshader = #define LANTAI: lantai datar basah (kilau lampu, genangan, pantulan, bayangan kontak)
-//   tokoh.gdshader  = #define TOKOH: sprite beranimasi (lembar frame, cermin, layar HP menyala, cahaya tepi)
+// Isi bersama shader dunia. Empat varian, masing-masing hanya membawa kode yang ia pakai:
+//   dunia_depan.gdshader = dinding, atap, fasad satu sisi (sisi belakang dibuang GPU: cull_back)
+//   dunia.gdshader       = bidang dua sisi: papan, daun, jemuran, properti yang selalu menghadap kamera
+//   lantai.gdshader      = #define LANTAI: lantai datar basah (kilau lampu, genangan, pantulan, bayangan kontak)
+//   tokoh.gdshader       = #define TOKOH: sprite beranimasi (lembar frame, cermin, layar HP menyala, cahaya tepi)
 //
-// Cahaya lampu dinding dan lantai dihitung per titik sudut (vertex) lalu diratakan ke piksel. urut_gambar.gd memecah
-// setiap bidang menjadi kotak kecil sekitar 8 piksel layar saat main, dan cahaya lampu meredup halus, jadi hasilnya
-// hampir sama dengan per piksel. GPU HP tidak lagi menghitung semua lampu untuk setiap piksel setiap lapisan
-// (di Mali-G52 sekitar 13 ms per frame), dan shader piksel jadi cukup kecil untuk 32 register.
-// Kilau lantai basah (pangkat 70, tajam) dan bayangan kontak tetap per piksel. Tokoh tetap per piksel (luasnya kecil).
-// Di editor bidang belum dipecah, jadi cahaya lampu di sana kasar (hanya 4 sudut per bidang).
+// Bidang dunia digambar sebagai mesh gabungan (skrip/bidang_dunia.gd): semua tekstur ada di satu atlas, dan data
+// yang dulu berupa uniform per material sekarang ada di titik sudut (UV2 = posisi di atlas emisi, CUSTOM0: x = kebasahan lantai,
+// y = goyangan x posisi v, z = 1 untuk papan yang selalu menghadap kamera).
+//
+// Cahaya (lampu + sekitar) dinding dan lantai dihitung per titik sudut (vertex) lalu diratakan ke piksel. Bidang
+// dipecah menjadi kotak kecil sekitar 12 piksel layar, dan cahaya lampu meredup halus, jadi hasilnya hampir sama
+// dengan per piksel. Kilau lantai basah (pangkat 70, tajam) dan bayangan kontak tetap per piksel. Tokoh tetap per
+// piksel (luasnya kecil).
 //
 // Tekstur pantulan hanya diikat di shader lantai: di renderer Mobile, tekstur yang sedang menjadi target
 // render tidak boleh sekaligus dibaca oleh bahan yang digambar ke target itu.
@@ -19,13 +22,6 @@ global uniform int mode_uji;           // diagnosa panel debug: 1 = hanya tekstu
 
 uniform sampler2D tekstur : filter_nearest, repeat_disable;
 uniform sampler2D emisi : filter_nearest, repeat_disable, hint_default_black;
-uniform int jenis = 1;                 // 1 = permukaan, 2 = billboard/sprite, 3 = lantai
-uniform bool dua_sisi = false;
-uniform float goyang = 0.0;            // > 0: bagian bawah bidang bergoyang tertiup angin (jemuran)
-
-#ifndef TOKOH
-varying vec3 cahaya_v;         // cahaya lampu di titik sudut (tanpa cahaya sekitar)
-#endif
 
 #ifdef LANTAI
 global uniform sampler2D refleksi : filter_nearest;
@@ -33,7 +29,7 @@ global uniform sampler2D refleksi_coret : filter_nearest;   // garis cahaya mema
 global uniform bool refleksi_aktif;
 global uniform vec4 riak;
 global uniform sampler2D genangan : filter_nearest, repeat_enable;
-uniform float basah = 0.0;             // kebasahan dasar lantai (ditambah peta genangan)
+varying float basah;           // kebasahan dasar lantai (ditambah peta genangan)
 #endif
 
 #ifdef TOKOH
@@ -43,34 +39,39 @@ uniform int frame_ke = 0;
 uniform bool balik = false;            // cermin horizontal
 uniform float sorot = 0.0;             // > 0: cahaya tepi (rim light) supaya tokoh menonjol dari latar
 uniform vec3 warna_sorot = vec3(0.62, 0.74, 1.0);
+#else
+varying vec3 cahaya_v;         // cahaya di titik sudut (lampu + sekitar)
 #endif
 
 varying vec3 pos_dunia;
-varying vec3 nrm_dunia;
 
 void vertex() {
-	if (goyang > 0.0) {
+#ifdef TOKOH
+	pos_dunia = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#else
+#ifdef LANTAI
+	pos_dunia = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	basah = CUSTOM0.x;
+	// lantai datar: N = (0, 1, 0), cahaya sekitar = AMBIEN
+	cahaya_v = cahaya_lampu(ke_py(pos_dunia), vec3(0.0, 1.0, 0.0), false) + AMBIEN;
+#else
+	if (CUSTOM0.y > 0.0) {
+		// bagian bawah bidang bergoyang tertiup angin (jemuran)
 		vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float hembus = 0.6 + 0.4 * sin(TIME * 0.7 + w.x * 0.01);
 		float gerak = sin(TIME * 2.3 + w.x * 0.09) + 0.35 * sin(TIME * 5.1 + w.x * 0.21);
-		VERTEX.x += gerak * goyang * hembus * UV.y;
-		VERTEX.z += 0.4 * gerak * goyang * UV.y;
+		VERTEX.x += gerak * hembus * CUSTOM0.y;
+		VERTEX.z += 0.4 * gerak * CUSTOM0.y;
 	}
 	pos_dunia = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	nrm_dunia = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-#ifndef TOKOH
-#ifdef LANTAI
-	cahaya_v = cahaya_lampu(ke_py(pos_dunia), vec3(0.0, 1.0, 0.0), false);
-#else
-	cahaya_v = cahaya_lampu(ke_py(pos_dunia), jenis == 2 ? vec3(0.0, 0.0, -1.0) : ke_py(nrm_dunia), jenis == 2);
+	bool papan = CUSTOM0.z > 0.5;
+	vec3 N = papan ? vec3(0.0, 0.0, -1.0) : ke_py(normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz));
+	cahaya_v = cahaya_lampu(ke_py(pos_dunia), N, papan) + cahaya_sekitar(N);
 #endif
 #endif
 }
 
 void fragment() {
-	if (!dua_sisi && !FRONT_FACING) {
-		discard;
-	}
 	vec2 uv = UV;
 #ifdef TOKOH
 	if (balik) {
@@ -78,14 +79,14 @@ void fragment() {
 	}
 	uv.x = (clamp(uv.x, 0.0, 0.9999) + float(frame_ke)) / float(jumlah_frame);
 #endif
-	if (texture(tekstur, uv).a * 255.0 <= 110.0) {
+	vec4 tx = texture(tekstur, uv);
+	if (tx.a * 255.0 <= 110.0) {
 		discard;
 	}
 	vec3 P = ke_py(pos_dunia);
 	vec3 c;
 	if (mode_uji == 1) {
-		vec3 t1 = texture(tekstur, uv).rgb;
-		c = t1 * t1;
+		c = tx.rgb * tx.rgb;
 		ALBEDO = c;
 	} else {
 #ifdef LANTAI
@@ -94,21 +95,22 @@ void fragment() {
 		vec3 v = V * inversesqrt(dot(V, V));
 		bool kering = mode_uji == 2;
 		ivec4 g = sel_grid(P);
-		vec3 L = (cahaya_v + AMBIEN) * bayangan_lantai(P, g);
+		vec3 L = cahaya_v * bayangan_lantai(P, g);
 #else
-		vec3 N = jenis == 2 ? vec3(0.0, 0.0, -1.0) : ke_py(nrm_dunia);
 #ifdef TOKOH
-		vec3 L = cahaya_lampu(P, N, jenis == 2) + cahaya_sekitar(N);
+		// sprite selalu menghadap kamera
+		vec3 L = cahaya_lampu(P, vec3(0.0, 0.0, -1.0), true) + cahaya_sekitar(vec3(0.0, 0.0, -1.0));
 #else
-		vec3 L = cahaya_v + cahaya_sekitar(N);
+		vec3 L = cahaya_v;
 #endif
 #endif
-		vec4 tx = texture(tekstur, uv);
+#ifdef TOKOH
 		float e = texture(emisi, uv).r;
-#ifdef TOKOH
 		if (emisi_layar_hp && all(lessThan(abs(tx.rgb * 255.0 - vec3(196.0, 232.0, 255.0)), vec3(0.6)))) {
 			e = 1.0;
 		}
+#else
+		float e = texture(emisi, UV2).r;     // atlas emisi punya susunan sendiri
 #endif
 		c = tx.rgb * (L * (1.0 - e) + e * 1.25);
 #ifdef TOKOH

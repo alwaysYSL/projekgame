@@ -185,3 +185,28 @@ Perbaikan (0.4.11):
 - `mediump` dicoba lalu tidak dipakai: pemroses SPIR-V Godot 4.8 mencetak "SPIR-V Parsing error" untuk shader dengan mediump.
 
 Tampilan hampir sama (2-4% piksel beda dari hujan, NPC, dan motor yang lewat; kecerahan rata-rata 40,7 → 40,8). Draw call 657 (sebelumnya 607). Di sandbox frame lebih lambat (lavapipe menjalankan vertex shader di CPU), jadi hasilnya hanya bisa dinilai di HP.
+
+Hasil 0.4.11 di HP (RMX2193, Mali-G52 MC2, 1600x720): semua efek 27-48 ms, semua efek mati 26-34 ms, tanpa lampu 25-27 ms, shader tekstur saja 21-25 ms, resolusi 3D 50% 23-26 ms. Shader paling murah dan setengah jumlah piksel tetap di atas 21 ms, jadi batas bawahnya bukan hitungan per piksel. Panel menunjukkan penyebabnya: **CPU render 10,4 ms** untuk 669 draw call dan 1106 objek, ditambah skrip 2-3,5 ms. CPU render hanya waktu Godot menyusun perintah gambar; pengiriman ke driver Vulkan belum terhitung. Kesimpulan 0.4.6 ("CPU bukan penyebabnya") berasal dari waktu skrip di sandbox, bukan dari waktu render di HP. Setiap bidang punya material sendiri (teksturnya berbeda), jadi tidak ada yang bisa digabung oleh mesin.
+
+Perbaikan v4.5 (0.4.12):
+- **Atlas tekstur + mesh gabungan.** `alat/impor.gd` menyatukan 307 tekstur bidang ke satu atlas 4096x2000 (`data/atlas/dunia_0.png`; tepi tiap tekstur diulang 1 piksel supaya bacaan di pinggir sama dengan tekstur terpisah) dan 101 tekstur emisi ke `data/atlas/emisi.png` (4096x864, susunan sendiri lewat UV2). 423 bidang lalu digabung menjadi 61 mesh di `adegan/bidang.scn`, dikelompokkan menurut shader (dinding satu sisi, dua sisi, lantai) dan kolom x. Kolom selebar 160 unit untuk bidang dekat sampai satu kelompok untuk latar jauh, karena bidang dekat hanya terlihat di rentang x yang sempit. Nilai yang dulu uniform per material (kebasahan, goyangan jemuran, papan menghadap kamera) pindah ke titik sudut (`CUSTOM0`).
+- **Segitiga diurutkan depan ke belakang di dalam mesh**, menggantikan `urut_gambar.gd` (dihapus). Kisi titik sudut untuk cahaya per titik sudut sekarang dibuat saat impor, bukan saat game mulai.
+- **Sisi belakang dibuang GPU** (`cull_back` di `dunia_depan` dan `lantai`), bukan dengan `discard` per piksel. Cahaya sekitar ikut dihitung per titik sudut (nilainya tetap per bidang, jadi hasilnya sama).
+- **Skrip:** `pencahayaan.gd` hanya menulis ulang lampu/bayangan yang berubah (tanda `kotor` di `lampu.gd` dan `bayangan.gd`, dinyalakan oleh perubahan posisi, tampil/sembunyi, atau nilai) dan lampu yang berkedip. `percikan.gd` mengirim satu angka fase per frame; umur butir dihitung shader, dan hanya butir yang baru dipindah (sekitar 10 per frame) yang dikirim, bukan 260 butir setiap frame. `sprite_anim.gd` mengirim nomor frame hanya saat berganti.
+- **Riak dan cipratan:** piksel kosong dibuang sebelum hitungan lampu (hasil sama, karena piksel itu memang tidak menambah apa pun).
+- Kedip lampu dan fase riak memakai jumlah delta, bukan jam dinding, supaya sejalan dengan `TIME` di shader (juga saat merekam dengan Movie Maker).
+- `data/tekstur/*` tidak lagi ikut ke APK (hanya atlas).
+
+| Per frame, sandbox (4 posisi) | 0.4.11 | 0.4.12 |
+|---|---|---|
+| Draw call | 545-631 | 75-89 |
+| Objek | 550-636 | 80-95 |
+| CPU render | 0,71-0,78 ms | 0,34 ms |
+| Segitiga | 79-87 ribu | 99-106 ribu |
+| Memori tekstur | 51,5 MB | 54,5 MB |
+
+Diukur dengan `alat/ukur_cpu.gd` (angka sisi CPU tidak bergantung pada kecepatan GPU). Segitiga naik karena kelompok lebih kasar daripada potongan per bidang. Memori video total yang dilaporkan di sandbox naik dari 77 ke 109 MB walau tekstur hanya naik 3 MB; selisihnya bukan tekstur maupun buffer dan belum diketahui asalnya (kemungkinan cara pengalokasi memori membagi blok untuk satu tekstur besar), jadi baris VRAM di HP perlu dilihat.
+
+Tampilan: 0,13-0,24% piksel berbeda lebih dari 8/255 dari 0.4.11 di 5 posisi dan 4 waktu (motor lewat), kecerahan rata-rata sama. Selisih ada di garis tepi bidang dan uap bakso (acak). Dua kali menjalankan 0.4.11 sendiri berbeda 0-0,16%.
+
+Yang belum bisa diukur di sandbox: waktu frame di HP. Lavapipe menghitung piksel di CPU, jadi waktu frame sandbox (56 → 55 ms) tidak menggambarkan HP.

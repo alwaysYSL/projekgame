@@ -43,6 +43,7 @@ var viewport_pantul: SubViewport
 var viewport_coret: SubViewport
 var _bahan_coret: ShaderMaterial
 var _frame_pantul := 0
+var _waktu := 0.0                        # detik sejak mulai (jumlah delta), sejalan dengan TIME di shader
 
 
 func _ready() -> void:
@@ -206,7 +207,8 @@ func _process(delta: float) -> void:
 	_tempatkan()
 	# fase riak genangan (dulu sin(TIME * 10 * 2.6) di shader): dihitung di sini dan dibatasi 0..2pi supaya
 	# shader lantai cukup memakai satu penjumlahan dan presisinya tidak turun setelah game lama berjalan
-	var t := Time.get_ticks_msec() * 0.01
+	_waktu += delta
+	var t := _waktu * 10.0
 	RenderingServer.global_shader_parameter_set("riak", Vector4(fmod(t * 2.6, TAU), fmod(t * 1.7, TAU),
 			1.0 / maxf(viewport_pantul.size.x, 1.0), 0.0))
 	if pantulan and pantulan_30hz:

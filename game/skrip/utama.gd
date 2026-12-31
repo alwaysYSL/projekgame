@@ -6,10 +6,6 @@ func _ready() -> void:
 	_aksi("kiri", [KEY_A, KEY_LEFT])
 	_aksi("kanan", [KEY_D, KEY_RIGHT])
 	_aksi("bicara", [KEY_E, KEY_ENTER, KEY_SPACE])
-	var urut := UrutGambar.new()
-	urut.name = "UrutGambar"
-	urut.akar = get_node_or_null("Dunia")
-	add_child(urut)
 
 
 func _aksi(nama: StringName, tombol: Array) -> void:

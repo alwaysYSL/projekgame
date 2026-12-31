@@ -49,6 +49,7 @@ var _jumlah := 1
 var _fps_meta := 0.0
 var _waktu := 0.0
 var _siap := false
+var _frame_tampil := -1
 
 
 func _ready() -> void:
@@ -92,12 +93,11 @@ func _siapkan() -> void:
 	_bahan.set_shader_parameter("tekstur", tex)
 	_bahan.set_shader_parameter("emisi", _emisi)
 	_bahan.set_shader_parameter("sorot", sorot)
-	_bahan.set_shader_parameter("jenis", 2)
-	_bahan.set_shader_parameter("dua_sisi", true)
 	_bahan.set_shader_parameter("emisi_layar_hp", true)
 	_bahan.set_shader_parameter("jumlah_frame", _jumlah)
 	_bahan.set_shader_parameter("balik", balik)
 	material_override = _bahan
+	_frame_tampil = -1
 	_atur_frame()
 
 
@@ -114,7 +114,9 @@ func _atur_frame() -> void:
 	var i := (int(_waktu * f) + frame_mulai) % maxi(_jumlah, 1)
 	if frame_paksa >= 0:
 		i = frame_paksa % maxi(_jumlah, 1)
-	_bahan.set_shader_parameter("frame_ke", i)
+	if i != _frame_tampil:               # hanya kirim ke GPU bila frame berganti
+		_frame_tampil = i
+		_bahan.set_shader_parameter("frame_ke", i)
 
 
 ## Indeks frame yang sedang tampil.

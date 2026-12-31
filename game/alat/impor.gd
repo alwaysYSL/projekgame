@@ -1,8 +1,9 @@
 ## Membangun adegan Godot dari data/adegan.json (hasil buat_v3.py).
 ## Jalankan dari folder game/:
 ##   godot --headless --import
-##   godot --headless --script res://alat/impor.gd            # buat ulang adegan/dunia.tscn
+##   godot --headless --script res://alat/impor.gd            # buat ulang data/atlas/ dan adegan/dunia.tscn
 ##   godot --headless --script res://alat/impor.gd -- --utama # juga buat ulang adegan/utama.tscn
+##   godot --headless --import                                # impor atlas yang baru dibuat
 ## dunia.tscn selalu ditimpa (isinya dari Python). utama.tscn hanya dibuat jika belum ada
 ## atau diminta dengan --utama, supaya suntingan Anda di sana tidak hilang.
 extends SceneTree
@@ -15,12 +16,28 @@ const LAPIS_DUNIA := 1
 const LAPIS_LANTAI := 2
 const LAPIS_EFEK := 16
 
-const SHADER_DUNIA := "res://shader/dunia.gdshader"
-const SHADER_LANTAI := "res://shader/lantai.gdshader"
+const TEKSTUR := "res://data/tekstur/"
+const ATLAS := "res://data/atlas/"
+const ATLAS_MAKS := 4096              # sisi atlas paling besar (batas aman tekstur GPU HP)
+const BIDANG := "res://adegan/bidang.scn"
+
+const SHADER_BIDANG := ["res://shader/dunia_depan.gdshader", "res://shader/dunia.gdshader", "res://shader/lantai.gdshader"]
+const NAMA_BIDANG := ["dinding", "dua_sisi", "lantai"]
+const SATU_SISI := 0
+const DUA_SISI := 1
+const LANTAI := 2
+const GOYANG := 1.6                   # simpangan jemuran (unit dunia)
+const Z_KAMERA := 360.0               # posisi z kamera (dunia Godot); kamera menghadap -z
+## Jarak titik sudut kisi (unit dunia). Cahaya lampu meredup sepanjang 60-330 unit, jadi 12 unit sudah halus.
+const JARAK_TITIK := 12.0
+## Lebar kolom kelompok menurut jarak ke kamera: [jarak paling jauh, lebar]. Bidang dekat hanya terlihat di
+## rentang x yang sempit, jadi kolomnya sempit supaya yang di luar layar tidak ikut digambar.
+const KOLOM := [[200.0, 160.0], [520.0, 320.0], [1100.0, 640.0], [INF, 1e6]]
 const SHADER_KABEL := "res://shader/kabel.gdshader"
 const SHADER_RIAK := "res://shader/riak.gdshader"
 
-var _bahan := {}
+var _atlas := {}
+var _atlas_berubah := false
 
 
 func _init() -> void:
@@ -30,6 +47,10 @@ func _init() -> void:
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute("res://adegan")
+	if not _buat_atlas(d):
+		quit(1)
+		return
+	_simpan(_bangun_bidang(d), BIDANG)
 	_simpan(_bangun_dunia(d), DUNIA)
 	if "--utama" in OS.get_cmdline_user_args() or not FileAccess.file_exists(UTAMA):
 		_simpan(_bangun_utama(d), UTAMA)
@@ -46,7 +67,7 @@ func _simpan(root: Node, path: String) -> void:
 	var ps := PackedScene.new()
 	var err := ps.pack(root)
 	if err == OK:
-		err = ResourceSaver.save(ps, path)
+		err = ResourceSaver.save(ps, path, ResourceSaver.FLAG_COMPRESS if path.ends_with(".scn") else ResourceSaver.FLAG_NONE)
 	print("%s: %s" % [path, "tersimpan" if err == OK else "GAGAL %d" % err])
 	root.free()
 
@@ -67,52 +88,359 @@ func _node(nama: String, induk: Node, kelas := "Node3D", skrip := "") -> Node:
 	return n
 
 
-func _bahan_untuk(q: Dictionary) -> ShaderMaterial:
-	var tag: String = q.get("tag", "")
-	var kunci := "%s|%s|%s|%s|%s" % [q.tekstur, q.jenis, q.basah, q.dua_sisi, tag]
-	if _bahan.has(kunci):
-		return _bahan[kunci]
-	var m := ShaderMaterial.new()
-	m.shader = load(SHADER_LANTAI if q.jenis == "lantai" else SHADER_DUNIA)
-	m.set_shader_parameter("tekstur", load("res://data/tekstur/" + q.tekstur))
-	if q.emisi:
-		m.set_shader_parameter("emisi", load("res://data/tekstur/" + q.tekstur.replace(".png", "_emisi.png")))
-	m.set_shader_parameter("jenis", {"permukaan": 1, "billboard": 2, "lantai": 3}[q.jenis])
-	m.set_shader_parameter("basah", q.basah)
-	m.set_shader_parameter("dua_sisi", q.dua_sisi)
-	if tag == "goyang":                      # jemuran: ujung bawah bergoyang
-		m.set_shader_parameter("goyang", 1.6)
-	_bahan[kunci] = m
-	return m
+# ------------------------------------------------------------------ atlas tekstur
+## Menyatukan semua tekstur bidang ke satu gambar besar (atlas) supaya seluruh bidang dunia bisa digambar dengan
+## beberapa draw call saja (lihat skrip/bidang_dunia.gd). Setiap tekstur diberi tepi 1 piksel yang menyalin piksel
+## pinggirnya, jadi hasil baca di tepi sama dengan tekstur terpisah (repeat_disable).
+## Hasil: data/atlas/dunia_N.png (warna), data/atlas/emisi.png (emisi), serta _atlas:
+##   {"halaman": [{"ukuran": [w, h]}], "petak": {"q000.png": [halaman, x, y, w, h]},
+##    "ukuran_emisi": [w, h], "petak_emisi": {"q000.png": [x, y, w, h]}}
+func _buat_atlas(d: Dictionary) -> bool:
+	var nama: Array[String] = []
+	var gambar := {}
+	for q in d.quads:
+		if gambar.has(q.tekstur):
+			continue
+		var g := Image.load_from_file(ProjectSettings.globalize_path(TEKSTUR + q.tekstur))
+		if g == null:
+			push_error("Tekstur tidak terbaca: " + q.tekstur)
+			continue
+		g.convert(Image.FORMAT_RGBA8)
+		gambar[q.tekstur] = g
+		nama.append(q.tekstur)
+	# yang tinggi dulu, lalu yang lebar: susunan lebih rapat
+	nama.sort_custom(func(a: String, b: String) -> bool:
+		var ga: Image = gambar[a]
+		var gb: Image = gambar[b]
+		if ga.get_height() != gb.get_height():
+			return ga.get_height() > gb.get_height()
+		if ga.get_width() != gb.get_width():
+			return ga.get_width() > gb.get_width()
+		return a < b)
+	var garis: Array = []                    # per halaman: daftar [x, y, lebar] (garis langit)
+	var petak := {}
+	var tinggi: Array[int] = []
+	for n in nama:
+		var g: Image = gambar[n]
+		var w := g.get_width() + 2
+		var h := g.get_height() + 2
+		if w > ATLAS_MAKS or h > ATLAS_MAKS:
+			push_error("Tekstur %s lebih besar dari atlas (%d)" % [n, ATLAS_MAKS])
+			continue
+		var hal := 0
+		while true:
+			if hal == garis.size():
+				garis.append([[0, 0, ATLAS_MAKS]])
+				tinggi.append(0)
+			var pos := _taruh(garis[hal], w, h)
+			if pos.x >= 0:
+				petak[n] = [hal, pos.x + 1, pos.y + 1, w - 2, h - 2]
+				tinggi[hal] = maxi(tinggi[hal], pos.y + h)
+				break
+			hal += 1
+	DirAccess.make_dir_recursive_absolute(ATLAS)
+	var halaman: Array = []
+	for hal in garis.size():
+		var t := mini(ATLAS_MAKS, ceili(tinggi[hal] / 4.0) * 4)
+		var warna := Image.create(ATLAS_MAKS, t, false, Image.FORMAT_RGBA8)
+		for n in nama:
+			var r: Array = petak.get(n, [])
+			if not r.is_empty() and r[0] == hal:
+				_tempel(warna, gambar[n], r[1], r[2])
+		_tulis_png(warna, "%sdunia_%d.png" % [ATLAS, hal])
+		halaman.append({"ukuran": [ATLAS_MAKS, t]})
+		print("atlas %d: %dx%d" % [hal, ATLAS_MAKS, t])
+
+	# atlas emisi (abu-abu 8 bit) disusun sendiri supaya kecil: hanya sebagian tekstur yang beremisi.
+	# Petak 4x4 di pojok kiri atas dibiarkan hitam: bidang tanpa emisi membaca titik (2, 2).
+	var garis_e: Array = [[0, 0, ATLAS_MAKS]]
+	_taruh(garis_e, 4, 4)
+	var petak_e := {}
+	var gambar_e := {}
+	var tinggi_e := 4
+	for n in nama:
+		var jalur := ProjectSettings.globalize_path(TEKSTUR + n.replace(".png", "_emisi.png"))
+		if not petak.has(n) or not FileAccess.file_exists(jalur):
+			continue
+		var e := Image.load_from_file(jalur)
+		if e.get_size() != (gambar[n] as Image).get_size():
+			push_error("Ukuran emisi berbeda: " + n)
+			continue
+		e.convert(Image.FORMAT_L8)           # berkas emisi abu-abu 8 bit
+		var pos := _taruh(garis_e, e.get_width() + 2, e.get_height() + 2)
+		if pos.x < 0:
+			push_error("Atlas emisi penuh: " + n)
+			continue
+		gambar_e[n] = e
+		petak_e[n] = [pos.x + 1, pos.y + 1, e.get_width(), e.get_height()]
+		tinggi_e = maxi(tinggi_e, pos.y + e.get_height() + 2)
+	tinggi_e = mini(ATLAS_MAKS, ceili(tinggi_e / 4.0) * 4)
+	var emisi := Image.create(ATLAS_MAKS, tinggi_e, false, Image.FORMAT_L8)
+	for n in petak_e:
+		_tempel(emisi, gambar_e[n], petak_e[n][0], petak_e[n][1])
+	_tulis_png(emisi, ATLAS + "emisi.png")
+	print("atlas emisi: %dx%d, %d tekstur" % [ATLAS_MAKS, tinggi_e, petak_e.size()])
+	print("atlas: %d tekstur, %d halaman" % [petak.size(), halaman.size()])
+	_atlas = {"halaman": halaman, "petak": petak, "ukuran_emisi": [ATLAS_MAKS, tinggi_e], "petak_emisi": petak_e}
+	# atlas baru harus diimpor dulu sebelum bisa dipakai material bidang
+	var perlu := false
+	var berkas: Array[String] = [ATLAS + "emisi.png"]
+	for hal in halaman.size():
+		berkas.append("%sdunia_%d.png" % [ATLAS, hal])
+	for b in berkas:
+		perlu = perlu or _atlas_berubah or not ResourceLoader.exists(b)
+	if perlu:
+		print("mengimpor atlas ...")
+		OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--import"])
+	for b in berkas:
+		if not ResourceLoader.exists(b):
+			push_error("Atlas belum terimpor. Jalankan: godot --headless --import, lalu ulangi.")
+			return false
+	return true
 
 
-func _quad_mesh(q: Dictionary) -> Array:
-	var p0 := g(q.p0)
-	var eu := g(q.eu)
-	var ev := g(q.ev)
-	var n := -eu.cross(ev).normalized()     # normal versi Python (eu x ev) setelah sumbu z dibalik
-	var tengah := p0 + eu * 0.5 + ev * 0.5
-	var c := [p0 - tengah, p0 + eu - tengah, p0 + eu + ev - tengah, p0 + ev - tengah]
-	var uv := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
-	var urut := [0, 1, 2, 0, 2, 3]
-	# Godot: sisi depan = searah jarum jam dilihat dari depan
-	if (c[1] - c[0]).cross(c[2] - c[0]).dot(n) > 0.0:
-		urut = [0, 2, 1, 0, 3, 2]
-	var v := PackedVector3Array()
-	var nn := PackedVector3Array()
-	var t := PackedVector2Array()
-	for i in urut:
-		v.append(c[i])
-		nn.append(n)
-		t.append(uv[i])
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v
-	arr[Mesh.ARRAY_NORMAL] = nn
-	arr[Mesh.ARRAY_TEX_UV] = t
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return [mesh, tengah]
+## Tulis PNG hanya bila isinya berubah, supaya hasil impor Godot yang lama tetap berlaku.
+func _tulis_png(g: Image, jalur: String) -> void:
+	var data := g.save_png_to_buffer()
+	if FileAccess.file_exists(jalur) and FileAccess.get_file_as_bytes(jalur) == data:
+		return
+	var f := FileAccess.open(jalur, FileAccess.WRITE)
+	f.store_buffer(data)
+	f.close()
+	_atlas_berubah = true
+
+
+## Cari tempat w x h di garis langit (paling bawah, lalu paling kiri). Mengembalikan (-1, -1) bila halaman penuh.
+func _taruh(garis: Array, w: int, h: int) -> Vector2i:
+	var pilih := -1
+	var py := 0
+	for i in garis.size():
+		var x: int = garis[i][0]
+		if x + w > ATLAS_MAKS:
+			break
+		var y := 0
+		var k := i
+		while k < garis.size() and garis[k][0] < x + w:
+			y = maxi(y, garis[k][1])
+			k += 1
+		if y + h <= ATLAS_MAKS and (pilih < 0 or y < py):
+			pilih = i
+			py = y
+	if pilih < 0:
+		return Vector2i(-1, -1)
+	var px: int = garis[pilih][0]
+	var kanan := px + w
+	# ruas baru menggantikan ruas-ruas yang tertutup
+	var baru: Array = []
+	for i in garis.size():
+		var x0: int = garis[i][0]
+		var x1: int = x0 + garis[i][2]
+		if x1 <= px or x0 >= kanan:
+			baru.append(garis[i])
+			continue
+		if x0 < px:
+			baru.append([x0, garis[i][1], px - x0])
+		if x1 > kanan:
+			baru.append([kanan, garis[i][1], x1 - kanan])
+	baru.append([px, py + h, w])
+	baru.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	garis.assign(baru)
+	return Vector2i(px, py)
+
+
+## Salin gambar ke atlas di (x, y) dan ulangi piksel pinggirnya 1 piksel ke luar.
+func _tempel(atlas: Image, g: Image, x: int, y: int) -> void:
+	var w := g.get_width()
+	var h := g.get_height()
+	atlas.blit_rect(g, Rect2i(0, 0, w, h), Vector2i(x, y))
+	atlas.blit_rect(g, Rect2i(0, 0, w, 1), Vector2i(x, y - 1))
+	atlas.blit_rect(g, Rect2i(0, h - 1, w, 1), Vector2i(x, y + h))
+	atlas.blit_rect(g, Rect2i(0, 0, 1, h), Vector2i(x - 1, y))
+	atlas.blit_rect(g, Rect2i(w - 1, 0, 1, h), Vector2i(x + w, y))
+	atlas.blit_rect(g, Rect2i(0, 0, 1, 1), Vector2i(x - 1, y - 1))
+	atlas.blit_rect(g, Rect2i(w - 1, 0, 1, 1), Vector2i(x + w, y - 1))
+	atlas.blit_rect(g, Rect2i(0, h - 1, 1, 1), Vector2i(x - 1, y + h))
+	atlas.blit_rect(g, Rect2i(w - 1, h - 1, 1, 1), Vector2i(x + w, y + h))
+
+
+# ------------------------------------------------------------------ bidang dunia (mesh gabungan)
+class Isi:
+	var pos := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()      # posisi di atlas emisi
+	var data := PackedFloat32Array()
+	var idx := PackedInt32Array()
+
+
+
+static func _kolom(jarak: float) -> Array:
+	for i in KOLOM.size():
+		if jarak < KOLOM[i][0]:
+			return [i, KOLOM[i][1]]
+	return [KOLOM.size() - 1, KOLOM[-1][1]]
+
+
+## Semua bidang dunia (dinding, atap, papan, lantai) sebagai beberapa mesh gabungan, disimpan ke adegan/bidang.scn.
+##
+## Dulu setiap bidang adalah satu MeshInstance3D dengan material sendiri (423 bidang, lebih dari 600 draw call per
+## frame untuk layar + pantulan); di HP, menyusun dan mengirim draw call sebanyak itu memakan sekitar 10 ms CPU per
+## frame. Karena semua tekstur ada di satu atlas, bidang dengan shader yang sama digabung per kelompok:
+##   - jenis: dinding satu sisi (sisi belakang dibuang GPU), bidang dua sisi (papan, daun, jemuran), lantai
+##   - kolom x (lihat KOLOM), supaya kelompok di luar layar tidak ikut digambar
+## Segitiga di dalam mesh diurutkan dari depan ke belakang: piksel yang tertutup ditolak uji kedalaman sebelum
+## shader piksel berjalan.
+## Cahaya lampu dihitung per titik sudut (shader/dunia_inti.gdshaderinc), jadi setiap bidang dipecah menjadi kisi
+## titik sudut berjarak JARAK_TITIK (sampai 4x lebih jarang untuk bidang jauh).
+## UV = posisi di atlas warna, UV2 = posisi di atlas emisi. Data per titik sudut di CUSTOM0: x = kebasahan lantai, y = goyangan (jemuran) x posisi v, z = 1 untuk papan
+## yang selalu menghadap kamera (billboard).
+func _bangun_bidang(d: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Bidang"
+	var quads: Array = d.quads
+	var petak: Dictionary = _atlas.petak
+	var halaman: Array = _atlas.halaman
+	var petak_e: Dictionary = _atlas.petak_emisi
+	var uk_e: Array = _atlas.ukuran_emisi
+
+	# 1. daftar potongan: [jarak ke kamera, nomor bidang, u0, u1, v0, v1, nu, nv]
+	var daftar: Array = []
+	for i in quads.size():
+		var q: Dictionary = quads[i]
+		if not petak.has(q.tekstur):
+			push_error("Bidang %d: tekstur %s tidak ada di atlas" % [i, q.tekstur])
+			continue
+		var p0 := g(q.p0)
+		var eu := g(q.eu)
+		var ev := g(q.ev)
+		var dekat := maxf(maxf(p0.z, p0.z + eu.z), maxf(p0.z + ev.z, p0.z + eu.z + ev.z))
+		# bidang jauh tampak kecil di layar: titik sudutnya boleh lebih jarang (sampai 4x pada kedalaman 4x)
+		var jarak := JARAK_TITIK * clampf((Z_KAMERA - dekat) / 360.0, 1.0, 4.0)
+		var nu := maxi(1, ceili(eu.length() / jarak))
+		var nv := maxi(1, ceili(ev.length() / jarak))
+		var ku := maxi(1, floori(_kolom(Z_KAMERA - dekat)[1] / jarak))      # sel per potongan
+		for u0 in range(0, nu, ku):
+			for v0 in range(0, nv, ku):
+				var u1 := mini(u0 + ku, nu)
+				var v1 := mini(v0 + ku, nv)
+				var z := -INF
+				for s in [Vector2(u0, v0), Vector2(u1, v0), Vector2(u0, v1), Vector2(u1, v1)]:
+					z = maxf(z, p0.z + eu.z * s.x / nu + ev.z * s.y / nv)
+				daftar.append([Z_KAMERA - z, i, u0, u1, v0, v1, nu, nv])
+	daftar.sort_custom(func(a: Array, b: Array) -> bool:
+		return a[0] < b[0] if a[0] != b[0] else a[1] < b[1])
+
+	# 2. isi kelompok menurut urutan itu (depan ke belakang)
+	var isi := {}                         # [jenis, halaman, pita jarak, kolom] -> Isi
+	for c in daftar:
+		var q: Dictionary = quads[c[1]]
+		var r: Array = petak[q.tekstur]
+		var hal: int = r[0]
+		var uk: Array = halaman[hal].ukuran
+		var p0 := g(q.p0)
+		var eu := g(q.eu)
+		var ev := g(q.ev)
+		var n := -eu.cross(ev).normalized()    # normal versi Python (eu x ev) setelah sumbu z dibalik
+		var jenis := LANTAI if q.jenis == "lantai" else (DUA_SISI if q.dua_sisi else SATU_SISI)
+		if q.jenis == "lantai" and q.dua_sisi:
+			push_warning("Bidang %d: lantai dua sisi digambar satu sisi" % c[1])
+		var u0: int = c[2]
+		var u1: int = c[3]
+		var v0: int = c[4]
+		var v1: int = c[5]
+		var nu: int = c[6]
+		var nv: int = c[7]
+		var tengah := p0 + eu * ((u0 + u1) * 0.5 / nu) + ev * ((v0 + v1) * 0.5 / nv)
+		var kol := _kolom(c[0])
+		var kunci := [jenis, hal, kol[0], floori(tengah.x / kol[1])]
+		var k: Isi = isi.get(kunci)
+		if k == null:
+			k = Isi.new()
+			isi[kunci] = k
+		var basah: float = q.basah
+		var goyang := GOYANG if q.get("tag", "") == "goyang" else 0.0
+		var papan := 1.0 if q.jenis == "billboard" else 0.0
+		var su: float = r[3] / float(uk[0])
+		var sv: float = r[4] / float(uk[1])
+		var ou: float = r[1] / float(uk[0])
+		var ov: float = r[2] / float(uk[1])
+		# atlas emisi: bidang tanpa emisi membaca titik hitam di (2, 2)
+		var re: Array = petak_e.get(q.tekstur, [2, 2, 0, 0])
+		var oe := Vector2(re[0] / float(uk_e[0]), re[1] / float(uk_e[1]))
+		var se := Vector2(re[2] / float(uk_e[0]), re[3] / float(uk_e[1]))
+		var lu := u1 - u0 + 1
+		var lv := v1 - v0 + 1
+		var awal := k.pos.size()
+		var m := awal
+		k.pos.resize(awal + lu * lv)
+		k.nrm.resize(awal + lu * lv)
+		k.uv.resize(awal + lu * lv)
+		k.uv2.resize(awal + lu * lv)
+		k.data.resize((awal + lu * lv) * 4)
+		for j in range(v0, v1 + 1):
+			var fv := float(j) / nv
+			var baris := p0 + ev * fv
+			for i in range(u0, u1 + 1):
+				var fu := float(i) / nu
+				k.pos[m] = baris + eu * fu
+				k.nrm[m] = n
+				k.uv[m] = Vector2(ou + su * fu, ov + sv * fv)
+				k.uv2[m] = oe + se * Vector2(fu, fv)
+				k.data[m * 4] = basah
+				k.data[m * 4 + 1] = goyang * fv
+				k.data[m * 4 + 2] = papan
+				m += 1
+		# segitiga (a, b, d) dan (a, d, c): searah jarum jam dilihat dari depan (sisi depan di Godot)
+		var t := k.idx.size()
+		k.idx.resize(t + (lu - 1) * (lv - 1) * 6)
+		for j in lv - 1:
+			var a := awal + j * lu
+			for i in lu - 1:
+				k.idx[t] = a
+				k.idx[t + 1] = a + 1
+				k.idx[t + 2] = a + lu + 1
+				k.idx[t + 3] = a
+				k.idx[t + 4] = a + lu + 1
+				k.idx[t + 5] = a + lu
+				t += 6
+				a += 1
+
+	# 3. satu mesh per kelompok; material dibagi per (jenis, halaman atlas)
+	var bahan := {}
+	var kunci_urut := isi.keys()
+	kunci_urut.sort()
+	var titik := 0
+	var segitiga := 0
+	for kunci: Array in kunci_urut:
+		var k: Isi = isi[kunci]
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = k.pos
+		arr[Mesh.ARRAY_NORMAL] = k.nrm
+		arr[Mesh.ARRAY_TEX_UV] = k.uv
+		arr[Mesh.ARRAY_TEX_UV2] = k.uv2
+		arr[Mesh.ARRAY_CUSTOM0] = k.data
+		arr[Mesh.ARRAY_INDEX] = k.idx
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {},
+				Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		mesh.custom_aabb = mesh.get_aabb().grow(4.0)      # jemuran bergoyang sedikit keluar dari kotaknya
+		var kb := [kunci[0], kunci[1]]
+		if not bahan.has(kb):
+			var b := ShaderMaterial.new()
+			b.shader = load(SHADER_BIDANG[kunci[0]])
+			b.set_shader_parameter("tekstur", load("%sdunia_%d.png" % [ATLAS, kunci[1]]))
+			b.set_shader_parameter("emisi", load(ATLAS + "emisi.png"))
+			bahan[kb] = b
+		var mi := _node("%s_%d_%d_%d" % [NAMA_BIDANG[kunci[0]], kunci[1], kunci[2], kunci[3]], root, "MeshInstance3D") as MeshInstance3D
+		mi.mesh = mesh
+		mi.material_override = bahan[kb]
+		mi.layers = LAPIS_LANTAI if kunci[0] == LANTAI else LAPIS_DUNIA
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		titik += k.pos.size()
+		segitiga += k.idx.size() / 3
+	print("bidang: %d bidang -> %d mesh gabungan, %d titik sudut, %d segitiga" % [quads.size(), isi.size(), titik, segitiga])
+	return root
 
 
 # ------------------------------------------------------------------ dunia (statis, dari Python)
@@ -121,16 +449,10 @@ func _bangun_dunia(d: Dictionary) -> Node3D:
 	root.name = "Dunia"
 	_node("Pencahayaan", root, "Node", "res://skrip/pencahayaan.gd")
 
-	var bidang := _node("Bidang", root)
-	for i in d.quads.size():
-		var q: Dictionary = d.quads[i]
-		var hasil := _quad_mesh(q)
-		var mi := _node("%03d_%s" % [i, q.jenis], bidang, "MeshInstance3D") as MeshInstance3D
-		mi.mesh = hasil[0]
-		mi.position = hasil[1]
-		mi.material_override = _bahan_untuk(q)
-		mi.layers = LAPIS_LANTAI if q.jenis == "lantai" else LAPIS_DUNIA
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# bidang (dinding, lantai, papan): mesh gabungan di adegan/bidang.scn
+	var bidang := (ResourceLoader.load(BIDANG, "", ResourceLoader.CACHE_MODE_REPLACE) as PackedScene).instantiate()
+	bidang.name = "Bidang"
+	root.add_child(bidang)
 
 	var lampu := _node("Lampu", root)
 	for i in d.lampu.size():
