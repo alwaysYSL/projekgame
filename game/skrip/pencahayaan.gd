@@ -103,15 +103,19 @@ func _process(delta: float) -> void:
 			k *= 1.0 + kedip * (sin(t * 2.3 + q.x) * 0.6 + sin(t * 7.1 + q.z) * 0.4)
 		if l.kotor or semua:
 			l.kotor = false
-			daftar = true
 			var p := l.global_position
 			var py := Vector3(p.x, p.y, -p.z)
 			var r := l.jangkauan if l.is_visible_in_tree() else 0.0
+			# daftar tambahan hanya berubah bila lampu menyala/mati atau berpindah golongan, bukan saat bergerak
+			if (r > 0.0) != (_r_lampu[i] > 0.0):
+				daftar = true
 			_pos_lampu[i] = py
 			_r_lampu[i] = r
 			var utuh := panggang and l.panggang_utuh()
-			if utuh != (_utuh[i] == 1) and pakai_grid and not semua:
-				berubah = true               # urutan lampu di sel bergantung pada panggang: susun ulang grid
+			if utuh != (_utuh[i] == 1):
+				daftar = true
+				if pakai_grid and not semua:
+					berubah = true           # urutan lampu di sel bergantung pada panggang: susun ulang grid
 			_utuh[i] = 1 if utuh else 0
 			if kedip > 0.0:
 				k = l.energi * (1.0 + kedip * (sin(t * 2.3 + py.x) * 0.6 + sin(t * 7.1 + py.z) * 0.4))
@@ -119,6 +123,7 @@ func _process(delta: float) -> void:
 			if pakai_grid and _diam_lampu.has(l) and (_diam_lampu[l] as Vector3).distance_squared_to(p) > 0.25:
 				_diam_lampu.erase(l)         # lampu "diam" ternyata bergerak: pindahkan ke daftar tambahan
 				berubah = true
+				daftar = true
 		_gambar.set_pixel(i, 1, Color(l.warna.r, l.warna.g, l.warna.b, k))
 	for i in _bayangan.size():
 		var b := _bayangan[i]
@@ -126,15 +131,17 @@ func _process(delta: float) -> void:
 			continue
 		b.kotor = false
 		tulis = true
-		daftar = true
 		var p := b.global_position
 		var kuat := b.kuat if b.is_visible_in_tree() else 0.0
+		if (kuat > 0.0) != (_kuat_bayangan[i] > 0.0):
+			daftar = true
 		_kuat_bayangan[i] = kuat
 		_gambar.set_pixel(i, 3, Color(p.x, -p.z, 1.0 / maxf(b.rx, 0.01), 1.0 / maxf(b.rz, 0.01)))
 		_gambar.set_pixel(i, 4, Color(kuat, 0, 0, 0))
 		if pakai_grid and _diam_bayangan.has(b) and (_diam_bayangan[b] as Vector3).distance_squared_to(p) > 0.25:
 			_diam_bayangan.erase(b)
 			berubah = true
+			daftar = true
 	if daftar:
 		# daftar tambahan: lampu/bayangan bergerak, atau semuanya bila grid mati
 		_dinamis = 0

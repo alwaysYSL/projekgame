@@ -241,3 +241,10 @@ Perubahan 0.4.15:
 
 Sandbox: segitiga per frame 99-106 ribu → 62-67 ribu; tampilan dibanding 0.4.14: 0,02-0,15% piksel berbeda lebih dari 8/255 (0,03-0,20% lebih dari 4/255), sebagian besar uap yang acak.
 
+Hasil 0.4.15 di HP (bawaan, pantulan 1/2): persimpangan 17,8 ms (58 FPS); Ukur semua efek 18,0 ms (sebelumnya 19,7), + pantulan 17,1 ms (sebelumnya 19,9). Saat motor lewat masih turun ke 40-an FPS. Dengan pantulan resolusi penuh (sakelar "Pantulan 1/2" dimatikan) 28 ms: pantulan penuh empat kali jumlah pikselnya dan garis cahayanya (`coret.gdshader`) memakai 24 bacaan per piksel, bukan 12. Semua susunan Ukur sekarang menempel di 17 ms (batas layar 60 Hz), jadi sisa ruang tiap susunan tidak terlihat, dan biaya motor belum terukur.
+
+Perubahan 0.4.16 (pengukuran, tampilan tidak berubah):
+- **Ukur tanpa batas vsync.** Tanpa Swappy, `VSYNC_DISABLED` seharusnya benar-benar melepas batas 60 FPS, jadi angka di bawah 16,7 ms menunjukkan sisa ruang. Judul menulis "vsync mati" bila berhasil.
+- **Susunan motor:** motor jalan utama diam di layar dengan lampu menyala, lalu dengan lampu mati (tanpa suara). Di susunan lain kedua motor diparkir supaya tidak lewat di tengah pengukuran. "Kisi kasar" dan `bidang_kasar.scn` dihapus.
+- `pencahayaan.gd`: daftar lampu/bayangan tambahan hanya disusun ulang saat ada yang menyala/mati atau berpindah golongan, bukan setiap frame selama ada yang bergerak.
+

@@ -155,8 +155,9 @@ func _alih() -> void:
 
 # ------------------------------------------------------------------ ukur otomatis
 ## Susunan diagnosa: [nama, sakelar yang menyala, pilihan]. Sakelar lain dimatikan (Grid lampu selalu menyala).
-## Pilihan: "kasar" = bidang dunia tanpa kisi titik sudut (2 segitiga per bidang, cahaya kasar; hanya untuk mengukur
-## biaya jumlah segitiga), "kosong" = dunia disembunyikan (hanya langit, UI, layar akhir).
+## Pilihan: "kosong" = dunia disembunyikan (hanya langit, UI, layar akhir), "motor" = motor jalan utama diam di
+## layar dengan lampu menyala, "motor_gelap" = sama tetapi lampunya mati. Di susunan lain kedua motor diparkir
+## supaya tidak lewat di tengah pengukuran.
 ## Setiap efek dinyalakan sendiri di atas "semua efek mati" supaya biayanya terlihat satu per satu.
 const EFEK := ["Pantulan", "Pantulan 1/2", "Glow", "Hujan", "Percikan", "Uap"]
 const SUSUNAN := [
@@ -165,13 +166,12 @@ const SUSUNAN := [
 	["3 No.2 + pantulan", ["Pantulan", "Pantulan 1/2"], ""],
 	["4 No.2 + glow", ["Glow"], ""],
 	["5 No.2 + hujan percik uap", ["Hujan", "Percikan", "Uap"], ""],
-	["6 No.2 kisi kasar", [], "kasar"],
-	["7 No.2 tanpa dunia", [], "kosong"],
-	["8 Ulang no.1 (HP panas?)", EFEK, ""],
+	["6 No.2 tanpa dunia", [], "kosong"],
+	["7 No.1 + motor", EFEK, "motor"],
+	["8 No.7 lampu motor mati", EFEK, "motor_gelap"],
+	["9 Ulang no.1 (HP panas?)", EFEK, ""],
 ]
-const BIDANG_KASAR := "res://adegan/bidang_kasar.scn"
 
-var _kasar: Node3D
 var _skrip_us := 0
 var _skrip_mulai := 0
 var _penanda: Node
@@ -197,15 +197,17 @@ func _terapkan(susunan: Array) -> void:
 	var pilihan: String = susunan[2]
 	for k in _s:
 		(_s[k] as Button).button_pressed = k == "Grid lampu" or nyala.has(k)
-	var halus := _cari("Dunia/Bidang") as Node3D
-	if pilihan == "kasar" and _kasar == null and halus and ResourceLoader.exists(BIDANG_KASAR):
-		_kasar = (load(BIDANG_KASAR) as PackedScene).instantiate()
-		_kasar.name = "BidangKasar"
-		halus.get_parent().add_child(_kasar)
-	if _kasar:
-		_kasar.visible = pilihan == "kasar"
-		if halus:
-			halus.visible = pilihan != "kasar"
+	for nama in ["MotorSimpang", "MotorUtama"]:
+		var m := _cari(nama)
+		if m and m.has_method("parkir"):
+			m.parkir()
+	var motor := _cari("MotorUtama")
+	if pilihan.begins_with("motor") and motor and motor.has_method("diam_di"):
+		var kam := get_viewport().get_camera_3d()
+		motor.diam_di((kam.global_position.x if kam else 600.0) + 60.0)
+		var lampu := motor.get_node_or_null("LampuDepan") as Node3D
+		if lampu:
+			lampu.visible = pilihan == "motor"
 	var dunia := _cari("Dunia") as Node3D
 	if dunia:
 		dunia.visible = pilihan != "kosong"
@@ -234,7 +236,8 @@ func _cpu_thread() -> Dictionary:
 
 
 ## Coba setiap susunan di tempat yang sama (layar dibiarkan, pemain diam): 1 detik pemanasan + 4 detik diukur.
-## Vsync dibiarkan seperti saat main, supaya angkanya sama dengan yang dirasakan pemain.
+## Vsync dimatikan selama pengukuran: bila HP mengizinkan, FPS tidak lagi dibatasi 60, jadi angka di bawah
+## 16,7 ms menunjukkan sisa ruang tiap susunan. Judul menulis "vsync mati" atau "vsync nyala" sesuai hasilnya.
 ## Kolom: frame = ms per frame, skrip = semua _process, cpu = waktu CPU thread tersibuk per frame dan namanya.
 ## Bila "cpu" hampir sama dengan "frame", batasnya thread itu (CPU); bila jauh lebih kecil, batasnya GPU.
 func _ukur_otomatis() -> void:
@@ -244,7 +247,10 @@ func _ukur_otomatis() -> void:
 	var awal := {}
 	for k in _s:
 		awal[k] = (_s[k] as Button).button_pressed
-	var baris := PackedStringArray(["Ukur                      frame skrip   cpu thread"])
+	var vsync_awal := DisplayServer.window_get_vsync_mode()
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var vsync := "mati" if DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED else "nyala"
+	var baris := PackedStringArray(["Ukur (vsync %-5s)        frame skrip   cpu thread" % vsync])
 	for i in SUSUNAN.size():
 		var nama: String = SUSUNAN[i][0]
 		_terapkan(SUSUNAN[i])
@@ -271,6 +277,14 @@ func _ukur_otomatis() -> void:
 	_terapkan(["", [], ""])
 	for k in awal:
 		(_s[k] as Button).button_pressed = awal[k]
+	for nama_motor in ["MotorSimpang", "MotorUtama"]:
+		var m := _cari(nama_motor)
+		if m and m.has_method("lanjut"):
+			var lampu := m.get_node_or_null("LampuDepan") as Node3D
+			if lampu:
+				lampu.visible = true
+			m.lanjut()
+	DisplayServer.window_set_vsync_mode(vsync_awal)
 	baris.append("ms per frame. cpu = thread tersibuk.")
 	_hasil = "\n".join(baris)
 	_mengukur = false

@@ -44,6 +44,30 @@ func belok_dalam(detik: float) -> void:
 	_perbarui()
 
 
+## Uji (tombol Ukur): motor berhenti dan disembunyikan sampai lanjut() dipanggil.
+func parkir() -> void:
+	set_process(false)
+	visible = false
+	if suara:
+		suara.stop()
+
+
+## Uji (tombol Ukur): taruh motor jalan utama diam di x dengan lampu menyala, tanpa suara.
+func diam_di(x: float) -> void:
+	parkir()
+	if mode != Mode.UTAMA or _j.is_empty():
+		return
+	_t = _j.tunda + (_j.x_mulai - x) / _j.kecepatan
+	_perbarui()
+	_jadwal_suara = INF
+	if suara:
+		suara.stop()
+
+
+func lanjut() -> void:
+	set_process(true)
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	_perbarui()

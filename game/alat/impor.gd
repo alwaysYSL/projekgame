@@ -20,9 +20,6 @@ const TEKSTUR := "res://data/tekstur/"
 const ATLAS := "res://data/atlas/"
 const ATLAS_MAKS := 4096              # sisi atlas paling besar (batas aman tekstur GPU HP)
 const BIDANG := "res://adegan/bidang.scn"
-## Bidang yang sama tanpa kisi titik sudut (2 segitiga per bidang, cahaya kasar). Hanya untuk tombol Ukur di panel
-## debug: mengukur biaya jumlah segitiga di HP.
-const BIDANG_KASAR := "res://adegan/bidang_kasar.scn"
 ## Bidang yang hanya digambar kamera pantulan (tanpa lantai, kisi lebih jarang). Dipasang kamera.gd saat main.
 const BIDANG_PANTUL := "res://adegan/bidang_pantul.scn"
 const LAPIS_PANTUL := 32              # hanya kamera pantulan
@@ -34,7 +31,6 @@ const LAPIS_BIDANG := 64              # hanya kamera utama
 const KISI_UTAMA := {"jarak": JARAK_TITIK, "toleransi": 0.002, "jarak_gerak": JARAK_TITIK, "lantai": true, "lapis": LAPIS_BIDANG}
 ## Pantulan digambar setengah resolusi, digeser riak, dan dicampur ke lantai: kisi 3x lebih jarang sudah cukup.
 const KISI_PANTUL := {"jarak": JARAK_TITIK, "toleransi": 0.012, "jarak_gerak": JARAK_TITIK * 3.0, "lantai": false, "lapis": LAPIS_PANTUL}
-const KISI_KASAR := {"jarak": 1e6, "toleransi": 0.0, "jarak_gerak": 1e6, "lantai": true, "lapis": LAPIS_BIDANG}
 const FAKTOR_KISI := [1e6, 16.0, 8.0, 6.0, 4.0, 3.0, 2.0, 1.5]
 
 const SHADER_BIDANG := ["res://shader/dunia_depan.gdshader", "res://shader/dunia.gdshader", "res://shader/lantai.gdshader"]
@@ -68,7 +64,6 @@ func _init() -> void:
 		return
 	_simpan(_bangun_bidang(d, KISI_UTAMA), BIDANG)
 	_simpan(_bangun_bidang(d, KISI_PANTUL), BIDANG_PANTUL)
-	_simpan(_bangun_bidang(d, KISI_KASAR), BIDANG_KASAR)
 	_simpan(_bangun_dunia(d), DUNIA)
 	if "--utama" in OS.get_cmdline_user_args() or not FileAccess.file_exists(UTAMA):
 		_simpan(_bangun_utama(d), UTAMA)
