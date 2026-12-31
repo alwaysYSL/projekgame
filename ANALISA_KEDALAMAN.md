@@ -134,3 +134,5 @@ Ukuran di sandbox (lavapipe, 800x360 x2, persimpangan, `alat/ukur.gd`), hanya un
 
 Tangkapan layar sebelum dan sesudah hampir identik (sekitar 3% piksel berbeda, dari hujan dan NPC yang bergerak). Sisa biaya terbesar tanpa lampu (sekitar 34 ms di sandbox) adalah tumpukan bidang bertekstur dengan `discard`, yang di GPU Mali mematikan penolakan piksel tersembunyi lebih awal.
 
+Hasil di HP setelah v4.4 (RMX2193): 29 FPS (32,5 ms) dengan pantulan penuh, 24 FPS (38,6 ms) dengan pantulan 1/2 + 30 Hz. Karena hasil kedua tidak masuk akal (seharusnya lebih cepat), v4.4 juga menambah tombol **Ukur** di panel: 8 susunan efek diukur otomatis di tempat yang sama, dan susunan pertama diulang di akhir untuk mendeteksi penurunan kecepatan karena panas.
+

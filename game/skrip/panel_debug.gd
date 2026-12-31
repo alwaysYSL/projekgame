@@ -19,6 +19,11 @@ var _ms := PackedFloat32Array()
 var _i := 0
 var _jeda := 0.0
 var _vp_pantul: RID
+var _s := {}                          # nama sakelar -> Button
+var _mengukur := false
+var _ukur_ms := 0.0
+var _ukur_n := 0
+var _hasil := ""
 
 
 class Grafik extends Control:
@@ -94,6 +99,10 @@ func _ready() -> void:
 	kolom.add_child(baris3)
 	_sakelar(baris3, "Pantulan 1/2", _atur_pantulan_setengah, bool(kam0.get("pantulan_setengah")) if kam0 else false)
 	_sakelar(baris3, "Pantulan 30Hz", _atur_pantulan_30hz, bool(kam0.get("pantulan_30hz")) if kam0 else false)
+	var ukur := _tombol("Ukur")
+	ukur.custom_minimum_size = Vector2(0, 20)
+	ukur.pressed.connect(_ukur_otomatis)
+	baris3.add_child(ukur)
 	_panel.visible = buka_awal
 
 	var vp := get_viewport().get_viewport_rid()
@@ -122,6 +131,7 @@ func _sakelar(induk: Node, teks: String, aksi: Callable, awal := true) -> void:
 	b.toggled.connect(func(nyala: bool) -> void: _warna_sakelar(b, nyala))
 	_warna_sakelar(b, awal)
 	induk.add_child(b)
+	_s[teks] = b
 
 
 ## Sakelar menyala = teks hijau muda, mati = abu-abu redup.
@@ -138,6 +148,51 @@ func _cari(jalur: String) -> Node:
 
 func _alih() -> void:
 	_panel.visible = not _panel.visible
+	if not _mengukur:
+		_hasil = ""
+
+
+# ------------------------------------------------------------------ ukur otomatis
+## Susunan yang dicoba: nama + sakelar yang menyala. Sakelar lain dimatikan (Grid lampu selalu menyala).
+const SUSUNAN := [
+	["1 Semua, pantulan penuh", ["Pantulan", "Glow", "Hujan", "Percikan", "Uap"]],
+	["2 Pantulan 1/2", ["Pantulan", "Pantulan 1/2", "Glow", "Hujan", "Percikan", "Uap"]],
+	["3 Pantulan 1/2 + 30Hz", ["Pantulan", "Pantulan 1/2", "Pantulan 30Hz", "Glow", "Hujan", "Percikan", "Uap"]],
+	["4 Tanpa pantulan", ["Glow", "Hujan", "Percikan", "Uap"]],
+	["5 No.2 tanpa glow", ["Pantulan", "Pantulan 1/2", "Hujan", "Percikan", "Uap"]],
+	["6 No.2 tanpa hujan+cipratan", ["Pantulan", "Pantulan 1/2", "Glow", "Uap"]],
+	["7 Semua efek mati", []],
+	["8 Ulang no.1 (cek HP panas)", ["Pantulan", "Glow", "Hujan", "Percikan", "Uap"]],
+]
+
+
+## Coba setiap susunan di tempat yang sama: 1 detik pemanasan + 4 detik diukur, lalu tampilkan tabel.
+## Susunan terakhir mengulang yang pertama: bila jauh lebih lambat, HP menurunkan kecepatan karena panas.
+func _ukur_otomatis() -> void:
+	if _mengukur:
+		return
+	_mengukur = true
+	var awal := {}
+	for k in _s:
+		awal[k] = (_s[k] as Button).button_pressed
+	var baris := PackedStringArray(["Ukur otomatis (ms per frame, FPS):"])
+	for i in SUSUNAN.size():
+		var nama: String = SUSUNAN[i][0]
+		var nyala: Array = SUSUNAN[i][1]
+		for k in _s:
+			(_s[k] as Button).button_pressed = k == "Grid lampu" or nyala.has(k)
+		_hasil = "\n".join(baris) + "\n%s ... (%d/%d)" % [nama, i + 1, SUSUNAN.size()]
+		await get_tree().create_timer(1.0).timeout
+		_ukur_ms = 0.0
+		_ukur_n = 0
+		await get_tree().create_timer(4.0).timeout
+		var ms := _ukur_ms / maxi(_ukur_n, 1)
+		baris.append("%-28s %5.1f ms %3.0f" % [nama, ms, 1000.0 / maxf(ms, 0.1)])
+	for k in awal:
+		(_s[k] as Button).button_pressed = awal[k]
+	baris.append("Ketuk FPS untuk menutup.")
+	_hasil = "\n".join(baris)
+	_mengukur = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -200,6 +255,8 @@ func _atur_pilah(nyala: bool) -> void:
 # ------------------------------------------------------------------ pembaruan
 func _process(delta: float) -> void:
 	_ms[_i] = delta * 1000.0
+	_ukur_ms += delta * 1000.0
+	_ukur_n += 1
 	_i = (_i + 1) % RIWAYAT
 	_jeda -= delta
 	if _jeda > 0.0:
@@ -209,6 +266,9 @@ func _process(delta: float) -> void:
 	_chip.text = "FPS %d" % fps
 	_chip.modulate = Color(0.6, 1.0, 0.6) if fps >= 58 else (Color(1.0, 0.85, 0.4) if fps >= 40 else Color(1.0, 0.5, 0.45))
 	if not _panel.visible:
+		return
+	if _hasil != "":
+		_teks.text = _hasil
 		return
 	var jumlah := 0.0
 	var terburuk := 0.0
