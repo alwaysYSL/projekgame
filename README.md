@@ -18,14 +18,14 @@ APK ada di halaman [Releases](https://github.com/alwaysYSL/projekgame/releases) 
 
 - Kontrol sentuh: panah kiri/kanan di kiri bawah, gelembung bicara di kanan bawah saat dekat Bu Sari, ketuk layar untuk melanjutkan dialog.
 - Layar penuh tanpa bingkai hitam: lebar dunia yang terlihat mengikuti layar (misalnya 800x360 di HP 20:9), skala tetap bilangan bulat jadi piksel tetap tajam.
-- Panel performa: ketuk **FPS** di kiri atas (atau tekan **F3** di PC). Isinya FPS, waktu frame, waktu CPU/GPU, draw call, lampu aktif, memori, ukuran layar, GPU, grafik waktu frame, dan sakelar efek (pantulan, glow, hujan, percikan, uap, grid lampu, pantulan setengah resolusi, pantulan 30 Hz). Di HP, pantulan setengah resolusi menyala sejak awal. Tombol **Ukur** mencoba 8 susunan efek berurutan (5 detik per susunan, sekitar 40 detik) lalu menampilkan tabel ms per frame; susunan terakhir mengulang yang pertama untuk melihat apakah HP melambat karena panas.
+- Panel performa: ketuk **FPS** di kiri atas (atau tekan **F3** di PC). Isinya FPS, waktu frame, waktu CPU/GPU, draw call, lampu aktif, memori, ukuran layar, GPU, grafik waktu frame, dan sakelar efek (pantulan, glow, hujan, percikan, uap, grid lampu, pantulan setengah resolusi, pantulan 30 Hz). Di HP, pantulan setengah resolusi menyala sejak awal. Tombol **Ukur** mencoba 9 susunan efek berurutan (5 detik per susunan, sekitar 45 detik) lalu menampilkan tabel ms per frame; susunan terakhir mengulang yang pertama untuk melihat apakah HP melambat karena panas.
 
 ### Rilis APK otomatis (GitHub Actions)
 
 Workflow `.github/workflows/rilis-android.yml` mengekspor APK lalu menerbitkannya sebagai prerelease setiap ada tag `prototipe` atau `prototipe-<versi>`.
 
 1. Isi tiga secret di **Settings > Secrets and variables > Actions**: `ANDROID_KEYSTORE_BASE64` (isi keystore dalam base64), `ANDROID_KEYSTORE_PASSWORD`, dan `ANDROID_KEY_ALIAS`.
-2. Buat tag, misalnya dari **Releases > Draft a new release**, tulis tag baru `prototipe-0.4.5`, pilih branch, lalu **Publish**. Bisa juga dari terminal: `git tag prototipe-0.4.5 && git push origin prototipe-0.4.5`.
+2. Buat tag, misalnya dari **Releases > Draft a new release**, tulis tag baru `prototipe-0.4.6`, pilih branch, lalu **Publish**. Bisa juga dari terminal: `git tag prototipe-0.4.5 && git push origin prototipe-0.4.5`.
 3. Workflow berjalan sekitar 5-10 menit, lalu APK muncul di release tersebut. `version/code` diisi nomor run, `version/name` diisi versi dari nama tag.
 
 Workflow juga bisa dijalankan manual dari tab **Actions** (APK hanya diunggah sebagai artifact). Pakai keystore yang sama untuk setiap rilis supaya APK baru bisa dipasang menimpa yang lama.

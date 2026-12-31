@@ -16,6 +16,8 @@ const LEBAR_INDEKS := 256
 
 ## Pakai grid lampu (hanya saat main). Mati = shader memeriksa semua lampu (cara lama, untuk pembanding).
 @export var pilah := true
+## Uji saja: semua lampu dan bayangan dimatikan (hanya cahaya sekitar), untuk mengukur biaya pencahayaan.
+var tanpa_lampu := false
 
 var lampu_aktif := 0                  # lampu yang dihitung shader rata-rata per piksel (perkiraan di sel kamera)
 var lampu_total := 0
@@ -100,9 +102,11 @@ func _process(_delta: float) -> void:
 		lampu_aktif = _lampu.size()
 		bayangan_aktif = _bayangan.size()
 	_tekstur.update(_gambar)
+	if tanpa_lampu:
+		pakai_grid = false
 	RenderingServer.global_shader_parameter_set("grid_aktif", pakai_grid)
-	RenderingServer.global_shader_parameter_set("lampu_jumlah", _lampu.size())
-	RenderingServer.global_shader_parameter_set("bayangan_jumlah", _bayangan.size())
+	RenderingServer.global_shader_parameter_set("lampu_jumlah", 0 if tanpa_lampu else _lampu.size())
+	RenderingServer.global_shader_parameter_set("bayangan_jumlah", 0 if tanpa_lampu else _bayangan.size())
 	RenderingServer.global_shader_parameter_set("lampu_dinamis", dinamis)
 	RenderingServer.global_shader_parameter_set("bayangan_dinamis", dinamis_b)
 

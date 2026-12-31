@@ -162,11 +162,12 @@ const SUSUNAN := [
 	["5 No.2 tanpa glow", ["Pantulan", "Pantulan 1/2", "Hujan", "Percikan", "Uap"]],
 	["6 No.2 tanpa hujan+cipratan", ["Pantulan", "Pantulan 1/2", "Glow", "Uap"]],
 	["7 Semua efek mati", []],
-	["8 Ulang no.1 (cek HP panas)", ["Pantulan", "Glow", "Hujan", "Percikan", "Uap"]],
+	["8 No.7 tanpa lampu", [], true],
+	["9 Ulang no.1 (cek HP panas)", ["Pantulan", "Glow", "Hujan", "Percikan", "Uap"]],
 ]
 
 
-## Coba setiap susunan di tempat yang sama: 1 detik pemanasan + 4 detik diukur, lalu tampilkan tabel.
+## Coba setiap susunan di tempat yang sama (layar dibiarkan, pemain diam): 1 detik pemanasan + 4 detik diukur, lalu tampilkan tabel.
 ## Susunan terakhir mengulang yang pertama: bila jauh lebih lambat, HP menurunkan kecepatan karena panas.
 func _ukur_otomatis() -> void:
 	if _mengukur:
@@ -181,6 +182,9 @@ func _ukur_otomatis() -> void:
 		var nyala: Array = SUSUNAN[i][1]
 		for k in _s:
 			(_s[k] as Button).button_pressed = k == "Grid lampu" or nyala.has(k)
+		var cahaya := _cari("Dunia/Pencahayaan")
+		if cahaya:
+			cahaya.set("tanpa_lampu", SUSUNAN[i].size() > 2)
 		_hasil = "\n".join(baris) + "\n%s ... (%d/%d)" % [nama, i + 1, SUSUNAN.size()]
 		await get_tree().create_timer(1.0).timeout
 		_ukur_ms = 0.0
@@ -190,6 +194,9 @@ func _ukur_otomatis() -> void:
 		baris.append("%-28s %5.1f ms %3.0f" % [nama, ms, 1000.0 / maxf(ms, 0.1)])
 	for k in awal:
 		(_s[k] as Button).button_pressed = awal[k]
+	var c := _cari("Dunia/Pencahayaan")
+	if c:
+		c.set("tanpa_lampu", false)
 	baris.append("Ketuk FPS untuk menutup.")
 	_hasil = "\n".join(baris)
 	_mengukur = false

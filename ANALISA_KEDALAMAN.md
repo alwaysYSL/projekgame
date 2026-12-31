@@ -136,3 +136,5 @@ Tangkapan layar sebelum dan sesudah hampir identik (sekitar 3% piksel berbeda, d
 
 Hasil di HP setelah v4.4 (RMX2193): 29 FPS (32,5 ms) dengan pantulan penuh, 24 FPS (38,6 ms) dengan pantulan 1/2 + 30 Hz. Karena hasil kedua tidak masuk akal (seharusnya lebih cepat), v4.4 juga menambah tombol **Ukur** di panel: 8 susunan efek diukur otomatis di tempat yang sama, dan susunan pertama diulang di akhir untuk mendeteksi penurunan kecepatan karena panas.
 
+
+Hasil tombol Ukur di HP: semua susunan 30-36 ms, termasuk "semua efek mati" (33,6 ms). Angka yang menempel di 33,3 ms (30 FPS) adalah tanda Swappy (pengatur ritme frame Android di Godot): mode bawaan `auto_fps_auto_pipeline` menurunkan batas FPS ke 30 bila game tidak stabil di 60, jadi waktu GPU sebenarnya tersembunyi. v4.4 memakai `display/window/frame_pacing/android/swappy_mode=0` (`pipeline_forced_on`, batas = refresh layar) supaya ms per frame menunjukkan biaya sebenarnya, dan menambah susunan "tanpa lampu" di tombol Ukur.
