@@ -155,17 +155,17 @@ func _alih() -> void:
 
 # ------------------------------------------------------------------ ukur otomatis
 ## Susunan diagnosa: [nama, sakelar yang menyala, pilihan]. Sakelar lain dimatikan (Grid lampu selalu menyala).
-## Pilihan: "gelap" = tanpa lampu, "tekstur" = shader hanya tekstur, "skala" = resolusi 3D 50%,
-## "kosong" = dunia disembunyikan (hanya langit, UI, layar akhir).
+## Pilihan: "gelap" = tanpa lampu, "kering" = lantai tanpa kilau/genangan/pantulan, "tekstur" = shader hanya tekstur,
+## "skala" = resolusi 3D 50%, "kosong" = dunia disembunyikan (hanya langit, UI, layar akhir).
 const EFEK := ["Pantulan", "Pantulan 1/2", "Glow", "Hujan", "Percikan", "Uap"]
 const SUSUNAN := [
 	["1 Bawaan (semua efek)", EFEK, ""],
 	["2 Semua efek mati", [], ""],
 	["3 No.2 tanpa lampu", [], "gelap"],
-	["4 No.2 shader tekstur saja", [], "tekstur"],
-	["5 No.2 resolusi 3D 50%", [], "skala"],
-	["6 No.2 tanpa dunia", [], "kosong"],
-	["7 No.1 resolusi 3D 50%", EFEK, "skala"],
+	["4 No.2 tanpa lantai basah", [], "kering"],
+	["5 No.2 shader tekstur saja", [], "tekstur"],
+	["6 No.2 resolusi 3D 50%", [], "skala"],
+	["7 No.1 tanpa lantai basah", EFEK, "kering"],
 	["8 Ulang no.1 (cek HP panas)", EFEK, ""],
 ]
 
@@ -197,7 +197,7 @@ func _terapkan(susunan: Array) -> void:
 	var cahaya := _cari("Dunia/Pencahayaan")
 	if cahaya:
 		cahaya.set("tanpa_lampu", pilihan == "gelap")
-	RenderingServer.global_shader_parameter_set("mode_uji", 1 if pilihan == "tekstur" else 0)
+	RenderingServer.global_shader_parameter_set("mode_uji", {"tekstur": 1, "kering": 2}.get(pilihan, 0))
 	get_viewport().scaling_3d_scale = 0.5 if pilihan == "skala" else 1.0
 	var dunia := _cari("Dunia") as Node3D
 	if dunia:

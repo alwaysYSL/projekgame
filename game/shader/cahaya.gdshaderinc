@@ -3,8 +3,8 @@
 // Warna dihitung dalam ruang sRGB seperti Python, lalu diubah ke linear tepat sebelum ditulis ke ALBEDO.
 
 // Data lampu dan bayangan diisi oleh skrip/pencahayaan.gd setiap frame:
-// baris 0 = posisi xyz + jangkauan (0 = mati), baris 1 = warna rgb + energi (kedip sudah dihitung di CPU),
-// baris 2 = indeks lampu bergerak, baris 3 = bayangan x, z, rx, rz, baris 4 = kekuatan bayangan,
+// baris 0 = posisi xyz + 1/jangkauan (lampu mati = 1e4, jangkauan praktis 0), baris 1 = warna rgb + energi (kedip sudah dihitung di CPU),
+// baris 2 = indeks lampu bergerak, baris 3 = bayangan x, z, 1/rx, 1/rz, baris 4 = kekuatan bayangan,
 // baris 5 = indeks bayangan bergerak.
 // Grid (grid_aktif): lampu_grid per sel x-z = (awal lampu, jumlah lampu, awal bayangan, jumlah bayangan)
 // di lampu_indeks. Piksel hanya menghitung lampu diam di selnya + lampu bergerak.
@@ -27,11 +27,23 @@ vec3 ke_py(vec3 g) {
 	return vec3(g.x, g.y, -g.z);
 }
 
+// sRGB -> linear. Polinomial derajat 4 yang dicocokkan ke rumus resmi (selisih setelah kembali ke sRGB
+// paling besar 1,6 dari 255, rata-rata 0,3), supaya tidak perlu 3 pow per piksel:
+// pow di GPU HP dihitung unit fungsi khusus yang jauh lebih lambat dari perkalian.
 vec3 ke_linear(vec3 c) {
 	c = max(c, vec3(0.0));
-	vec3 rendah = c / 12.92;
-	vec3 tinggi = pow((c + 0.055) / 1.055, vec3(2.4));
-	return mix(rendah, tinggi, step(vec3(0.04045), c));
+	return c * (0.045970 + c * (0.500733 + c * (0.582287 - 0.125733 * c)));
+}
+
+// x^70 dengan pengkuadratan berulang (8 perkalian, tanpa pow).
+float pangkat70(float x) {
+	float x2 = x * x;
+	float x4 = x2 * x2;
+	float x8 = x4 * x4;
+	float x16 = x8 * x8;
+	float x64 = x16 * x16;
+	x64 *= x64;
+	return x64 * x4 * x2;
 }
 
 // Isi sel grid di titik P: (awal lampu, jumlah lampu, awal bayangan, jumlah bayangan). Di luar grid = kosong.
@@ -50,19 +62,22 @@ int indeks_grid(int k) {
 	return int(texelFetch(lampu_indeks, ivec2(k & 255, k >> 8), 0).r * 255.0 + 0.5);
 }
 
+// Hitungan per lampu dibuat murah untuk GPU HP: jarak dari inversesqrt (bukan length + bagi),
+// jangkauan dikirim sebagai 1/r (perkalian, bukan pembagian), kuadrat sebagai perkalian (bukan pow).
 vec3 satu_lampu(int i, vec3 P, vec3 N, bool billboard) {
 	vec4 a = texelFetch(lampu_data, ivec2(i, 0), 0);
 	vec3 d = a.xyz - P;
-	float r = a.w;
-	float jarak = length(d) + 1e-3;
-	if (jarak >= r) {
+	float d2 = dot(d, d);
+	float ir = a.w;
+	if (d2 * ir * ir >= 1.0) {
 		return vec3(0.0);
 	}
 	vec4 b = texelFetch(lampu_data, ivec2(i, 1), 0);
-	float att = pow(1.0 - jarak / r, 2.0) * b.w;
-	float ndl = dot(N, d / jarak);
+	float inv = inversesqrt(d2 + 1e-6);
+	float t = 1.0 - d2 * inv * ir;
+	float ndl = dot(N, d) * inv;
 	ndl = billboard ? 0.55 + 0.45 * abs(ndl) : clamp(ndl * 0.85 + 0.15, 0.0, 1.0);
-	return att * ndl * b.rgb;
+	return (t * t * b.w * ndl) * b.rgb;
 }
 
 // Cahaya total di titik P dengan normal N. billboard = sprite/papan yang selalu menghadap kamera.
@@ -87,58 +102,26 @@ vec3 cahaya(vec3 P, vec3 N, bool billboard, float t) {
 	return L;
 }
 
-float satu_kilau(int i, vec3 P, vec3 N, vec3 v) {
-	vec4 a = texelFetch(lampu_data, ivec2(i, 0), 0);
-	vec3 d = a.xyz - P;
-	float r = a.w;
-	if (any(greaterThan(abs(d), vec3(r)))) {
-		return 0.0;
-	}
-	float k = texelFetch(lampu_data, ivec2(i, 1), 0).w;
-	float jarak = length(d) + 1e-3;
-	vec3 hv = normalize(d / jarak + v);
-	return pow(clamp(dot(N, hv), 0.0, 1.0), 70.0) * clamp(1.0 - jarak / (r * 1.6), 0.0, 1.0) * k * 2.2;
-}
-
-// Kilau lampu di lantai basah (Blinn-Phong, pangkat 70).
-float spekular(vec3 P, vec3 N, vec3 C, float t) {
-	float s = 0.0;
-	vec3 v = normalize(C - P);
-	if (grid_aktif) {
-		ivec4 g = sel_grid(P);
-		int o = g.x;
-		int n = g.y;
-		for (int j = 0; j < n; j++) {
-			s += satu_kilau(indeks_grid(o + j), P, N, v);
-		}
-		for (int j = 0; j < lampu_dinamis; j++) {
-			s += satu_kilau(int(texelFetch(lampu_data, ivec2(j, 2), 0).r + 0.5), P, N, v);
-		}
-	} else {
-		for (int i = 0; i < lampu_jumlah; i++) {
-			s += satu_kilau(i, P, N, v);
-		}
-	}
-	return s;
-}
-
 // Lantai: cahaya dan kilau basah dalam satu putaran (data tiap lampu dibaca sekali, bukan dua kali).
 void satu_lantai(int i, vec3 P, vec3 N, vec3 v, inout vec3 L, inout float s) {
 	vec4 a = texelFetch(lampu_data, ivec2(i, 0), 0);
 	vec3 d = a.xyz - P;
-	float r = a.w;
-	if (any(greaterThan(abs(d), vec3(r)))) {
+	float ir = a.w;
+	if (any(greaterThan(abs(d) * ir, vec3(1.0)))) {
 		return;
 	}
 	vec4 b = texelFetch(lampu_data, ivec2(i, 1), 0);
-	float jarak = length(d) + 1e-3;
-	vec3 arah = d / jarak;
-	if (jarak < r) {
-		float att = pow(1.0 - jarak / r, 2.0) * b.w;
-		L += att * clamp(dot(N, arah) * 0.85 + 0.15, 0.0, 1.0) * b.rgb;
+	float d2 = dot(d, d);
+	float inv = inversesqrt(d2 + 1e-6);
+	float x = d2 * inv * ir;                 // jarak / jangkauan
+	vec3 arah = d * inv;
+	if (x < 1.0) {
+		float t = 1.0 - x;
+		L += (t * t * b.w * clamp(dot(N, arah) * 0.85 + 0.15, 0.0, 1.0)) * b.rgb;
 	}
-	vec3 hv = normalize(arah + v);
-	s += pow(clamp(dot(N, hv), 0.0, 1.0), 70.0) * clamp(1.0 - jarak / (r * 1.6), 0.0, 1.0) * b.w * 2.2;
+	vec3 h = arah + v;
+	h *= inversesqrt(dot(h, h) + 1e-6);
+	s += pangkat70(clamp(dot(N, h), 0.0, 1.0)) * clamp(1.0 - x * 0.625, 0.0, 1.0) * b.w * 2.2;
 }
 
 // Sama dengan cahaya(P, N, false, t) dan spekular(P, N, C, t) sekaligus.
@@ -166,14 +149,15 @@ vec3 cahaya_lantai(vec3 P, vec3 N, vec3 C, out float s) {
 
 float satu_bayangan(int i, vec3 P) {
 	vec4 s = texelFetch(lampu_data, ivec2(i, 3), 0);
-	float dx = (P.x - s.x) / s.z;
-	float dz = (P.z - s.y) / s.w;
+	float dx = (P.x - s.x) * s.z;            // s.zw = 1/rx, 1/rz
+	float dz = (P.z - s.y) * s.w;
 	float q = dx * dx + dz * dz;
 	if (q >= 1.0) {
 		return 1.0;
 	}
 	float kuat = texelFetch(lampu_data, ivec2(i, 4), 0).x;
-	return 1.0 - pow(1.0 - q, 1.5) * kuat;
+	float w = 1.0 - q;
+	return 1.0 - w * sqrt(w) * kuat;
 }
 
 // Bayangan kontak (elips) di lantai: 1 = terang penuh.

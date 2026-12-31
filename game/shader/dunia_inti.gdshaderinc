@@ -8,7 +8,7 @@
 global uniform sampler2D refleksi : filter_nearest;
 #endif
 global uniform bool refleksi_aktif;
-global uniform int mode_uji;           // diagnosa panel debug: 1 = hanya tekstur (tanpa cahaya, kabut, lantai basah)
+global uniform int mode_uji;           // diagnosa panel debug: 1 = hanya tekstur (tanpa cahaya, kabut, lantai basah), 2 = tanpa lantai basah
 global uniform sampler2D genangan : filter_nearest, repeat_enable;
 
 uniform sampler2D tekstur : filter_nearest, repeat_disable;
@@ -39,11 +39,11 @@ void vertex() {
 	nrm_dunia = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
+// Texel (floor(x), floor(2z)) dengan pengulangan dari sampler (repeat), bukan modulo bilangan bulat
+// (modulo bilangan bulat di GPU HP diemulasi dengan banyak instruksi).
 float peta_genangan(vec3 P) {
-	ivec2 n = ivec2(1800, 800);
-	ivec2 ij = ivec2(int(floor(P.x)), int(floor(P.z * 2.0)));
-	ij = ((ij % n) + n) % n;
-	return texelFetch(genangan, ij, 0).r * 0.85;
+	vec2 ij = floor(vec2(P.x, P.z * 2.0)) + 0.5;
+	return texture(genangan, ij * vec2(1.0 / 1800.0, 1.0 / 800.0)).r * 0.85;
 }
 
 void fragment() {
@@ -71,7 +71,8 @@ void fragment() {
 	vec3 N = jenis == 2 ? vec3(0.0, 0.0, -1.0) : ke_py(nrm_dunia);
 	float kilau = 0.0;
 	vec3 L;
-	if (jenis == 3) {
+	bool lantai_basah = jenis == 3 && mode_uji != 2;
+	if (lantai_basah) {
 		L = cahaya_lantai(P, N, ke_py(CAMERA_POSITION_WORLD), kilau) * bayangan_lantai(P);
 	} else {
 		L = cahaya(P, N, jenis == 2, t);
@@ -102,12 +103,12 @@ void fragment() {
 	}
 	c = mix(c, WARNA_KABUT, kabut(P.z));
 
-	if (jenis == 3) {
+	if (lantai_basah) {
 		vec3 C = ke_py(CAMERA_POSITION_WORLD);
 		float wet = clamp(basah + peta_genangan(P), 0.0, 1.0);
 		vec3 V = C - P;
-		float cosv = abs(V.y) / (length(V) + 1e-6);
-		float fres = clamp(0.42 + 0.58 * pow(1.0 - cosv, 2.0), 0.0, 1.0);
+		float cosv = abs(V.y) * inversesqrt(dot(V, V) + 1e-6);
+		float fres = clamp(0.42 + 0.58 * (1.0 - cosv) * (1.0 - cosv), 0.0, 1.0);
 		float k = wet * fres;
 #ifdef LANTAI
 		if (refleksi_aktif) {

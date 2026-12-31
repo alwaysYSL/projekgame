@@ -65,7 +65,7 @@ func _process(_delta: float) -> void:
 		var k := l.energi
 		if l.kedip > 0.0:
 			k *= 1.0 + l.kedip * (sin(t * 2.3 + py.x) * 0.6 + sin(t * 7.1 + py.z) * 0.4)
-		_gambar.set_pixel(i, 0, Color(py.x, py.y, py.z, r))
+		_gambar.set_pixel(i, 0, Color(py.x, py.y, py.z, 1.0 / r if r > 0.0 else 1e4))   # shader memakai 1/jangkauan
 		_gambar.set_pixel(i, 1, Color(l.warna.r, l.warna.g, l.warna.b, k))
 		if pakai_grid:
 			if _diam_lampu.has(l):
@@ -80,7 +80,7 @@ func _process(_delta: float) -> void:
 		var b := _bayangan[i]
 		var p := b.global_position
 		var kuat := b.kuat if b.is_visible_in_tree() else 0.0
-		_gambar.set_pixel(i, 3, Color(p.x, -p.z, maxf(b.rx, 0.01), maxf(b.rz, 0.01)))
+		_gambar.set_pixel(i, 3, Color(p.x, -p.z, 1.0 / maxf(b.rx, 0.01), 1.0 / maxf(b.rz, 0.01)))
 		_gambar.set_pixel(i, 4, Color(kuat, 0, 0, 0))
 		if pakai_grid:
 			if _diam_bayangan.has(b):

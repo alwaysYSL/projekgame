@@ -156,3 +156,15 @@ Hasil 0.4.7 di HP sama dengan 0.4.6: urutan gambar tidak berpengaruh, dan angka 
 
 - **Format data lampu:** `lampu_data` RGBA float 16 bit (setengah ukuran), `lampu_grid` RGBA8 (awal 16 bit di dua kanal, bayangan menyusul daftar lampu), `lampu_indeks` R8. Tampilan sama (1,6-2,4% piksel beda dari hujan/NPC).
 - **Ukur sebagai diagnosa:** vsync dimatikan selama pengukuran, kolom waktu skrip (penanda `_process` prioritas paling awal sampai panel), dan susunan: tanpa lampu, shader hanya tekstur (`mode_uji = 1`), resolusi 3D 50% (`scaling_3d_scale`), tanpa dunia. Cara membaca: bila resolusi 50% hampir tidak lebih cepat, batasnya bukan jumlah piksel; bila "tanpa dunia" masih lambat, biayanya tetap (UI, layar akhir, sistem); bila skrip besar, CPU.
+
+Hasil 0.4.8 di HP (persimpangan / titik awal): tanpa dunia 17,1 ms dan shader tekstur saja 17,1-17,9 ms, yaitu batas 60 Hz layar (vsync Android tetap aktif). Tanpa lampu 23,6-25,6 ms, dengan lampu 29,6-33,4 ms, resolusi 50% jelas lebih cepat, skrip 1,2-3,6 ms. Kesimpulan: geometri, jumlah objek, efek, dan CPU bukan masalahnya; batasnya hitungan per piksel di shader dunia (sekitar 6-8 ms untuk konversi warna, kabut, lantai basah, dan 6-8 ms untuk lampu).
+
+Perbaikan v4.4 (0.4.9), semua setara secara hitungan dengan versi sebelumnya:
+- `ke_linear`: polinomial derajat 4 (dicocokkan, selisih paling besar 1,6/255 di sRGB) menggantikan 3 `pow` per piksel. `pow`, `exp`, `log`, pembagian, dan `length` di GPU Mali dijalankan unit fungsi khusus yang jauh lebih lambat dari perkalian.
+- Lampu: jarak dari `inversesqrt`, jangkauan dikirim sebagai 1/r (perkalian, bukan bagi), kuadrat sebagai perkalian, kilau `x^70` dengan pengkuadratan berulang.
+- Bayangan: 1/rx, 1/rz dikirim dari CPU, `pow(w, 1.5)` = `w * sqrt(w)`.
+- Peta genangan: modulo bilangan bulat diganti pengulangan sampler.
+- Fresnel: kuadrat sebagai perkalian, `inversesqrt`.
+- Ukur: susunan "tanpa lantai basah" (`mode_uji = 2`) untuk memisahkan biaya lantai dari bangunan.
+
+Tampilan sama (kecerahan rata-rata 40,5 → 40,7 dari 255, selisih per piksel dari hujan/NPC).
