@@ -68,6 +68,7 @@ def bangun():
     S = B.S
     MS = Massa(B)
     fronts = []
+    papan = []                                    # fasad & papan nama: diperiksa MS.periksa_tumpang di akhir
     S.add(kota.skyline_tex(5, (44, 48, 80, 255), 1600, 300), (-1800, 900, 2600), (6400, 0, 0), (0, -1000, 0))
     S.add(kota.skyline_tex(9, (34, 36, 62, 255), 1400, 240, .35), (-1200, 520, 1700), (4800, 0, 0), (0, -540, 0))
     S.front(kota.masjid_tex(), 1500, -10, 1650, s=3.2)
@@ -88,12 +89,22 @@ def bangun():
             gf.ao((0, 0, 12, gf.h), .6, 1)
             gf.ao((68, 0, 80, gf.h), 1, .6)
             B.floor(gf, g0, 60, 0, wet=.35)
+            # rumah di kiri-kanan gang dimulai di belakang blok tetangga depan (yang sudah punya dinding samping
+            # sendiri), supaya tidak menimpa fasad dan papan namanya
+            zl = prev[1] + 170 if prev else 0.0
+            zr = ZF[URUT[k + 1]] + 170 if k + 1 < len(URUT) and URUT[k + 1] in ZF else 0.0
             for j, (a, b, hgt, c) in enumerate(((104, 300, 220, (150, 130, 120, 255)), (300, 460, 180, (120, 140, 150, 255)),
                                                (460, gz, 240, (160, 120, 104, 255)))):
+                a = max(a, zl)
+                if b - a < 20:
+                    continue
                 B.side(kota.gang_side(tx(b - a), tx(hgt), c, 300 + j), g0 - (5 if j % 2 else 0), a, 0, +1)
                 MS.blok(g0 - 150, g0 - (5 if j % 2 else 0), a, b, 0, hgt, c, 310 + j, sides=(False, False), back=False,
                         roof="pelana_z", rh=44, eave=12, roof_col=[(150, 74, 54, 255), (110, 70, 60, 255)][j % 2])
             for j, (a, b, hgt, c) in enumerate(((200, 380, 200, (176, 160, 130, 255)), (380, gz, 230, (130, 120, 110, 255)))):
+                a = max(a, zr)
+                if b - a < 20:
+                    continue
                 B.side(kota.gang_side(tx(b - a), tx(hgt), c, 320 + j), g1 + (5 if j else 0), a, 0, -1)
                 MS.blok(g1 + (5 if j else 0), g1 + 150, a, b, 0, hgt, c, 330 + j, sides=(False, False), back=False,
                         roof="pelana_z" if j else "dak", rh=44, eave=12, extras=("toren",) if not j else ())
@@ -104,7 +115,10 @@ def bangun():
                 B.front(kota.pillar(tx(150), int(px)), px, 0, 106)
                 B.side(kota.pillar(tx(150), int(px) + 1), px + 7 * TX, 106, 0, +1)
                 B.side(kota.pillar(tx(150), int(px) + 2), px, 106, 0, -1)
-            B.front(portal("GG. MAWAR", "RT 07/03"), g0 + 1, 150, 106)
+            pt = portal("GG. MAWAR", "RT 07/03")
+            px_ = g0 + (g1 - g0 - pt.w * TX) / 2                                  # di tengah mulut gang
+            B.front(pt, px_, 150, 106)
+            papan.append((px_, px_ + pt.w * TX, 106, 150, 150 + pt.h * TX, "gang"))
             for j, zz in enumerate((240, 420, 560)):
                 sx, f = (g0, +1) if j % 2 else (g1, -1)
                 B.front(kota.wall_lamp(), sx + f * 8 - 4, 118, zz)
@@ -127,6 +141,7 @@ def bangun():
         B.front(A, x0, y_dasar, z)
         x1 = x0 + A.w * TX
         fronts.append((x0, x1, z))
+        papan.append((x0, x1, z, y_dasar, y_dasar + A.h * TX, nama))
         posisi[nama] = (x0, x1)
         warna = WARNA[nama]
         H = top_of(A)
@@ -136,8 +151,9 @@ def bangun():
             ox0, ox1 = x0 + lx0 * TX, x0 + (lx1 + 1) * TX
             ya, yb = y_dasar + (A.h - 1 - ly1) * TX, y_dasar + (A.h - ly0) * TX
             dalam = 90 if nama in ("ruko_konter", "kelontong", "rumah_makan") else 60
-            B.recess(ox0, ox1, ya, yb, z, z + dalam, d["dalam"], (200, 186, 150, 255), 30 + k,
-                     light=(P((ox0 + ox1) / 2, ya + (yb - ya) * .8, z + dalam * .4), (255, 214, 160), 200, 1.6))
+            B.recess(ox0, ox1, ya, yb, z, z + dalam, d["dalam"], (160, 146, 116, 255), 30 + k,
+                     light=(P((ox0 + ox1) / 2, ya + (yb - ya) * .8, z + dalam * .4), (255, 214, 160), 150,
+                            .7 if nama == "rumah_makan" else .9))
             if nama in ("ruko_konter", "kelontong"):                          # etalase kaca di mulut toko
                 et = kota.etalase(tx(min(ox1 - ox0, 140) * .8))
                 B.front(et, ox0 + 4, 0, z + 14)
@@ -161,6 +177,7 @@ def bangun():
             B.tilt(kan, x0 + 112 * TX, x1 + 2, 96, z - 26, 104, z)
             bs = kota.blade_sign([("LAUNDRY", (30, 110, 170, 255))], (250, 250, 246, 255), None)
             B.front(bs, x1 - 30, 150, z - 34)
+            papan.append((x1 - 30, x1 - 30 + bs.w * TX, z - 34, 150, 150 + bs.h * TX, nama))
             B.light(P(x1 - 10, 150, z - 40), (220, 236, 255), 70, .6)
         if nama == "rumah_makan":
             lx0, ly0, lx1, ly1 = d["lubang"]
@@ -169,7 +186,7 @@ def bangun():
             tenda(B, x0 + 6 * TX, x0 + 108 * TX, (A.h - ly0) * TX - 10, (A.h - ly0) * TX + 4, z, 26, a, b)
             for lx in (x0 + 140 * TX, x0 + 180 * TX):
                 B.front(kota.lampion(), lx, (A.h - ly0) * TX - 34, z - 16)
-                B.light(P(lx + 10, (A.h - ly0) * TX - 38, z - 18), (255, 150, 80), 150, 1.2, .05)
+                B.light(P(lx + 10, (A.h - ly0) * TX - 38, z - 18), (255, 150, 80), 130, .8, .05)
         if nama == "pangkas_rambut":
             tb = BB.tiang_barber()
             px = x0 + 118 * TX
@@ -219,6 +236,7 @@ def bangun():
             tenda(B, x0 + 4, x1 - 4, 98, 110, z, 30, a, b)
             bs = kota.blade_sign([("PRINT", (255, 250, 230, 255))], (200, 40, 40, 255), None)
             B.front(bs, x1 - 34, 160, z - 30)
+            papan.append((x1 - 34, x1 - 34 + bs.w * TX, z - 30, 160, 160 + bs.h * TX, nama))
         if nama == "mushola":                                                 # halaman + tangga + dua tiang lampu
             zh = 104.0
             hal = Art(int(x1 - x0), int(z - zh))
@@ -239,13 +257,14 @@ def bangun():
             for px in (x0 + 20, x1 - 28):
                 B.front(kota.tiang_tex(), px, 0, zh + 4)
                 S.add(kota.lamp_head(), (px - 12, 150, zh - 6), (24, 0, 0), (0, 0, 20), two=True)
-                B.light(P(px, 146, zh), (255, 220, 160), 140, 1.1)
+                B.light(P(px, 146, zh), (255, 220, 160), 120, .7)
         if nama == "kelontong":
             a, b = d["tenda"]
             lx0, ly0, lx1, ly1 = d["lubang"]
             tenda(B, x0 + 2, x1 - 2, (A.h - ly0) * TX - 4, (A.h - ly0) * TX + 22, z, 40, a, b)
             bs = kota.blade_sign([("PULSA", (240, 240, 230, 255)), ("GAS 3KG", (240, 240, 230, 255))], (40, 110, 70, 255), None)
             B.front(bs, x1 - 40, 160, z - 44)
+            papan.append((x1 - 40, x1 - 40 + bs.w * TX, z - 44, 160, 160 + bs.h * TX, nama))
             B.light(P(x1 - 20, 170, z - 46), (120, 255, 170), 60, .5)
         roof = "pelana_x" if d["atap"] == "pelana_x" else "dak"
         # blok bervolume dengan DUA dinding samping berjendela: terlihat saat kamera bergeser, di mana pun
@@ -253,11 +272,11 @@ def bangun():
         MS.blok(x0, x1, z, z + 170, y_dasar, H, warna, 100 + k, front=None, sides=(True, True),
                 roof=roof, rh=50, eave=12, extras=(("toren",) if k % 3 == 0 else ("antena",) if k % 3 == 1 else ()))
         if nama in ("laundry", "pangkas_rambut"):
-            B.light(P((x0 + x1) / 2, 60, z - 20), (220, 236, 255), 180, 1.2)
+            B.light(P((x0 + x1) / 2, 60, z - 20), (220, 236, 255), 150, .7)
         elif nama == "mushola":
-            B.light(P((x0 + x1) / 2, 80, z - 20), (255, 214, 150), 200, 1.3)
+            B.light(P((x0 + x1) / 2, 80, z - 20), (255, 214, 150), 160, .8)
         else:
-            B.light(P((x0 + x1) / 2, 130, z - 30), (255, 200, 140), 150, .9)
+            B.light(P((x0 + x1) / 2, 130, z - 30), (255, 200, 140), 130, .55)
         B.attach.append(P(x0 + 30, min(250, H), z))
         prev = (x1, z, H)
         x0 = x1
@@ -274,7 +293,7 @@ def bangun():
             B.bill(kota.motor_rear((40, 70, 130, 255)), x1 + c * .7, 0, 150)
             for zz, sx, f in ((150, x1, +1), (230, x1 + c, -1)):                 # lampu dinding di kedua sisi lorong
                 B.front(kota.wall_lamp(), sx + f * 8 - 4, 118, zz)
-                B.light(P(sx + f * 14, 112, zz), (255, 196, 120), 150, 1.3, .02)
+                B.light(P(sx + f * 14, 112, zz), (255, 196, 120), 130, 1.0, .02)
             B.front(kota.jemuran_gang(tx(c)), x1, 124, 190, tag="goyang")
             x0 = x1 + c
     xend = x0
@@ -290,6 +309,7 @@ def bangun():
             continue
         zb0 = rb.choice((330, 360, 390))
         hb = rb.choice((330, 370, 410, 450))
+        zb0 = MS.mundur(xb, xb + wb, zb0)          # jangan menembus blok depan yang lebih dalam
         rf = rb.choice(("dak", "dak", "pelana_x", "pelana_z"))
         MS.blok(xb, xb + wb, zb0, zb0 + 140, 0, hb, rb.choice(palette), 500 + int(xb), sides=(True, True), back=False,
                 roof=rf, rh=rb.randint(40, 64), eave=12, roof_col=rb.choice([(130, 66, 50, 255), (100, 60, 52, 255), (84, 84, 96, 255)]),
@@ -354,6 +374,9 @@ def bangun():
     for v, n, zz in (("scoopy_krem", "laundry", 80), ("beat_putih", "mushola", 84)):
         B.bill(MB.parkir(MB.VARIAN[v]), X(n, .45), 0, zz, s=1.0)
     posisi["_akhir"] = (xend, xend)
+    salah = MS.periksa_tumpang(papan)
+    if salah:
+        raise SystemExit("Jalan Pasar: tata letak melanggar aturan tumpang-tindih:\n  " + "\n  ".join(salah))
     return B, posisi
 
 

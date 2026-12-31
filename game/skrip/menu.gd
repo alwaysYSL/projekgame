@@ -6,6 +6,10 @@ class_name Menu
 extends CanvasLayer
 
 const FONT := preload("res://font/PressStart2P-Regular.ttf")
+## Tombol menu (piksel layar dasar 640x360; di HP 720p digambar 2x): tinggi 38 = sekitar 7 mm, mudah disentuh.
+const TOMBOL := Vector2(300, 38)
+const HURUF_TOMBOL := 16
+const JARAK_TOMBOL := 6
 
 @export var pemain: Pemain
 @export var lokasi: Lokasi
@@ -47,7 +51,7 @@ func _ready() -> void:
 	_kotak.add_theme_stylebox_override("panel", gaya)
 	add_child(_kotak)
 	_isi = VBoxContainer.new()
-	_isi.add_theme_constant_override("separation", 5)
+	_isi.add_theme_constant_override("separation", JARAK_TOMBOL)
 	_kotak.add_child(_isi)
 	_kabar = _label("", 8, Color(0.7, 1.0, 0.7))
 	add_child(_kabar)
@@ -70,16 +74,16 @@ func _label(t: String, ukuran: int, warna: Color) -> Label:
 func _tombol(teks: String, aksi: Callable) -> Button:
 	var b := Button.new()
 	b.text = teks
-	b.custom_minimum_size = Vector2(176, 22)
+	b.custom_minimum_size = TOMBOL
 	b.add_theme_font_override("font", _font)
-	b.add_theme_font_size_override("font_size", 8)
+	b.add_theme_font_size_override("font_size", HURUF_TOMBOL)
 	for k in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var s := StyleBoxFlat.new()
 		s.bg_color = {"normal": Color(0.12, 0.13, 0.22), "hover": Color(0.2, 0.22, 0.36), "pressed": Color(0.32, 0.3, 0.2),
 				"focus": Color(0.22, 0.24, 0.4), "disabled": Color(0.08, 0.08, 0.12)}[k]
 		s.border_color = Color(1.0, 0.86, 0.5) if k == "focus" else Color(0.5, 0.52, 0.66)
-		s.set_border_width_all(1)
-		s.set_content_margin_all(4)
+		s.set_border_width_all(2 if k == "focus" else 1)
+		s.set_content_margin_all(6)
 		b.add_theme_stylebox_override(k, s)
 	b.add_theme_color_override("font_focus_color", Color(1.0, 0.9, 0.6))
 	b.add_theme_color_override("font_hover_color", Color(1.0, 0.9, 0.6))
@@ -99,14 +103,15 @@ func _tata_letak() -> void:
 	_kotak.reset_size()
 	var ukuran := _kotak.get_combined_minimum_size()
 	var x := roundf((layar.x - ukuran.x) / 2.0)
-	var y := roundf(layar.y * 0.42)
+	var y := roundf(layar.y * 0.30)
 	if keadaan == "utama":
 		x = roundf(layar.x * 0.08)
-		y = roundf(layar.y * 0.40)
+		y = roundf(layar.y * 0.34)
+	y = clampf(y, 56.0, maxf(56.0, layar.y - ukuran.y - 8.0))      # halaman panjang tetap muat di layar
 	_kotak.position = Vector2(x, y)
-	_judul.position = Vector2(x, y - 62)
-	_sub.position = Vector2(x + 2, y - 30)
-	_kabar.position = Vector2(x, y + ukuran.y + 8)
+	_judul.position = Vector2(x, y - 46)
+	_sub.position = Vector2(x + 2, y - 22)
+	_kabar.position = Vector2(x, minf(y + ukuran.y + 8, layar.y - 12))
 
 
 # ------------------------------------------------------------------ halaman
@@ -131,7 +136,7 @@ func buka_utama() -> void:
 
 
 func buka_jeda() -> void:
-	if keadaan != "":
+	if keadaan != "" or (lokasi and lokasi.sedang_pindah):      # jeda saat layar menggelap: tunggu sampai selesai
 		return
 	keadaan = "jeda"
 	get_tree().paused = true
@@ -229,9 +234,12 @@ func tutup() -> void:
 
 
 ## Main = pemain bisa bergerak, jam berjalan, kontrol sentuh tampil.
+## Menutup menu tidak melepas pemain bila dialog masih terbuka atau sedang pindah lokasi.
 func _atur_main(main: bool) -> void:
 	if pemain:
-		pemain.bisa_gerak = main
+		var dialog := get_parent().get_node_or_null("Dialog") as Dialog
+		var sibuk := (dialog != null and dialog.aktif) or (lokasi != null and lokasi.sedang_pindah)
+		pemain.bisa_gerak = main and not sibuk
 	var w := get_parent().get_node_or_null("Waktu")
 	if w:
 		w.set("jalan", main)

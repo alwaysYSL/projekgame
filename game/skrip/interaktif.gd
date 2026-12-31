@@ -7,8 +7,10 @@ extends Node3D
 @export var id := ""
 ## Jarak x paling jauh dari pemain supaya ikon muncul.
 @export var jarak := 46.0
-## Tinggi ikon di atas titik node (unit dunia).
+## Tinggi ikon di atas titik node (unit dunia). Untuk NPC dihitung ulang dari puncak kepala sprite-nya.
 @export var tinggi_ikon := 100.0
+## Jarak ikon di atas puncak kepala NPC (unit dunia).
+const CELAH_KEPALA := 4.0
 ## Animasi NPC saat diajak bicara (kosong = tidak diganti).
 @export var animasi_bicara := ""
 
@@ -20,6 +22,15 @@ var _balik_asal := false
 
 func _enter_tree() -> void:
 	add_to_group("interaktif")
+
+
+func _ready() -> void:
+	var s := sprite()
+	if s == null or s.lembar != null:
+		return
+	var m: Dictionary = SpriteAnim._meta().get(s.animasi, {})
+	if m.has("atas"):
+		tinggi_ikon = float(m.atas) * s.skala + CELAH_KEPALA
 
 
 func jenis() -> String:

@@ -4,6 +4,11 @@
 	"waktu": {
 		"menit_per_detik": 0.5,
 		"selesai": 29.5,
+		"akhir": [
+			["narasi", "Azan subuh terdengar dari mushola. Hujan sudah reda, jalan masih basah."],
+			["pemain", "Sudah pagi. Malam ini panjang juga."],
+			["narasi", "Malam di kota kecil selesai. Kamu masih bisa berjalan-jalan, atau kembali ke menu utama lewat menu jeda."]
+		],
 		"hujan": [[19.0, 0.85], [20.5, 1.0], [22.5, 0.8], [24.0, 0.55], [25.5, 0.35], [27.0, 0.15], [28.5, 0.0]],
 		"terang": [[19.0, 0.0], [27.5, 0.0], [29.5, 1.0]]
 	},

@@ -46,7 +46,7 @@ func _ready() -> void:
 
 func _tata_letak() -> void:
 	var w := get_viewport().get_visible_rect().size.x
-	_label.position = Vector2(w - 172, 6)
+	_label.position = Vector2(w - 190, 6)             # kanannya menyisakan tempat tombol jeda (44 px)
 	_label.size = Vector2(130, 10)
 
 
@@ -64,6 +64,7 @@ func _process(delta: float) -> void:
 	if _berjalan():
 		var selesai := float(w.get("selesai", 29.5)) * 60.0
 		Status.menit = minf(Status.menit + delta * float(w.get("menit_per_detik", 0.5)), selesai)
+	_cek_selesai(w)
 	var jam := Status.jam()
 	var sasaran := Status.hujan_paksa if Status.hujan_paksa >= 0.0 else Cerita.jadwal(w.get("hujan", []), jam, 1.0)
 	if hujan < 0.0:
@@ -77,6 +78,20 @@ func _process(delta: float) -> void:
 		_jeda_label = 0.25
 		_label.visible = tampil_jam and jalan
 		_label.text = "%s  %s" % [Status.jam_teks(), Status.rupiah(Status.uang)]
+
+
+## Jam mencapai akhir malam (waktu.selesai): sekali saja, tampilkan narasi penutup (waktu.akhir di cerita.json).
+## Sesudahnya jam berhenti di subuh dan pemain tetap bebas berjalan.
+func _cek_selesai(w: Dictionary) -> void:
+	if Status.flag.get("malam_selesai", false) or Status.menit < float(w.get("selesai", 29.5)) * 60.0:
+		return
+	if dialog == null or dialog.aktif or not _berjalan():
+		return
+	var pemain := get_parent().get_node_or_null("Pemain") as Pemain
+	if pemain == null or not pemain.bisa_gerak:
+		return
+	Status.flag["malam_selesai"] = true
+	dialog.narasi(w.get("akhir", []))
 
 
 ## Kirim keadaan ke hujan, suara, percikan, dan shader (hanya bila berubah cukup banyak).

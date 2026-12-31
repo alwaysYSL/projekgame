@@ -6,7 +6,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 84
  },
  "mc_diam_34": {
   "file": "mc_diam_34_6f.png",
@@ -15,7 +16,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 83
  },
  "mc_diam_samping": {
   "file": "mc_diam_samping_4f.png",
@@ -24,7 +26,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 84
  },
  "ibu_payung_jalan": {
   "file": "ibu_payung_jalan_8f.png",
@@ -33,7 +36,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 83
  },
  "pak_rt_duduk": {
   "file": "pak_rt_duduk_2f.png",
@@ -42,7 +46,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 61
  },
  "mbah_jongkok": {
   "file": "mbah_jongkok_1f.png",
@@ -51,7 +56,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 39
  },
  "bu_sari_diam": {
   "file": "bu_sari_diam_2f.png",
@@ -60,7 +66,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 74
  },
  "joko_diam": {
   "file": "joko_diam_2f.png",
@@ -69,7 +76,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 81
  },
  "mas_kacamata_duduk": {
   "file": "mas_kacamata_duduk_1f.png",
@@ -78,7 +86,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 66
  },
  "pemuda_duduk": {
   "file": "pemuda_duduk_1f.png",
@@ -87,7 +96,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 64
  },
  "montir_jongkok": {
   "file": "montir_jongkok_1f.png",
@@ -96,7 +106,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 50
  },
  "anak_diam": {
   "file": "anak_diam_2f.png",
@@ -105,7 +116,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 60
  },
  "gadis_diam": {
   "file": "gadis_diam_2f.png",
@@ -114,7 +126,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 74
  },
  "pengendara": {
   "file": "pengendara_1f.png",
@@ -123,7 +136,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 64
  },
  "bu_sari_melayani": {
   "file": "bu_sari_melayani_10f.png",
@@ -132,7 +146,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 74
  },
  "pak_rt_ngopi": {
   "file": "pak_rt_ngopi_12f.png",
@@ -141,7 +156,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 62
  },
  "mas_kacamata_hp": {
   "file": "mas_kacamata_hp_6f.png",
@@ -150,7 +166,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 65
  },
  "pemuda_makan_mie": {
   "file": "pemuda_makan_mie_8f.png",
@@ -159,7 +176,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 64
  },
  "montir_kunci": {
   "file": "montir_kunci_6f.png",
@@ -168,7 +186,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 50
  },
  "joko_aduk_bakso": {
   "file": "joko_aduk_bakso_8f.png",
@@ -177,7 +196,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 81
  },
  "mbah_kipas": {
   "file": "mbah_kipas_6f.png",
@@ -186,7 +206,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 39
  },
  "anak_bola": {
   "file": "anak_bola_6f.png",
@@ -195,7 +216,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 60
  },
  "gadis_hp": {
   "file": "gadis_hp_6f.png",
@@ -204,7 +226,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 73
  },
  "warga_bapak_00_jalan": {
   "file": "warga_bapak_00_jalan_8f.png",
@@ -213,7 +236,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 91
  },
  "warga_bapak_00_diam": {
   "file": "warga_bapak_00_diam_2f.png",
@@ -222,7 +246,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 91
  },
  "warga_ibu_01_jalan": {
   "file": "warga_ibu_01_jalan_8f.png",
@@ -231,7 +256,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 72
  },
  "warga_ibu_01_diam": {
   "file": "warga_ibu_01_diam_2f.png",
@@ -240,7 +266,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 72
  },
  "warga_pemuda_02_jalan": {
   "file": "warga_pemuda_02_jalan_8f.png",
@@ -249,7 +276,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 92
  },
  "warga_pemuda_02_diam": {
   "file": "warga_pemuda_02_diam_2f.png",
@@ -258,7 +286,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 92
  },
  "warga_pemudi_03_jalan": {
   "file": "warga_pemudi_03_jalan_8f.png",
@@ -267,7 +296,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 80
  },
  "warga_pemudi_03_diam": {
   "file": "warga_pemudi_03_diam_2f.png",
@@ -276,7 +306,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 80
  },
  "warga_anak_04_jalan": {
   "file": "warga_anak_04_jalan_8f.png",
@@ -285,7 +316,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 58
  },
  "warga_anak_04_diam": {
   "file": "warga_anak_04_diam_2f.png",
@@ -294,7 +326,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 58
  },
  "warga_jas_hujan_05_jalan": {
   "file": "warga_jas_hujan_05_jalan_8f.png",
@@ -303,7 +336,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 80
  },
  "warga_jas_hujan_05_diam": {
   "file": "warga_jas_hujan_05_diam_2f.png",
@@ -312,7 +346,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 81
  },
  "warga_kakek_06_jalan": {
   "file": "warga_kakek_06_jalan_8f.png",
@@ -321,7 +356,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 73
  },
  "warga_kakek_06_diam": {
   "file": "warga_kakek_06_diam_2f.png",
@@ -330,7 +366,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 74
  },
  "warga_nenek_07_jalan": {
   "file": "warga_nenek_07_jalan_8f.png",
@@ -339,7 +376,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 70
  },
  "warga_nenek_07_diam": {
   "file": "warga_nenek_07_diam_2f.png",
@@ -348,7 +386,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 70
  },
  "warga_pekerja_08_jalan": {
   "file": "warga_pekerja_08_jalan_8f.png",
@@ -357,7 +396,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 82
  },
  "warga_pekerja_08_diam": {
   "file": "warga_pekerja_08_diam_2f.png",
@@ -366,7 +406,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 82
  },
  "warga_ibu_09_jalan": {
   "file": "warga_ibu_09_jalan_8f.png",
@@ -375,7 +416,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 72
  },
  "warga_ibu_09_diam": {
   "file": "warga_ibu_09_diam_2f.png",
@@ -384,7 +426,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 72
  },
  "warga_pemuda_10_jalan": {
   "file": "warga_pemuda_10_jalan_8f.png",
@@ -393,7 +436,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 84
  },
  "warga_pemuda_10_diam": {
   "file": "warga_pemuda_10_diam_2f.png",
@@ -402,7 +446,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 85
  },
  "warga_bapak_11_jalan": {
   "file": "warga_bapak_11_jalan_8f.png",
@@ -411,7 +456,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 79
  },
  "warga_bapak_11_diam": {
   "file": "warga_bapak_11_diam_2f.png",
@@ -420,7 +466,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 79
  },
  "warga_bapak_12_jalan": {
   "file": "warga_bapak_12_jalan_8f.png",
@@ -429,7 +476,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 89
  },
  "warga_bapak_12_diam": {
   "file": "warga_bapak_12_diam_2f.png",
@@ -438,7 +486,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 89
  },
  "warga_ibu_13_jalan": {
   "file": "warga_ibu_13_jalan_8f.png",
@@ -447,7 +496,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 84
  },
  "warga_ibu_13_diam": {
   "file": "warga_ibu_13_diam_2f.png",
@@ -456,7 +506,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 85
  },
  "warga_pemuda_14_jalan": {
   "file": "warga_pemuda_14_jalan_8f.png",
@@ -465,7 +516,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 80
  },
  "warga_pemuda_14_diam": {
   "file": "warga_pemuda_14_diam_2f.png",
@@ -474,7 +526,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 81
  },
  "warga_pemudi_15_jalan": {
   "file": "warga_pemudi_15_jalan_8f.png",
@@ -483,7 +536,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 71
  },
  "warga_pemudi_15_diam": {
   "file": "warga_pemudi_15_diam_2f.png",
@@ -492,7 +546,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 72
  },
  "warga_anak_16_jalan": {
   "file": "warga_anak_16_jalan_8f.png",
@@ -501,7 +556,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 64
  },
  "warga_anak_16_diam": {
   "file": "warga_anak_16_diam_2f.png",
@@ -510,7 +566,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 64
  },
  "warga_jas_hujan_17_jalan": {
   "file": "warga_jas_hujan_17_jalan_8f.png",
@@ -519,7 +576,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 81
  },
  "warga_jas_hujan_17_diam": {
   "file": "warga_jas_hujan_17_diam_2f.png",
@@ -528,7 +586,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 81
  },
  "warga_kakek_18_jalan": {
   "file": "warga_kakek_18_jalan_8f.png",
@@ -537,7 +596,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 73
  },
  "warga_kakek_18_diam": {
   "file": "warga_kakek_18_diam_2f.png",
@@ -546,7 +606,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 74
  },
  "warga_nenek_19_jalan": {
   "file": "warga_nenek_19_jalan_8f.png",
@@ -555,7 +616,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 68
  },
  "warga_nenek_19_diam": {
   "file": "warga_nenek_19_diam_2f.png",
@@ -564,7 +626,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 68
  },
  "warga_pekerja_20_jalan": {
   "file": "warga_pekerja_20_jalan_8f.png",
@@ -573,7 +636,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 83
  },
  "warga_pekerja_20_diam": {
   "file": "warga_pekerja_20_diam_2f.png",
@@ -582,7 +646,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 83
  },
  "warga_ibu_21_jalan": {
   "file": "warga_ibu_21_jalan_8f.png",
@@ -591,7 +656,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 74
  },
  "warga_ibu_21_diam": {
   "file": "warga_ibu_21_diam_2f.png",
@@ -600,7 +666,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 74
  },
  "warga_pemuda_22_jalan": {
   "file": "warga_pemuda_22_jalan_8f.png",
@@ -609,7 +676,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 80
  },
  "warga_pemuda_22_diam": {
   "file": "warga_pemuda_22_diam_2f.png",
@@ -618,7 +686,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 81
  },
  "warga_bapak_23_jalan": {
   "file": "warga_bapak_23_jalan_8f.png",
@@ -627,7 +696,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 80
  },
  "warga_bapak_23_diam": {
   "file": "warga_bapak_23_diam_2f.png",
@@ -636,7 +706,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 80
  },
  "hansip_jalan": {
   "file": "hansip_jalan_8f.png",
@@ -645,7 +716,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 82
  },
  "hansip_diam": {
   "file": "hansip_diam_2f.png",
@@ -654,7 +726,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 83
  },
  "hansip_kentongan": {
   "file": "hansip_kentongan_6f.png",
@@ -663,7 +736,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 83
  },
  "tukang_parkir_jalan": {
   "file": "tukang_parkir_jalan_8f.png",
@@ -672,7 +746,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 79
  },
  "tukang_parkir_diam": {
   "file": "tukang_parkir_diam_2f.png",
@@ -681,7 +756,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 79
  },
  "tukang_parkir_atur": {
   "file": "tukang_parkir_atur_8f.png",
@@ -690,7 +766,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 79
  },
  "pengamen_diam": {
   "file": "pengamen_diam_2f.png",
@@ -699,7 +776,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 81
  },
  "pengamen_genjreng": {
   "file": "pengamen_genjreng_6f.png",
@@ -708,7 +786,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 81
  },
  "mbok_jamu_jalan": {
   "file": "mbok_jamu_jalan_8f.png",
@@ -717,7 +796,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 71
  },
  "mbok_jamu_diam": {
   "file": "mbok_jamu_diam_2f.png",
@@ -726,7 +806,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 72
  },
  "mbok_jamu_tuang": {
   "file": "mbok_jamu_tuang_8f.png",
@@ -735,7 +816,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 71
  },
  "anak_jas_hujan_jalan": {
   "file": "anak_jas_hujan_jalan_8f.png",
@@ -744,7 +826,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 60
  },
  "anak_jas_hujan_diam": {
   "file": "anak_jas_hujan_diam_2f.png",
@@ -753,7 +836,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 60
  },
  "anak_jas_hujan_lompat": {
   "file": "anak_jas_hujan_lompat_8f.png",
@@ -762,7 +846,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 69
  },
  "pak_haji_jalan": {
   "file": "pak_haji_jalan_8f.png",
@@ -771,7 +856,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 87
  },
  "pak_haji_diam": {
   "file": "pak_haji_diam_2f.png",
@@ -780,7 +866,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 87
  },
  "nenek_tongkat_jalan": {
   "file": "nenek_tongkat_jalan_8f.png",
@@ -789,7 +876,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 64
  },
  "nenek_tongkat_diam": {
   "file": "nenek_tongkat_diam_2f.png",
@@ -798,7 +886,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 64
  },
  "ojol_jalan": {
   "file": "ojol_jalan_8f.png",
@@ -807,7 +896,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 10,
-  "loop": true
+  "loop": true,
+  "atas": 84
  },
  "ojol_diam": {
   "file": "ojol_diam_2f.png",
@@ -816,7 +906,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 84
  },
  "ojol_telepon": {
   "file": "ojol_telepon_6f.png",
@@ -825,7 +916,8 @@
   "frame_h": 92,
   "telapak_y": 89,
   "fps": 4,
-  "loop": true
+  "loop": true,
+  "atas": 84
  },
  "burung_sangkar": {
   "file": "burung_sangkar_8f.png",
@@ -834,7 +926,8 @@
   "frame_h": 14,
   "telapak_y": 13,
   "fps": 3,
-  "loop": true
+  "loop": true,
+  "atas": 14
  },
  "motor_activa_biru_samping": {
   "file": "motor_activa_biru_samping_8f.png",
@@ -843,7 +936,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 12,
-  "loop": true
+  "loop": true,
+  "atas": 85
  },
  "motor_activa_biru_depan": {
   "file": "motor_activa_biru_depan_4f.png",
@@ -852,7 +946,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_activa_biru_34": {
   "file": "motor_activa_biru_34_4f.png",
@@ -861,7 +956,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_activa_biru_34_belakang": {
   "file": "motor_activa_biru_34_belakang_4f.png",
@@ -870,7 +966,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_activa_biru_belakang": {
   "file": "motor_activa_biru_belakang_4f.png",
@@ -879,7 +976,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_activa_biru_parkir": {
   "file": "motor_activa_biru_parkir_1f.png",
@@ -888,7 +986,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 74
  },
  "motor_activa_abu_samping": {
   "file": "motor_activa_abu_samping_8f.png",
@@ -897,7 +996,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 12,
-  "loop": true
+  "loop": true,
+  "atas": 86
  },
  "motor_activa_abu_depan": {
   "file": "motor_activa_abu_depan_4f.png",
@@ -906,7 +1006,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_activa_abu_34": {
   "file": "motor_activa_abu_34_4f.png",
@@ -915,7 +1016,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_activa_abu_34_belakang": {
   "file": "motor_activa_abu_34_belakang_4f.png",
@@ -924,7 +1026,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_activa_abu_belakang": {
   "file": "motor_activa_abu_belakang_4f.png",
@@ -933,7 +1036,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_activa_abu_parkir": {
   "file": "motor_activa_abu_parkir_1f.png",
@@ -942,7 +1046,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 74
  },
  "motor_scoopy_krem_samping": {
   "file": "motor_scoopy_krem_samping_8f.png",
@@ -951,7 +1056,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 12,
-  "loop": true
+  "loop": true,
+  "atas": 86
  },
  "motor_scoopy_krem_depan": {
   "file": "motor_scoopy_krem_depan_4f.png",
@@ -960,7 +1066,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_scoopy_krem_34": {
   "file": "motor_scoopy_krem_34_4f.png",
@@ -969,7 +1076,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_scoopy_krem_34_belakang": {
   "file": "motor_scoopy_krem_34_belakang_4f.png",
@@ -978,7 +1086,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_scoopy_krem_belakang": {
   "file": "motor_scoopy_krem_belakang_4f.png",
@@ -987,7 +1096,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_scoopy_krem_parkir": {
   "file": "motor_scoopy_krem_parkir_1f.png",
@@ -996,7 +1106,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 75
  },
  "motor_scoopy_mint_samping": {
   "file": "motor_scoopy_mint_samping_8f.png",
@@ -1005,7 +1116,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 12,
-  "loop": true
+  "loop": true,
+  "atas": 86
  },
  "motor_scoopy_mint_depan": {
   "file": "motor_scoopy_mint_depan_4f.png",
@@ -1014,7 +1126,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_scoopy_mint_34": {
   "file": "motor_scoopy_mint_34_4f.png",
@@ -1023,7 +1136,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_scoopy_mint_34_belakang": {
   "file": "motor_scoopy_mint_34_belakang_4f.png",
@@ -1032,7 +1146,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_scoopy_mint_belakang": {
   "file": "motor_scoopy_mint_belakang_4f.png",
@@ -1041,7 +1156,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_scoopy_mint_parkir": {
   "file": "motor_scoopy_mint_parkir_1f.png",
@@ -1050,7 +1166,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 75
  },
  "motor_listrik_merah_samping": {
   "file": "motor_listrik_merah_samping_8f.png",
@@ -1059,7 +1176,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 12,
-  "loop": true
+  "loop": true,
+  "atas": 85
  },
  "motor_listrik_merah_depan": {
   "file": "motor_listrik_merah_depan_4f.png",
@@ -1068,7 +1186,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_listrik_merah_34": {
   "file": "motor_listrik_merah_34_4f.png",
@@ -1077,7 +1196,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_listrik_merah_34_belakang": {
   "file": "motor_listrik_merah_34_belakang_4f.png",
@@ -1086,7 +1206,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_listrik_merah_belakang": {
   "file": "motor_listrik_merah_belakang_4f.png",
@@ -1095,7 +1216,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_listrik_merah_parkir": {
   "file": "motor_listrik_merah_parkir_1f.png",
@@ -1104,7 +1226,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 74
  },
  "motor_listrik_putih_samping": {
   "file": "motor_listrik_putih_samping_8f.png",
@@ -1113,7 +1236,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 12,
-  "loop": true
+  "loop": true,
+  "atas": 85
  },
  "motor_listrik_putih_depan": {
   "file": "motor_listrik_putih_depan_4f.png",
@@ -1122,7 +1246,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_listrik_putih_34": {
   "file": "motor_listrik_putih_34_4f.png",
@@ -1131,7 +1256,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_listrik_putih_34_belakang": {
   "file": "motor_listrik_putih_34_belakang_4f.png",
@@ -1140,7 +1266,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_listrik_putih_belakang": {
   "file": "motor_listrik_putih_belakang_4f.png",
@@ -1149,7 +1276,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_listrik_putih_parkir": {
   "file": "motor_listrik_putih_parkir_1f.png",
@@ -1158,7 +1286,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 74
  },
  "motor_beat_putih_samping": {
   "file": "motor_beat_putih_samping_8f.png",
@@ -1167,7 +1296,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 12,
-  "loop": true
+  "loop": true,
+  "atas": 86
  },
  "motor_beat_putih_depan": {
   "file": "motor_beat_putih_depan_4f.png",
@@ -1176,7 +1306,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_beat_putih_34": {
   "file": "motor_beat_putih_34_4f.png",
@@ -1185,7 +1316,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_beat_putih_34_belakang": {
   "file": "motor_beat_putih_34_belakang_4f.png",
@@ -1194,7 +1326,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_beat_putih_belakang": {
   "file": "motor_beat_putih_belakang_4f.png",
@@ -1203,7 +1336,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_beat_putih_parkir": {
   "file": "motor_beat_putih_parkir_1f.png",
@@ -1212,7 +1346,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 72
  },
  "motor_beat_hitam_samping": {
   "file": "motor_beat_hitam_samping_8f.png",
@@ -1221,7 +1356,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 12,
-  "loop": true
+  "loop": true,
+  "atas": 85
  },
  "motor_beat_hitam_depan": {
   "file": "motor_beat_hitam_depan_4f.png",
@@ -1230,7 +1366,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_beat_hitam_34": {
   "file": "motor_beat_hitam_34_4f.png",
@@ -1239,7 +1376,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_beat_hitam_34_belakang": {
   "file": "motor_beat_hitam_34_belakang_4f.png",
@@ -1248,7 +1386,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_beat_hitam_belakang": {
   "file": "motor_beat_hitam_belakang_4f.png",
@@ -1257,7 +1396,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_beat_hitam_parkir": {
   "file": "motor_beat_hitam_parkir_1f.png",
@@ -1266,7 +1406,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 72
  },
  "motor_maxi_hitam_samping": {
   "file": "motor_maxi_hitam_samping_8f.png",
@@ -1275,7 +1416,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 12,
-  "loop": true
+  "loop": true,
+  "atas": 85
  },
  "motor_maxi_hitam_depan": {
   "file": "motor_maxi_hitam_depan_4f.png",
@@ -1284,7 +1426,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_maxi_hitam_34": {
   "file": "motor_maxi_hitam_34_4f.png",
@@ -1293,7 +1436,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_maxi_hitam_34_belakang": {
   "file": "motor_maxi_hitam_34_belakang_4f.png",
@@ -1302,7 +1446,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_maxi_hitam_belakang": {
   "file": "motor_maxi_hitam_belakang_4f.png",
@@ -1311,7 +1456,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_maxi_hitam_parkir": {
   "file": "motor_maxi_hitam_parkir_1f.png",
@@ -1320,7 +1466,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 74
  },
  "motor_maxi_abu_samping": {
   "file": "motor_maxi_abu_samping_8f.png",
@@ -1329,7 +1476,8 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 12,
-  "loop": true
+  "loop": true,
+  "atas": 85
  },
  "motor_maxi_abu_depan": {
   "file": "motor_maxi_abu_depan_4f.png",
@@ -1338,7 +1486,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_maxi_abu_34": {
   "file": "motor_maxi_abu_34_4f.png",
@@ -1347,7 +1496,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_maxi_abu_34_belakang": {
   "file": "motor_maxi_abu_34_belakang_4f.png",
@@ -1356,7 +1506,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_maxi_abu_belakang": {
   "file": "motor_maxi_abu_belakang_4f.png",
@@ -1365,7 +1516,8 @@
   "frame_h": 88,
   "telapak_y": 87,
   "fps": 8,
-  "loop": true
+  "loop": true,
+  "atas": 88
  },
  "motor_maxi_abu_parkir": {
   "file": "motor_maxi_abu_parkir_1f.png",
@@ -1374,6 +1526,7 @@
   "frame_h": 86,
   "telapak_y": 85,
   "fps": 0,
-  "loop": true
+  "loop": true,
+  "atas": 74
  }
 }

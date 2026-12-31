@@ -9,6 +9,8 @@ Dipakai oleh kota.py lewat Builder.front + Builder.recess saat integrasi.
 """
 import random
 
+from PIL import ImageDraw
+
 
 import kota as K
 import tekstur as T
@@ -45,7 +47,7 @@ def _hp(A, x, y, c):
 # ---------------------------------------------------------------- 1. ruko konter HP
 def ruko_konter():
     w, h = 196, 214
-    c = (188, 190, 196, 255)
+    c = (160, 162, 170, 255)
     A = wall(w, h, c, 101)
     parapet(A, w, c)
     window(A, 18, 30, 56, 40, True, frame=(90, 96, 106), curtain=(80, 120, 160, 255), bars=False, seed=7)
@@ -99,10 +101,10 @@ def laundry():
     lub = (x0, y0, x1, y1)
     hole(A, list(lub))
     D = Art(x1 - x0 + 1, y1 - y0 + 1)
-    D.rect([0, 0, D.w, D.h], (210, 236, 240, 255), 130)
+    D.rect([0, 0, D.w, D.h], (150, 174, 184, 255), 100)
     for i in range(4):
         mx = 3 + i * 25
-        D.rect([mx, 20, mx + 21, D.h - 1], (236, 236, 232, 255), 120)
+        D.rect([mx, 20, mx + 21, D.h - 1], (196, 196, 192, 255), 90)
         D.ell([mx + 3, 28, mx + 18, 43], (80, 90, 110, 255), 100)
         D.ell([mx + 5, 30, mx + 16, 41], (120, 170, 220, 255), 150)
         D.rect([mx + 3, 22, mx + 9, 24], (60, 60, 70, 255), 80)
@@ -111,7 +113,7 @@ def laundry():
                random.Random(i).choice([(240, 180, 200), (180, 220, 240), (250, 240, 200)]) + (255,), 120)
     D.rect([30, 0, 70, 1], (255, 255, 255, 255), 255)
     door(A, 124, 132, 34, 68, (210, 220, 226, 255), "besi")
-    A.rect([128, 140, 154, 170], (210, 236, 240, 255), 150)
+    A.rect([128, 140, 154, 170], (150, 174, 184, 255), 110)
     meter(A, 150, 104)
     return dict(depan=A, dalam=D, lubang=lub, atap="dak", nama="Laundry kiloan",
                 jemuran=((24, (220, 80, 80)), (42, (240, 230, 220)), (60, (80, 120, 200)), (104, (240, 200, 60)),
@@ -123,7 +125,7 @@ def rumah_makan():
     w, h = 214, 196
     top = 46                                                            # ruang ornamen gonjong di atas
     A = Art(w, h + top)
-    c = (226, 206, 160, 255)
+    c = (172, 152, 116, 255)
     body = wall(w, h, c, 103)
     parapet(body, w, mul(c, .9))
     A.paste(body, 0, top)
@@ -143,27 +145,27 @@ def rumah_makan():
     # etalase lauk bertumpuk
     ex0, ey0, ex1, ey1 = 12, top + 74, 104, top + 136
     A.rect([ex0 - 3, ey0 - 3, ex1 + 3, ey1 + 30], (120, 60, 40, 255))
-    A.rect([ex0, ey0, ex1, ey1], (250, 230, 190, 255), 170)
+    A.rect([ex0, ey0, ex1, ey1], (184, 162, 124, 255), 100)
     r = random.Random(11)
     lauk = [(150, 60, 30), (200, 120, 40), (230, 180, 60), (120, 40, 30), (80, 120, 50), (210, 90, 50)]
     for row, y in enumerate((ey1 - 8, ey1 - 20, ey1 - 32, ey1 - 44)):
         for k in range(5 - row):
             x = ex0 + 6 + row * 8 + k * 17
-            A.ell([x, y, x + 14, y + 6], (240, 240, 236, 255), 160)
-            A.ell([x + 2, y - 2, x + 12, y + 3], r.choice(lauk) + (255,), 150)
-    A.line([(ex0 + 2, ey0 + 2), (ex0 + 30, ey1 - 2)], (255, 255, 250, 255), g=220)
+            A.ell([x, y, x + 14, y + 6], (214, 212, 206, 255), 110)
+            A.ell([x + 2, y - 2, x + 12, y + 3], r.choice(lauk) + (255,), 100)
+    A.line([(ex0 + 2, ey0 + 2), (ex0 + 30, ey1 - 2)], (240, 236, 226, 255), g=150)
     A.rect([ex0, ey1 + 4, ex1, ey1 + 26], (150, 80, 50, 255))
     T.poster(A, ex0 + 30, ey1 + 8, 21)
     lub = (114, top + 74, 204, h + top - 1)
     hole(A, list(lub))
     D = Art(90, h - 74)
-    D.rect([0, 0, 90, D.h], (236, 214, 170, 255), 110)
+    D.rect([0, 0, 90, D.h], (146, 124, 92, 255), 60)
     for x in (8, 50):                                                   # meja + kursi
         D.rect([x, D.h - 40, x + 32, D.h - 36], (130, 80, 50, 255), 60)
         D.rect([x + 2, D.h - 36, x + 4, D.h - 18], (100, 60, 40, 255), 40)
         D.rect([x + 28, D.h - 36, x + 30, D.h - 18], (100, 60, 40, 255), 40)
         D.ell([x + 6, D.h - 44, x + 14, D.h - 40], (240, 240, 236, 255), 120)
-    D.rect([10, 10, 80, 40], (200, 180, 140, 255), 80)
+    D.rect([10, 10, 80, 40], (170, 150, 112, 255), 50)
     D.text(45, 18, "HALAL", (40, 120, 60, 255), T.FB, g=120)
     D.rect([30, 0, 60, 1], (255, 250, 230, 255), 255)
     return dict(depan=A, dalam=D, lubang=lub, atap="dak", nama="Rumah makan Minang (gonjong)",
@@ -238,7 +240,7 @@ def rumah_teras():
 # ---------------------------------------------------------------- 6. fotokopi & ATK
 def fotokopi():
     w, h = 160, 190
-    c = (236, 220, 120, 255)
+    c = (196, 180, 96, 255)
     A = wall(w, h, c, 106)
     parapet(A, w, c)
     window(A, 20, 26, 40, 34, False, seed=41)
@@ -268,7 +270,7 @@ def mushola():
     w, h = 190, 150
     top = 60
     A = Art(w, h + top)
-    c = (236, 236, 228, 255)
+    c = (196, 196, 190, 255)
     A.paste(wall(w, h, c, 107, moss=True), 0, top)
     hijau = (40, 120, 80, 255)
     A.d.pieslice([60, top - 50, 130, top + 20], 180, 360, fill=hijau)       # kubah
@@ -344,5 +346,25 @@ def balkon_tex(w):
     return A
 
 
+# Kecerahan disamakan dengan Gang Melati (rata-rata luminans pratinjau sekitar 0,2): emisi ruang dalam dan fasad
+# diredupkan, warna dinding yang sangat terang diturunkan sedikit.
+EMISI_DALAM = .45
+EMISI_DEPAN = .7
+
+
+def _redup(fungsi):
+    def f():
+        d = fungsi()
+        for kunci, k in (("dalam", EMISI_DALAM), ("depan", EMISI_DEPAN)):
+            A = d.get(kunci)
+            if A is not None:
+                A.e = A.e.point(lambda v: int(v * k))
+                A.de = ImageDraw.Draw(A.e)
+        return d
+    f.__name__ = fungsi.__name__
+    return f
+
+
 BANGUNAN = dict(ruko_konter=ruko_konter, laundry=laundry, rumah_makan=rumah_makan, pangkas_rambut=pangkas_rambut,
                 rumah_teras=rumah_teras, fotokopi=fotokopi, mushola=mushola, kelontong=kelontong)
+BANGUNAN = {k: _redup(v) for k, v in BANGUNAN.items()}

@@ -41,6 +41,16 @@ def flip(im):
 
 
 # ---------------------------------------------------------------- pemeran
+def _atas(frames, fh):
+    """Tinggi piksel tertinggi yang terisi (kepala/payung) diukur dari dasar frame, untuk letak ikon bicara."""
+    top = fh
+    for f in frames:
+        kotak = f.getchannel("A").getbbox()
+        if kotak:
+            top = min(top, kotak[1])
+    return fh - top
+
+
 def make_cast():
     C = K.cast()
     mc_walk = [K.person(K.MC, "walk", 2 * math.pi * i / 8) for i in range(8)]
@@ -76,7 +86,8 @@ def make_cast():
         fn = f"{name}_{len(frames)}f.png"
         save_sheet(frames, GAME / "karakter" / fn)
         meta[name] = dict(file=fn, frames=len(frames), frame_w=K.FW, frame_h=K.FH, telapak_y=K.FOOT,
-                          fps=10 if "jalan" in name else (4 if len(frames) > 1 else 0), loop=True)
+                          fps=10 if "jalan" in name else (4 if len(frames) > 1 else 0), loop=True,
+                          atas=_atas(frames, K.FH))
     for name, (frames, fps) in lain.items():
         fn = f"{name}_{len(frames)}f.png"
         fw, fh = frames[0].w, frames[0].h
@@ -88,7 +99,8 @@ def make_cast():
         col.save(GAME / "karakter" / fn)
         if emi.getbbox():
             emi.save(GAME / "karakter" / fn.replace(".png", "_emisi.png"))
-        meta[name] = dict(file=fn, frames=len(frames), frame_w=fw, frame_h=fh, telapak_y=fh - 1, fps=fps, loop=True)
+        meta[name] = dict(file=fn, frames=len(frames), frame_w=fw, frame_h=fh, telapak_y=fh - 1, fps=fps, loop=True,
+                          atas=_atas([a.im for a in frames], fh))
         sp[name] = [a.im for a in frames]
     (GAME / "karakter" / "animasi.json").write_text(json.dumps(meta, indent=1))
     for imp in (GAME / "karakter").glob("*.png.import"):     # .import yatim (gambarnya sudah tidak dibuat)

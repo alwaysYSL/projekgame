@@ -80,15 +80,64 @@ func _uji() -> void:
 	_cek("lokasi awal gang", lok.aktif == "gang" and _adegan.has_node("Dunia"))
 	var uang0 := Status.uang
 
-	# --- Bu Sari: pilihan beli teh
+	# --- penanda pintu ke Jalan Pasar tampil walau pintunya jauh di luar layar
+	await _tunggu(3)
+	var layar := root.get_visible_rect().size
+	var pn: Control = d._penanda[0] if d._penanda.size() > 0 else null
+	_cek("penanda pintu tampil di layar", pn != null and pn.visible and pn.position.x >= 0.0
+			and pn.position.x + pn.size.x <= layar.x and (pn.get_child(0) as Label).text == "Jalan Pasar >")
+	await _foto("cerita_penanda")
+
+	# --- NPC jauh di belakang (anak di gang samping, z 300) tidak bisa diajak bicara walau sejajar
+	var anak := _titik("anak")
+	pemain.position.x = anak.global_position.x
+	await _tunggu(3)
+	_cek("NPC jauh di belakang tidak terjangkau", d.skor(anak) == INF and d._sasaran != anak)
+
+	# --- dua NPC dekat: yang di depan arah hadap pemain yang dipilih
+	var ibu_p := _adegan.get_node_or_null("Pejalan_00_ibu_payung") as Node3D
+	var sari := _titik("bu_sari")
+	if ibu_p:
+		var kec0: float = ibu_p.get("kecepatan")
+		ibu_p.set("kecepatan", 0.0)
+		ibu_p.position.x = sari.global_position.x + 30.0
+		pemain.position.x = sari.global_position.x + 15.0
+		pemain.arah = 1.0
+		d._sasaran = null
+		await _tunggu(3)
+		_cek("dua NPC: pilih yang di depan (kanan)", d._sasaran != null and d._sasaran.id == "ibu_payung")
+		pemain.arah = -1.0
+		d._sasaran = null
+		await _tunggu(3)
+		_cek("dua NPC: pilih yang di depan (kiri)", d._sasaran == sari)
+		await _foto("cerita_dua_npc")
+		ibu_p.set("kecepatan", kec0)
+		ibu_p.position.x = 600.0
+	_cek("ikon bicara dekat kepala", sari.tinggi_ikon > 60.0 and sari.tinggi_ikon < 95.0)
+
+	# --- Bu Sari: pilihan beli teh (sentuh: menyala saat ditekan, dipilih saat jari diangkat di tombol yang sama)
 	_cek("dialog Bu Sari terbuka", await _bicara("bu_sari"))
 	await _lewati(d)
 	_cek("pilihan muncul", d._pilih == 0 and d._pilihan.size() == 2)
+	var o0: Control = d._opsi[0]
+	var o1: Control = d._opsi[1]
+	_cek("pilihan di atas kotak dialog, rata kanan", o1.position.y + o1.size.y < d._kotak.position.y
+			and absf(o0.position.x + o0.size.x - (d._kotak.position.x + d._kotak.size.x)) < 1.0
+			and o0.size.y >= 30.0)
+	await _tunggu(20)
 	await _foto("cerita_pilihan")
+	var tengah1 := o1.position + o1.size / 2.0
+	d.ketuk(tengah1, true)
+	_cek("sentuh menyalakan pilihan", d._pilih == 1)
+	d.ketuk(Vector2(10, 10), false)
+	_cek("jari lepas di luar: belum memilih", d._pilih == 1 and d.aktif)
+	d.ketuk(Vector2(10, 10), true)
+	_cek("sentuh di luar tombol tidak memilih", d._pilih == 1)
 	d._geser_pilihan(1)
-	_cek("geser pilihan", d._pilih == 1)
-	d._geser_pilihan(-1)
-	d.tekan()
+	_cek("geser pilihan", d._pilih == 0)
+	var tengah0 := o0.position + o0.size / 2.0
+	d.ketuk(tengah0, true)
+	d.ketuk(tengah0, false)
 	await _tunggu(2)
 	await _lewati(d)
 	_cek("dialog selesai", not d.aktif and pemain.bisa_gerak)
@@ -165,6 +214,12 @@ func _uji() -> void:
 	await _tunggu(10)
 	_cek("fajar menerangi suasana", waktu.terang > 0.5 and waktu._terang_lalu > 0.5)
 	await _foto("cerita_subuh")
+	waktu.majukan(29.6 * 60.0 - Status.menit)
+	await _tunggu(5)
+	_cek("penutup malam tampil", d.aktif and d._lawan == null and Status.flag.get("malam_selesai", false))
+	await _foto("cerita_penutup")
+	await _lewati(d)
+	_cek("penutup malam selesai", not d.aktif and pemain.bisa_gerak)
 	Status.hujan_paksa = 1.0
 	waktu.majukan(0.0)
 	await _tunggu(3)
@@ -189,6 +244,13 @@ func _uji() -> void:
 
 	# --- menu jeda dan preset kualitas
 	var menu: Menu = _adegan.get_node("Menu")
+	_cek("dialog Mbah terbuka lagi", await _bicara("mbah"))
+	menu.buka_jeda()
+	await _tunggu(2)
+	menu.tutup()
+	await _tunggu(2)
+	_cek("tutup jeda saat dialog: pemain tetap diam", d.aktif and not pemain.bisa_gerak)
+	await _lewati(d)
 	menu.buka_jeda()
 	await _tunggu(3)
 	_cek("jeda menghentikan adegan", paused and menu.keadaan == "jeda")

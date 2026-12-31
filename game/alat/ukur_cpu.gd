@@ -31,8 +31,6 @@ func _initialize() -> void:
 	Engine.max_fps = 0
 	var adegan: Node = load("res://adegan/utama.tscn").instantiate()
 	root.add_child(adegan)
-	if _lokasi != "" and adegan.has_node("Lokasi"):
-		adegan.get_node("Lokasi").pasang(_lokasi)
 	var awal := Penanda.new()
 	awal.process_priority = -1000000
 	awal.aksi = func() -> void: _mulai = Time.get_ticks_usec()
@@ -45,6 +43,8 @@ func _initialize() -> void:
 
 
 func _jalan(adegan: Node) -> void:
+	if _lokasi != "" and adegan.has_node("Lokasi"):        # sesudah _ready Utama (yang memasang lokasi awal)
+		adegan.get_node("Lokasi").pasang(_lokasi)
 	var kam := adegan.get_node("Kamera")
 	var pemain := adegan.get_node("Pemain") as Node3D
 	pemain.process_mode = Node.PROCESS_MODE_DISABLED
@@ -55,7 +55,7 @@ func _jalan(adegan: Node) -> void:
 			vps.append((v as SubViewport).get_viewport_rid())
 	for v in vps:
 		RenderingServer.viewport_set_measure_render_time(v, true)
-	print("UKURCPU layar ", root.get_visible_rect().size)
+	print("UKURCPU layar ", root.get_visible_rect().size, " lokasi ", DataJalan.lokasi)
 	print("UKURCPU     x  draw  objek  segitiga  cpu_render  skrip   frame (ms)")
 	for x in _xs:
 		pemain.global_position.x = x

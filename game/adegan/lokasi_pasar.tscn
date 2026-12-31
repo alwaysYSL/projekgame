@@ -9,12 +9,12 @@
 [ext_resource type="Script" path="res://skrip/lampu.gd" id="7_16g3c"]
 [ext_resource type="AudioStream" path="res://suara/motor_lewat.ogg" id="8_gfluk"]
 
-[node name="Lokasi_pasar" type="Node3D" unique_id=1976915772]
+[node name="Lokasi_pasar" type="Node3D" unique_id=1038389280]
 metadata/bidang_pantul = "res://adegan/pasar/bidang_pantul.scn"
 
-[node name="Dunia" parent="." unique_id=1120862054 instance=ExtResource("1_50j00")]
+[node name="Dunia" parent="." unique_id=302871469 instance=ExtResource("1_50j00")]
 
-[node name="Pejalan_00_warga_anak_04" type="Node3D" parent="." unique_id=554976282]
+[node name="Pejalan_00_warga_anak_04" type="Node3D" parent="." unique_id=1178440913]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -94.1, 0, 0)
 script = ExtResource("2_6iaay")
 kecepatan = 32.0
@@ -23,20 +23,20 @@ x_mulai = 2148.4
 x_akhir = -360.0
 animasi_diam = "warga_anak_04_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_00_warga_anak_04" unique_id=540537099]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_00_warga_anak_04" unique_id=662854909]
 script = ExtResource("3_r0cwe")
 animasi = "warga_anak_04_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_00_warga_anak_04" unique_id=2124140801]
+[node name="Bayangan" type="Node3D" parent="Pejalan_00_warga_anak_04" unique_id=1913510814]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_00_warga_anak_04" unique_id=787086414]
+[node name="Interaksi" type="Node3D" parent="Pejalan_00_warga_anak_04" unique_id=625085548]
 script = ExtResource("5_t17c0")
 id = "warga_anak_04"
 
-[node name="Pejalan_01_warga_anak_16" type="Node3D" parent="." unique_id=1462936568]
+[node name="Pejalan_01_warga_anak_16" type="Node3D" parent="." unique_id=210352613]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.7, 0, -12)
 script = ExtResource("2_6iaay")
 kecepatan = 36.0
@@ -45,20 +45,20 @@ x_mulai = -360.0
 x_akhir = 2148.4
 animasi_diam = "warga_anak_16_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_01_warga_anak_16" unique_id=429430464]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_01_warga_anak_16" unique_id=1486191023]
 script = ExtResource("3_r0cwe")
 animasi = "warga_anak_16_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_01_warga_anak_16" unique_id=232314073]
+[node name="Bayangan" type="Node3D" parent="Pejalan_01_warga_anak_16" unique_id=605247503]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_01_warga_anak_16" unique_id=1931235627]
+[node name="Interaksi" type="Node3D" parent="Pejalan_01_warga_anak_16" unique_id=1803517710]
 script = ExtResource("5_t17c0")
 id = "warga_anak_16"
 
-[node name="Pejalan_02_warga_bapak_00" type="Node3D" parent="." unique_id=572002112]
+[node name="Pejalan_02_warga_bapak_00" type="Node3D" parent="." unique_id=1946059384]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 169.4, 0, 8)
 script = ExtResource("2_6iaay")
 kecepatan = 40.0
@@ -67,20 +67,20 @@ x_mulai = 2148.4
 x_akhir = -360.0
 animasi_diam = "warga_bapak_00_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_02_warga_bapak_00" unique_id=20753203]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_02_warga_bapak_00" unique_id=784350158]
 script = ExtResource("3_r0cwe")
 animasi = "warga_bapak_00_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_02_warga_bapak_00" unique_id=479851840]
+[node name="Bayangan" type="Node3D" parent="Pejalan_02_warga_bapak_00" unique_id=2024656035]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_02_warga_bapak_00" unique_id=148547995]
+[node name="Interaksi" type="Node3D" parent="Pejalan_02_warga_bapak_00" unique_id=1996840885]
 script = ExtResource("5_t17c0")
 id = "warga_bapak_00"
 
-[node name="Pejalan_03_warga_bapak_11" type="Node3D" parent="." unique_id=1142687356]
+[node name="Pejalan_03_warga_bapak_11" type="Node3D" parent="." unique_id=269959651]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 301.2, 0, -24)
 script = ExtResource("2_6iaay")
 kecepatan = 32.0
@@ -89,20 +89,20 @@ x_mulai = -360.0
 x_akhir = 2148.4
 animasi_diam = "warga_bapak_11_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_03_warga_bapak_11" unique_id=1804527022]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_03_warga_bapak_11" unique_id=1739852175]
 script = ExtResource("3_r0cwe")
 animasi = "warga_bapak_11_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_03_warga_bapak_11" unique_id=1195853066]
+[node name="Bayangan" type="Node3D" parent="Pejalan_03_warga_bapak_11" unique_id=202888552]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_03_warga_bapak_11" unique_id=785526821]
+[node name="Interaksi" type="Node3D" parent="Pejalan_03_warga_bapak_11" unique_id=513607962]
 script = ExtResource("5_t17c0")
 id = "warga_bapak_11"
 
-[node name="Pejalan_04_warga_bapak_12" type="Node3D" parent="." unique_id=1131346953]
+[node name="Pejalan_04_warga_bapak_12" type="Node3D" parent="." unique_id=1768692666]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 433, 0, -4)
 script = ExtResource("2_6iaay")
 kecepatan = 36.0
@@ -111,20 +111,20 @@ x_mulai = 2148.4
 x_akhir = -360.0
 animasi_diam = "warga_bapak_12_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_04_warga_bapak_12" unique_id=113087864]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_04_warga_bapak_12" unique_id=1249522676]
 script = ExtResource("3_r0cwe")
 animasi = "warga_bapak_12_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_04_warga_bapak_12" unique_id=872172608]
+[node name="Bayangan" type="Node3D" parent="Pejalan_04_warga_bapak_12" unique_id=322332376]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_04_warga_bapak_12" unique_id=1961409797]
+[node name="Interaksi" type="Node3D" parent="Pejalan_04_warga_bapak_12" unique_id=1973393220]
 script = ExtResource("5_t17c0")
 id = "warga_bapak_12"
 
-[node name="Pejalan_05_warga_bapak_23" type="Node3D" parent="." unique_id=818446677]
+[node name="Pejalan_05_warga_bapak_23" type="Node3D" parent="." unique_id=1011544985]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 564.8, 0, 0)
 script = ExtResource("2_6iaay")
 kecepatan = 40.0
@@ -133,20 +133,20 @@ x_mulai = -360.0
 x_akhir = 2148.4
 animasi_diam = "warga_bapak_23_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_05_warga_bapak_23" unique_id=863685311]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_05_warga_bapak_23" unique_id=946963214]
 script = ExtResource("3_r0cwe")
 animasi = "warga_bapak_23_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_05_warga_bapak_23" unique_id=598526471]
+[node name="Bayangan" type="Node3D" parent="Pejalan_05_warga_bapak_23" unique_id=972072012]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_05_warga_bapak_23" unique_id=1935410181]
+[node name="Interaksi" type="Node3D" parent="Pejalan_05_warga_bapak_23" unique_id=1978139357]
 script = ExtResource("5_t17c0")
 id = "warga_bapak_23"
 
-[node name="Pejalan_06_warga_ibu_01" type="Node3D" parent="." unique_id=666654387]
+[node name="Pejalan_06_warga_ibu_01" type="Node3D" parent="." unique_id=1482823767]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 696.5, 0, -12)
 script = ExtResource("2_6iaay")
 kecepatan = 32.0
@@ -155,20 +155,20 @@ x_mulai = 2148.4
 x_akhir = -360.0
 animasi_diam = "warga_ibu_01_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_06_warga_ibu_01" unique_id=385862078]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_06_warga_ibu_01" unique_id=51270530]
 script = ExtResource("3_r0cwe")
 animasi = "warga_ibu_01_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_06_warga_ibu_01" unique_id=1162460707]
+[node name="Bayangan" type="Node3D" parent="Pejalan_06_warga_ibu_01" unique_id=2115830676]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_06_warga_ibu_01" unique_id=1622507006]
+[node name="Interaksi" type="Node3D" parent="Pejalan_06_warga_ibu_01" unique_id=874323921]
 script = ExtResource("5_t17c0")
 id = "warga_ibu_01"
 
-[node name="Pejalan_07_warga_ibu_13" type="Node3D" parent="." unique_id=659952182]
+[node name="Pejalan_07_warga_ibu_13" type="Node3D" parent="." unique_id=1371922234]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 828.3, 0, 8)
 script = ExtResource("2_6iaay")
 kecepatan = 36.0
@@ -177,20 +177,20 @@ x_mulai = -360.0
 x_akhir = 2148.4
 animasi_diam = "warga_ibu_13_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_07_warga_ibu_13" unique_id=1068024915]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_07_warga_ibu_13" unique_id=1324525501]
 script = ExtResource("3_r0cwe")
 animasi = "warga_ibu_13_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_07_warga_ibu_13" unique_id=1787002038]
+[node name="Bayangan" type="Node3D" parent="Pejalan_07_warga_ibu_13" unique_id=1224563643]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_07_warga_ibu_13" unique_id=564617731]
+[node name="Interaksi" type="Node3D" parent="Pejalan_07_warga_ibu_13" unique_id=1703424096]
 script = ExtResource("5_t17c0")
 id = "warga_ibu_13"
 
-[node name="Pejalan_08_warga_ibu_21" type="Node3D" parent="." unique_id=1264901299]
+[node name="Pejalan_08_warga_ibu_21" type="Node3D" parent="." unique_id=845698410]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 960.1, 0, -24)
 script = ExtResource("2_6iaay")
 kecepatan = 40.0
@@ -199,20 +199,20 @@ x_mulai = 2148.4
 x_akhir = -360.0
 animasi_diam = "warga_ibu_21_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_08_warga_ibu_21" unique_id=554367611]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_08_warga_ibu_21" unique_id=172975183]
 script = ExtResource("3_r0cwe")
 animasi = "warga_ibu_21_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_08_warga_ibu_21" unique_id=1081835829]
+[node name="Bayangan" type="Node3D" parent="Pejalan_08_warga_ibu_21" unique_id=625783765]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_08_warga_ibu_21" unique_id=643855933]
+[node name="Interaksi" type="Node3D" parent="Pejalan_08_warga_ibu_21" unique_id=746845368]
 script = ExtResource("5_t17c0")
 id = "warga_ibu_21"
 
-[node name="Pejalan_09_warga_jas_hujan_05" type="Node3D" parent="." unique_id=1264807602]
+[node name="Pejalan_09_warga_jas_hujan_05" type="Node3D" parent="." unique_id=1651989714]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1091.9, 0, -4)
 script = ExtResource("2_6iaay")
 kecepatan = 32.0
@@ -221,20 +221,20 @@ x_mulai = -360.0
 x_akhir = 2148.4
 animasi_diam = "warga_jas_hujan_05_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_09_warga_jas_hujan_05" unique_id=149571297]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_09_warga_jas_hujan_05" unique_id=1292058696]
 script = ExtResource("3_r0cwe")
 animasi = "warga_jas_hujan_05_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_09_warga_jas_hujan_05" unique_id=1251841354]
+[node name="Bayangan" type="Node3D" parent="Pejalan_09_warga_jas_hujan_05" unique_id=1178812719]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_09_warga_jas_hujan_05" unique_id=1314284802]
+[node name="Interaksi" type="Node3D" parent="Pejalan_09_warga_jas_hujan_05" unique_id=685077298]
 script = ExtResource("5_t17c0")
 id = "warga_jas_hujan_05"
 
-[node name="Pejalan_10_warga_jas_hujan_17" type="Node3D" parent="." unique_id=1232803707]
+[node name="Pejalan_10_warga_jas_hujan_17" type="Node3D" parent="." unique_id=1990734445]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1223.6, 0, 0)
 script = ExtResource("2_6iaay")
 kecepatan = 36.0
@@ -243,20 +243,20 @@ x_mulai = 2148.4
 x_akhir = -360.0
 animasi_diam = "warga_jas_hujan_17_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_10_warga_jas_hujan_17" unique_id=1950685361]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_10_warga_jas_hujan_17" unique_id=623023630]
 script = ExtResource("3_r0cwe")
 animasi = "warga_jas_hujan_17_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_10_warga_jas_hujan_17" unique_id=30897044]
+[node name="Bayangan" type="Node3D" parent="Pejalan_10_warga_jas_hujan_17" unique_id=1123746296]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_10_warga_jas_hujan_17" unique_id=500490785]
+[node name="Interaksi" type="Node3D" parent="Pejalan_10_warga_jas_hujan_17" unique_id=1110314012]
 script = ExtResource("5_t17c0")
 id = "warga_jas_hujan_17"
 
-[node name="Pejalan_11_warga_kakek_18" type="Node3D" parent="." unique_id=297177822]
+[node name="Pejalan_11_warga_kakek_18" type="Node3D" parent="." unique_id=1842775694]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1355.4, 0, -12)
 script = ExtResource("2_6iaay")
 kecepatan = 20.0
@@ -265,20 +265,20 @@ x_mulai = -360.0
 x_akhir = 2148.4
 animasi_diam = "warga_kakek_18_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_11_warga_kakek_18" unique_id=1588873238]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_11_warga_kakek_18" unique_id=1728792965]
 script = ExtResource("3_r0cwe")
 animasi = "warga_kakek_18_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_11_warga_kakek_18" unique_id=2005885916]
+[node name="Bayangan" type="Node3D" parent="Pejalan_11_warga_kakek_18" unique_id=218225983]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_11_warga_kakek_18" unique_id=534103721]
+[node name="Interaksi" type="Node3D" parent="Pejalan_11_warga_kakek_18" unique_id=2019261277]
 script = ExtResource("5_t17c0")
 id = "warga_kakek_18"
 
-[node name="Pejalan_12_warga_nenek_07" type="Node3D" parent="." unique_id=1134336205]
+[node name="Pejalan_12_warga_nenek_07" type="Node3D" parent="." unique_id=461514219]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1487.2, 0, 8)
 script = ExtResource("2_6iaay")
 kecepatan = 20.0
@@ -287,20 +287,20 @@ x_mulai = 2148.4
 x_akhir = -360.0
 animasi_diam = "warga_nenek_07_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_12_warga_nenek_07" unique_id=302617086]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_12_warga_nenek_07" unique_id=606841288]
 script = ExtResource("3_r0cwe")
 animasi = "warga_nenek_07_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_12_warga_nenek_07" unique_id=947291313]
+[node name="Bayangan" type="Node3D" parent="Pejalan_12_warga_nenek_07" unique_id=1793139205]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_12_warga_nenek_07" unique_id=421299554]
+[node name="Interaksi" type="Node3D" parent="Pejalan_12_warga_nenek_07" unique_id=313057187]
 script = ExtResource("5_t17c0")
 id = "warga_nenek_07"
 
-[node name="Pejalan_13_warga_nenek_19" type="Node3D" parent="." unique_id=1781468637]
+[node name="Pejalan_13_warga_nenek_19" type="Node3D" parent="." unique_id=561589153]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1619, 0, -24)
 script = ExtResource("2_6iaay")
 kecepatan = 20.0
@@ -309,20 +309,20 @@ x_mulai = -360.0
 x_akhir = 2148.4
 animasi_diam = "warga_nenek_19_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_13_warga_nenek_19" unique_id=1926226820]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_13_warga_nenek_19" unique_id=852853045]
 script = ExtResource("3_r0cwe")
 animasi = "warga_nenek_19_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_13_warga_nenek_19" unique_id=1251459777]
+[node name="Bayangan" type="Node3D" parent="Pejalan_13_warga_nenek_19" unique_id=143478649]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_13_warga_nenek_19" unique_id=278281305]
+[node name="Interaksi" type="Node3D" parent="Pejalan_13_warga_nenek_19" unique_id=588470077]
 script = ExtResource("5_t17c0")
 id = "warga_nenek_19"
 
-[node name="Pejalan_14_warga_pekerja_08" type="Node3D" parent="." unique_id=136507111]
+[node name="Pejalan_14_warga_pekerja_08" type="Node3D" parent="." unique_id=1133573666]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1750.7, 0, -4)
 script = ExtResource("2_6iaay")
 kecepatan = 40.0
@@ -331,20 +331,20 @@ x_mulai = 2148.4
 x_akhir = -360.0
 animasi_diam = "warga_pekerja_08_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_14_warga_pekerja_08" unique_id=492945614]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_14_warga_pekerja_08" unique_id=1388381119]
 script = ExtResource("3_r0cwe")
 animasi = "warga_pekerja_08_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_14_warga_pekerja_08" unique_id=1254786684]
+[node name="Bayangan" type="Node3D" parent="Pejalan_14_warga_pekerja_08" unique_id=2140941219]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_14_warga_pekerja_08" unique_id=791183750]
+[node name="Interaksi" type="Node3D" parent="Pejalan_14_warga_pekerja_08" unique_id=1188326268]
 script = ExtResource("5_t17c0")
 id = "warga_pekerja_08"
 
-[node name="Pejalan_15_warga_pekerja_20" type="Node3D" parent="." unique_id=1162426244]
+[node name="Pejalan_15_warga_pekerja_20" type="Node3D" parent="." unique_id=741562784]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1882.5, 0, 0)
 script = ExtResource("2_6iaay")
 kecepatan = 32.0
@@ -353,20 +353,20 @@ x_mulai = -360.0
 x_akhir = 2148.4
 animasi_diam = "warga_pekerja_20_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_15_warga_pekerja_20" unique_id=1583888557]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_15_warga_pekerja_20" unique_id=1722659944]
 script = ExtResource("3_r0cwe")
 animasi = "warga_pekerja_20_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_15_warga_pekerja_20" unique_id=1031521659]
+[node name="Bayangan" type="Node3D" parent="Pejalan_15_warga_pekerja_20" unique_id=2143781473]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_15_warga_pekerja_20" unique_id=60597139]
+[node name="Interaksi" type="Node3D" parent="Pejalan_15_warga_pekerja_20" unique_id=894543968]
 script = ExtResource("5_t17c0")
 id = "warga_pekerja_20"
 
-[node name="Pejalan_16_pak_haji" type="Node3D" parent="." unique_id=529300785]
+[node name="Pejalan_16_pak_haji" type="Node3D" parent="." unique_id=275055681]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1827.5, 0, -10)
 script = ExtResource("2_6iaay")
 kecepatan = 28.0
@@ -375,20 +375,20 @@ x_mulai = 2148.4
 x_akhir = -360.0
 animasi_diam = "pak_haji_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_16_pak_haji" unique_id=2023292353]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_16_pak_haji" unique_id=102502141]
 script = ExtResource("3_r0cwe")
 animasi = "pak_haji_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_16_pak_haji" unique_id=1073922088]
+[node name="Bayangan" type="Node3D" parent="Pejalan_16_pak_haji" unique_id=1602065194]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_16_pak_haji" unique_id=287636797]
+[node name="Interaksi" type="Node3D" parent="Pejalan_16_pak_haji" unique_id=1016112220]
 script = ExtResource("5_t17c0")
 id = "pak_haji"
 
-[node name="Pejalan_17_nenek_tongkat" type="Node3D" parent="." unique_id=67419709]
+[node name="Pejalan_17_nenek_tongkat" type="Node3D" parent="." unique_id=1599153384]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1509, 0, -18)
 script = ExtResource("2_6iaay")
 kecepatan = 12.0
@@ -397,30 +397,30 @@ x_mulai = -360.0
 x_akhir = 2148.4
 animasi_diam = "nenek_tongkat_diam"
 
-[node name="Sprite" type="MeshInstance3D" parent="Pejalan_17_nenek_tongkat" unique_id=93313629]
+[node name="Sprite" type="MeshInstance3D" parent="Pejalan_17_nenek_tongkat" unique_id=898141988]
 script = ExtResource("3_r0cwe")
 animasi = "nenek_tongkat_jalan"
 fps = 10.0
 
-[node name="Bayangan" type="Node3D" parent="Pejalan_17_nenek_tongkat" unique_id=343118577]
+[node name="Bayangan" type="Node3D" parent="Pejalan_17_nenek_tongkat" unique_id=441536293]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("4_o0l3y")
 
-[node name="Interaksi" type="Node3D" parent="Pejalan_17_nenek_tongkat" unique_id=910944409]
+[node name="Interaksi" type="Node3D" parent="Pejalan_17_nenek_tongkat" unique_id=1004462912]
 script = ExtResource("5_t17c0")
 id = "nenek_tongkat"
 
-[node name="MotorUtama" type="Node3D" parent="." unique_id=1368243663]
+[node name="MotorUtama" type="Node3D" parent="." unique_id=1083612867]
 script = ExtResource("6_bsi2k")
 mode = 1
 jalur = "lajur_0"
 
-[node name="Sprite" type="MeshInstance3D" parent="MotorUtama" unique_id=753461955]
+[node name="Sprite" type="MeshInstance3D" parent="MotorUtama" unique_id=306365304]
 script = ExtResource("3_r0cwe")
 animasi = "motor_activa_biru_samping"
 skala = 0.92
 
-[node name="LampuDepan" type="Node3D" parent="MotorUtama" unique_id=687979556]
+[node name="LampuDepan" type="Node3D" parent="MotorUtama" unique_id=1754008028]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 34, 6)
 script = ExtResource("7_16g3c")
 warna = Color(1, 0.95, 0.85, 1)
@@ -428,29 +428,29 @@ jangkauan = 170.0
 energi = 0.8
 panggang = PackedFloat32Array()
 
-[node name="Bayangan" type="Node3D" parent="MotorUtama" unique_id=1093369018]
+[node name="Bayangan" type="Node3D" parent="MotorUtama" unique_id=905711998]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
 script = ExtResource("4_o0l3y")
 rx = 31.0
 rz = 7.0
 kuat = 0.5
 
-[node name="Suara" type="AudioStreamPlayer3D" parent="MotorUtama" unique_id=1219696936]
+[node name="Suara" type="AudioStreamPlayer3D" parent="MotorUtama" unique_id=24495195]
 stream = ExtResource("8_gfluk")
 unit_size = 260.0
 max_distance = 2600.0
 
-[node name="Motor_lajur_1" type="Node3D" parent="." unique_id=1867496604]
+[node name="Motor_lajur_1" type="Node3D" parent="." unique_id=1033409565]
 script = ExtResource("6_bsi2k")
 mode = 1
 jalur = "lajur_1"
 
-[node name="Sprite" type="MeshInstance3D" parent="Motor_lajur_1" unique_id=1019342286]
+[node name="Sprite" type="MeshInstance3D" parent="Motor_lajur_1" unique_id=202015521]
 script = ExtResource("3_r0cwe")
 animasi = "motor_listrik_putih_samping"
 skala = 0.92
 
-[node name="LampuDepan" type="Node3D" parent="Motor_lajur_1" unique_id=371529838]
+[node name="LampuDepan" type="Node3D" parent="Motor_lajur_1" unique_id=1174482700]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 34, 6)
 script = ExtResource("7_16g3c")
 warna = Color(1, 0.95, 0.85, 1)
@@ -458,30 +458,30 @@ jangkauan = 170.0
 energi = 0.8
 panggang = PackedFloat32Array()
 
-[node name="Bayangan" type="Node3D" parent="Motor_lajur_1" unique_id=345283676]
+[node name="Bayangan" type="Node3D" parent="Motor_lajur_1" unique_id=1951583232]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
 script = ExtResource("4_o0l3y")
 rx = 31.0
 rz = 7.0
 kuat = 0.5
 
-[node name="Suara" type="AudioStreamPlayer3D" parent="Motor_lajur_1" unique_id=239051531]
+[node name="Suara" type="AudioStreamPlayer3D" parent="Motor_lajur_1" unique_id=84424413]
 stream = ExtResource("8_gfluk")
 volume_db = -4.0
 unit_size = 260.0
 max_distance = 2600.0
 
-[node name="Motor_lajur_2" type="Node3D" parent="." unique_id=1459402532]
+[node name="Motor_lajur_2" type="Node3D" parent="." unique_id=1415397886]
 script = ExtResource("6_bsi2k")
 mode = 1
 jalur = "lajur_2"
 
-[node name="Sprite" type="MeshInstance3D" parent="Motor_lajur_2" unique_id=1946093846]
+[node name="Sprite" type="MeshInstance3D" parent="Motor_lajur_2" unique_id=1761080449]
 script = ExtResource("3_r0cwe")
 animasi = "motor_maxi_hitam_samping"
 skala = 0.92
 
-[node name="LampuDepan" type="Node3D" parent="Motor_lajur_2" unique_id=1547618134]
+[node name="LampuDepan" type="Node3D" parent="Motor_lajur_2" unique_id=1851259624]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 34, 6)
 script = ExtResource("7_16g3c")
 warna = Color(1, 0.95, 0.85, 1)
@@ -489,23 +489,23 @@ jangkauan = 170.0
 energi = 0.8
 panggang = PackedFloat32Array()
 
-[node name="Bayangan" type="Node3D" parent="Motor_lajur_2" unique_id=1074074488]
+[node name="Bayangan" type="Node3D" parent="Motor_lajur_2" unique_id=2051977799]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
 script = ExtResource("4_o0l3y")
 rx = 31.0
 rz = 7.0
 kuat = 0.5
 
-[node name="Suara" type="AudioStreamPlayer3D" parent="Motor_lajur_2" unique_id=66803807]
+[node name="Suara" type="AudioStreamPlayer3D" parent="Motor_lajur_2" unique_id=738868868]
 stream = ExtResource("8_gfluk")
 volume_db = -4.0
 unit_size = 260.0
 max_distance = 2600.0
 
-[node name="Titik_ke_gang" type="Node3D" parent="." unique_id=1986854403]
+[node name="Titik_ke_gang" type="Node3D" parent="." unique_id=1716065122]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -70, 0, 0)
 
-[node name="Interaksi" type="Node3D" parent="Titik_ke_gang" unique_id=1497259856]
+[node name="Interaksi" type="Node3D" parent="Titik_ke_gang" unique_id=1048207810]
 script = ExtResource("5_t17c0")
 id = "ke_gang"
 jarak = 40.0
