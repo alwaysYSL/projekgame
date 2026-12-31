@@ -44,7 +44,7 @@ APK ada di halaman [Releases](https://github.com/alwaysYSL/projekgame/releases) 
 Workflow `.github/workflows/rilis-android.yml` mengekspor APK lalu menerbitkannya sebagai prerelease setiap ada tag `prototipe` atau `prototipe-<versi>`.
 
 1. Isi tiga secret di **Settings > Secrets and variables > Actions**: `ANDROID_KEYSTORE_BASE64` (isi keystore dalam base64), `ANDROID_KEYSTORE_PASSWORD`, dan `ANDROID_KEY_ALIAS`.
-2. Buat tag, misalnya dari **Releases > Draft a new release**, tulis tag baru `prototipe-0.5.3`, pilih branch, lalu **Publish**. Bisa juga dari terminal: `git tag prototipe-0.5.3 && git push origin prototipe-0.5.3`.
+2. Buat tag, misalnya dari **Releases > Draft a new release**, tulis tag baru `prototipe-0.5.4`, pilih branch, lalu **Publish**. Bisa juga dari terminal: `git tag prototipe-0.5.4 && git push origin prototipe-0.5.4`.
 3. Workflow berjalan sekitar 5-10 menit, lalu APK muncul di release tersebut. `version/code` diisi nomor run, `version/name` diisi versi dari nama tag.
 
 Workflow juga bisa dijalankan manual dari tab **Actions** (APK hanya diunggah sebagai artifact). Pakai keystore yang sama untuk setiap rilis supaya APK baru bisa dipasang menimpa yang lama.
@@ -63,7 +63,7 @@ godot --headless --export-release "Android" ../build/GangKotaKecil.apk
 | `adegan/lokasi_gang.tscn`, `adegan/lokasi_pasar.tscn` | Satu lokasi: dunia + pejalan, motor, suara setempat, pintu, dan titik interaksi. Dipasang `skrip/lokasi.gd` saat main. Dibuat ulang setiap impor |
 | `adegan/dunia.tscn` | Kota statis Gang Melati hasil impor: bidang (dari `bidang.scn`), lampu, kabel, bayangan, warga beranimasi. Jalan Pasar: `adegan/pasar/` |
 | `adegan/bidang_pantul.scn` | Bidang dunia untuk kamera pantulan (tanpa lantai, kisi lebih jarang), dipasang `kamera.gd` saat main |
-| `adegan/bidang.scn` | 423 bidang dunia (dinding, lantai, papan) sebagai mesh gabungan yang memakai satu atlas tekstur. Dibuat `alat/impor.gd`, jangan disunting |
+| `adegan/bidang.scn` | 454 bidang dunia (dinding, lantai, papan) sebagai mesh gabungan yang memakai satu atlas tekstur. Dibuat `alat/impor.gd`, jangan disunting |
 | `skrip/` | `kamera.gd` (kamera + pantulan), `pemain.gd`, `sprite_anim.gd`, `lampu.gd`, `pencahayaan.gd`, `kendaraan.gd`, `pejalan.gd`, `hujan.gd`, `percikan.gd`, `uap.gd`, `suara_latar.gd`, `dialog.gd` (interaksi berbasis data), `interaktif.gd` (titik interaksi), `cerita.gd` (baca `cerita.json`), `status.gd` (keadaan + simpan/muat), `waktu.gd` (jam + cuaca), `lokasi.gd` (pasang/pindah lokasi), `menu.gd`, `pengaturan.gd`, `kontrol_sentuh.gd`, `panel_debug.gd`, `data_jalan.gd` |
 | `cerita/` | `cerita.json`: keadaan awal, jadwal jam dan cuaca, daftar lokasi, dan semua interaksi (ditulis tangan) |
 | `shader/` | `dunia_depan.gdshader` (dinding satu sisi), `dunia.gdshader` (bidang dua sisi), `lantai.gdshader` (lantai + pantulan), `tokoh.gdshader` (sprite), `dunia_inti.gdshaderinc` (isi bersama), `cahaya.gdshaderinc` (rumus cahaya bersama), `langit`, `kabel`, `hujan`, `riak`, `percik`, `akhir` |

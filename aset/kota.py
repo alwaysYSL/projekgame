@@ -37,6 +37,11 @@ def hole(A, b):
     A.de.rectangle(b, fill=0)
 
 
+def bulat(A, b, r, c, g=0):
+    A.d.rounded_rectangle(b, r, fill=c)
+    A.de.rounded_rectangle(b, r, fill=g)
+
+
 def window(A, x, y, w, h, lit=False, frame=(70, 56, 46), curtain=None, bars=True, seed=0):
     r = random.Random(seed + x * 7 + y)
     A.rect([x - 2, y - 2, x + w + 2, y + h + 2], mul(frame, .7))
@@ -427,9 +432,11 @@ class Builder:
             self.S.floor(top, x0, z0, y1, sx=(x1 - x0) / top.w, sz=(z1 - z0) / top.h, wet=.0)
 
     def recess(self, x0, x1, y0, y1, zf, zb, back, wall_col, seed, light=None, side_art=(None, None),
-               floor_col=(88, 82, 80)):
+               floor_col=(88, 82, 80), tutup=True):
+        """Ruang menjorok ke dalam. tutup=False bila dinding belakang berlubang (pintu ke ruang berikutnya)."""
         w, h, dz = x1 - x0, y1 - y0, zb - zf
-        self.plate(mul(wall_col, .7), x0 - 2, x1 + 2, y0, y1 + 2, zb + .8)   # penutup belakang, cegah bolong
+        if tutup:
+            self.plate(mul(wall_col, .7), x0 - 2, x1 + 2, y0, y1 + 2, zb + .8)   # penutup belakang, cegah bolong
         self.front(back, x0, y0, zb)
         for k, (x, f) in enumerate(((x0, +1), (x1, -1))):
             A = side_art[k] or wall(tx(dz), tx(h), wall_col, seed + k)
@@ -598,21 +605,277 @@ def warung_front():
     return A
 
 
+WARNA_BARANG = [(188, 54, 46), (54, 106, 158), (228, 184, 50), (72, 134, 74), (226, 220, 206), (164, 84, 140)]
+
+
+def rak_barang(A, x0, y0, x1, y1, seed, glow=100, jenis=("botol", "dus", "kaleng", "toples"), jarak=13,
+               papan=(112, 74, 46, 255)):
+    """Rak dinding. Tiap baris berisi satu jenis barang: botol, dus, kaleng, toples, atau gelas."""
+    r = random.Random(seed)
+    for i, sy in enumerate(range(y0 + jarak - 2, y1 + 1, jarak)):
+        j = jenis[i % len(jenis)]
+        x = x0 + 1
+        while x < x1 - 5:
+            c = r.choice(WARNA_BARANG) + (255,)
+            if r.random() < .08:                                        # sela kosong, barang habis
+                x += 4
+                continue
+            if j == "botol":
+                bw, bh = 3, r.randint(9, 10)
+                A.rect([x, sy - bh + 3, x + bw, sy], c, glow)
+                A.rect([x + 1, sy - bh, x + bw - 1, sy - bh + 2], mul(c, .75), glow)
+                A.rect([x + 1, sy - bh, x + bw - 1, sy - bh], (236, 230, 214, 255), glow)
+                A.rect([x, sy - 5, x + bw, sy - 3], (236, 230, 214, 255), glow)
+                A.line([(x + bw, sy - bh + 3), (x + bw, sy)], mul(c, .6), g=glow)
+            elif j == "kaleng":
+                bw = 4
+                for k in range(r.randint(1, 2)):                        # kaleng ditumpuk
+                    y = sy - k * 5
+                    A.rect([x, y - 4, x + bw, y], c, glow)
+                    A.line([(x, y - 4), (x + bw, y - 4)], (206, 208, 212, 255), g=glow)
+                    A.line([(x, y - 2), (x + bw, y - 2)], mul(c, 1.35), g=glow)
+                    A.line([(x + bw, y - 3), (x + bw, y)], mul(c, .6), g=glow)
+            elif j == "toples":
+                bw = 6
+                bulat(A, [x, sy - 8, x + bw, sy], 2, (170, 200, 204, 255), glow)
+                A.rect([x + 1, sy - 5, x + bw - 1, sy - 1], r.choice([(226, 170, 84), (196, 120, 70), (236, 214, 180)]) + (255,), glow)
+                A.rect([x + 1, sy - 10, x + bw - 1, sy - 8], c, glow)
+            elif j == "gelas":
+                bw = 3
+                for k in range(r.randint(1, 2)):                        # gelas ditumpuk terbalik
+                    y = sy - k * 4
+                    A.rect([x, y - 3, x + bw, y], (150, 180, 186, 255), glow // 2)
+                    A.line([(x, y - 3), (x + bw, y - 3)], (206, 226, 228, 255), g=glow // 2)
+            else:                                                       # dus
+                bw, bh = r.randint(4, 7), r.randint(6, 10)
+                A.rect([x, sy - bh, x + bw, sy], c, glow)
+                A.line([(x + bw, sy - bh), (x + bw, sy)], mul(c, .6), g=glow)
+                A.rect([x + 1, sy - bh + 3, x + bw - 1, sy - bh + 5], mul(c, 1.35), glow)
+            x += bw + 2
+        A.rect([x0, sy + 1, x1, sy + 2], papan, 40)
+        A.line([(x0, sy + 3), (x1, sy + 3)], mul(papan, .6))
+
+
+def jam_dinding(A, x, y, glow=80):
+    A.ell([x, y, x + 10, y + 10], (70, 52, 44, 255))
+    A.ell([x + 1, y + 1, x + 9, y + 9], (236, 232, 220, 255), glow)
+    A.line([(x + 5, y + 5), (x + 5, y + 2)], (30, 26, 32, 255), g=glow)
+    A.line([(x + 5, y + 5), (x + 7, y + 6)], (158, 34, 30, 255), g=glow)
+
+
+def kalender(A, x, y, glow=60):
+    A.rect([x, y, x + 11, y + 15], (236, 232, 220, 255), glow)
+    A.rect([x, y, x + 11, y + 4], (188, 54, 46, 255), glow)
+    for yy in range(y + 7, y + 15, 3):
+        for xx in range(x + 2, x + 10, 3):
+            A.rect([xx, yy, xx, yy], (60, 60, 70, 255), glow)
+    A.rect([x + 5, y - 1, x + 6, y - 1], (30, 26, 32, 255))
+
+
+def bingkai(A, x, y, w, h, isi=(120, 150, 170, 255), glow=40):
+    A.rect([x, y, x + w, y + h], (70, 52, 44, 255))
+    A.rect([x + 1, y + 1, x + w - 1, y + h - 1], isi, glow)
+    A.rect([x + 1, y + h - 3, x + w - 1, y + h - 1], mul(isi, .6), glow)
+    A.rect([x + w // 2 - 1, y + 3, x + w // 2 + 1, y + h - 3], (226, 190, 150, 255), glow)   # sosok di foto
+
+
 def warung_back():
-    """Dinding belakang interior: rak penuh barang, lampu neon."""
-    w, h = 126, 58
+    """Dinding belakang warung (penuh sampai plafon): rak barang, pintu ke ruang belakang, jam, neon."""
+    w, h = 127, 82
     A = Art(w, h)
-    A.rect([0, 0, w, h], (220, 196, 150, 255), 70)
-    T.shelves(A, 2, 2, w - 3, h - 6, 7, 100)
-    A.rect([50, 1, 76, 2], (255, 250, 220, 255), 255)
+    A.rect([0, 0, w, h], (220, 196, 150, 255), 40)
+    A.rect([0, 0, w, 8], (190, 166, 124, 255), 30)
+    A.line([(0, 9), (w, 9)], (160, 136, 100, 255), g=40)
+    rak_barang(A, 34, 14, 57, 70, 7, 80, ("dus", "botol", "kaleng", "toples"))
+    rak_barang(A, 93, 14, 124, 70, 9, 80, ("botol", "toples", "dus", "kaleng"))
+    for x0, x1 in ((34, 57), (93, 124)):                                # lemari bawah rak
+        A.rect([x0, 70, x1, h], (138, 86, 52, 255), 20)
+        A.rect([x0, 70, x1, 71], (196, 140, 88, 255), 40)
+        for x in range(x0 + 7, x1 - 2, 8):
+            A.line([(x, 72), (x, h)], (96, 58, 38, 255))
+    A.rect([34, 11, 57, 12], (255, 250, 220, 255), 255)                 # neon di atas rak
+    A.rect([96, 11, 121, 12], (255, 250, 220, 255), 255)
+    A.rect([59, 23, 91, h], (96, 60, 40, 255))                          # kusen pintu
+    A.line([(59, 23), (91, 23)], (140, 92, 60, 255))
+    hole(A, [62, 26, 88, h])
+    jam_dinding(A, 70, 11)
+    A.rect([4, 11, 30, 21], (200, 40, 40, 255), 80)                     # papan harga pulsa di atas kulkas
+    A.text(17, 11, "PULSA", (246, 240, 226, 255), T.F, g=120)
+    A.ao((0, 0, w, 14), .72, 1)
     return A
 
 
-def interior_shelf(w=60, h=44, seed=3):
+def ruang_belakang():
+    """Ruang keluarga di balik pintu warung: TV menyala di atas bufet, foto keluarga."""
+    w, h = 27, 56
     A = Art(w, h)
-    A.rect([0, 0, w - 1, h - 1], (120, 80, 50, 255))
-    A.rect([2, 2, w - 3, h - 2], (200, 170, 120, 255), 40)
-    T.shelves(A, 3, 2, w - 4, h - 4, seed, 70)
+    A.rect([0, 0, w, h], (132, 150, 140, 255), 20)
+    A.rect([0, 44, w, h], (112, 128, 120, 255), 10)
+    bingkai(A, 4, 8, 9, 11)
+    bingkai(A, 16, 10, 7, 9, (170, 140, 110, 255))
+    A.rect([3, 26, 23, 40], (30, 30, 38, 255))                          # TV tabung
+    A.rect([5, 28, 18, 38], (150, 190, 255, 255), 230)
+    A.rect([7, 33, 12, 38], (96, 140, 220, 255), 200)
+    A.rect([13, 30, 16, 32], (236, 240, 255, 255), 255)
+    A.rect([20, 30, 21, 31], (188, 54, 46, 255), 200)
+    A.line([(9, 26), (5, 20)], (30, 30, 38, 255))                       # antena dalam
+    A.line([(13, 26), (18, 20)], (30, 30, 38, 255))
+    A.rect([1, 40, 25, h], (120, 80, 50, 255))                          # bufet
+    A.rect([1, 40, 25, 41], (172, 112, 66, 255))
+    A.line([(13, 42), (13, h)], (86, 54, 38, 255))
+    for x in (9, 16):
+        A.rect([x, 47, x + 1, 48], (214, 170, 70, 255))
+    return A
+
+
+def tirai(w=13, h=50):
+    """Tirai kain di pintu, tersibak ke satu sisi."""
+    A = Art(w, h)
+    c = (150, 62, 50, 255)
+    A.poly([(0, 0), (w - 1, 0), (w - 3, h - 12), (w - 6, h - 1), (0, h - 1)], c, 30)
+    for x in range(2, w - 2, 3):
+        A.line([(x, 1), (x - 1 if x > 6 else x, h - 2)], mul(c, .78), g=30)
+    for y in range(5, h - 4, 8):
+        for x in range(1, w - 4, 4):
+            A.rect([x, y, x, y], (226, 190, 110, 255), 30)
+    A.rect([0, 0, w - 1, 1], (70, 52, 44, 255))
+    return A
+
+
+def dinding_warung(L, h, col, seed, kanan=False):
+    """Dinding samping dalam warung. Kiri: rak sepanjang dinding. Kanan: rak rokok, sandal gantung, dus air."""
+    A = wall(L, h, col, seed, moss=False)
+    A.de.rectangle([0, 0, L, h], fill=30)
+    if not kanan:                                                       # u=0 di depan
+        rak_barang(A, 6, 16, L - 6, 70, seed + 3, 80, ("kaleng", "dus", "botol", "toples"))
+        A.rect([6, 70, L - 6, h - 1], (138, 86, 52, 255), 20)
+        for x in range(14, L - 8, 9):
+            A.line([(x, 71), (x, h - 1)], (96, 58, 38, 255))
+        return A
+    r = random.Random(seed)                                             # u=0 di belakang
+    A.line([(6, 20), (L - 34, 20)], (60, 44, 36, 255))                  # tali gantungan
+    for x in range(8, L - 40, 9):                                       # sandal jepit sepasang
+        c = r.choice(WARNA_BARANG[:4]) + (255,)
+        A.line([(x + 2, 20), (x + 2, 23)], (60, 44, 36, 255))
+        bulat(A, [x, 23, x + 2, 32], 1, c, 50)
+        bulat(A, [x + 3, 24, x + 5, 33], 1, mul(c, .8), 50)
+    for k, y in enumerate((h - 12, h - 24, h - 35)):                    # dus air mineral ditumpuk
+        for x in range(8 + k * 4, L - 44 - k * 5, 17):
+            A.rect([x, y, x + 15, y + 10], (70, 120, 176, 255), 40)
+            A.rect([x, y, x + 15, y + 1], (120, 170, 214, 255), 40)
+            A.rect([x + 3, y + 4, x + 12, y + 7], (226, 232, 236, 255), 50)
+            A.line([(x + 15, y + 1), (x + 15, y + 10)], (44, 80, 124, 255))
+    x0 = L - 30                                                         # rak rokok dekat meja
+    A.rect([x0 - 1, 22, x0 + 23, 50], (96, 60, 40, 255))
+    for j, y in enumerate(range(24, 48, 9)):
+        for i, x in enumerate(range(x0 + 1, x0 + 21, 5)):
+            c = [(226, 220, 206), (188, 54, 46), (54, 106, 158), (40, 44, 52)][(i + j) % 4] + (255,)
+            A.rect([x, y, x + 3, y + 6], c, 80)
+            A.rect([x, y, x + 3, y + 1], (236, 230, 214, 255), 80)
+    A.rect([x0 + 4, 56, x0 + 5, 60], (236, 232, 220, 255))              # sakelar
+    A.line([(x0 + 4, 56), (x0 + 4, 51)], (20, 18, 24, 255))
+    return A
+
+
+def kulkas_minum():
+    """Lemari pendingin minuman berpintu kaca."""
+    w, h = 27, 58
+    A = Art(w, h)
+    A.rect([0, 0, w - 1, h - 1], (224, 226, 224, 255), 30)
+    A.rect([0, 0, w - 1, 8], (196, 44, 44, 255), 110)
+    A.rect([4, 2, w - 5, 3], (250, 246, 236, 255), 200)                 # logo: dua garis putih
+    A.rect([8, 5, w - 9, 6], (250, 246, 236, 255), 200)
+    A.rect([2, 10, w - 3, 51], (150, 156, 164, 255), 60)
+    A.rect([3, 11, w - 4, 50], (190, 220, 230, 255), 110)
+    cols = [(150, 84, 40), (228, 140, 40), (72, 134, 74), (60, 40, 40), (90, 160, 214), (188, 54, 46)]
+    for j, sy in enumerate(range(20, 51, 10)):
+        for i, x in enumerate(range(4, w - 6, 4)):
+            c = cols[(i // 2 + j) % len(cols)] + (255,)
+            A.rect([x, sy - 6, x + 2, sy], c, 90)
+            A.rect([x + 1, sy - 8, x + 1, sy - 7], mul(c, .7), 90)
+            A.rect([x, sy - 3, x + 2, sy - 2], (240, 240, 232, 255), 100)
+        A.line([(3, sy + 1), (w - 4, sy + 1)], (150, 170, 180, 255), g=120)
+    A.line([(5, 12), (11, 30)], (240, 250, 250, 255), g=140)            # kilap kaca
+    A.rect([w - 5, 24, w - 4, 38], (96, 100, 110, 255))                 # gagang
+    A.rect([0, 52, w - 1, h - 1], (60, 62, 70, 255))
+    for x in range(2, w - 2, 3):
+        A.line([(x, 54), (x, h - 2)], (30, 30, 38, 255))
+    return A
+
+
+def kulkas_sisi(w=20, h=58):
+    A = Art(w, h)
+    A.rect([0, 0, w - 1, h - 1], (196, 198, 198, 255))
+    A.rect([0, 0, w - 1, 8], (160, 38, 40, 255))
+    A.rect([0, 52, w - 1, h - 1], (60, 62, 70, 255))
+    A.side((0, 0, w, h), .8, 1.05)
+    return A
+
+
+def karung():
+    """Karung beras ditumpuk."""
+    A = Art(34, 36)
+    for k, (x, y, c) in enumerate(((1, 24, (54, 106, 158)), (3, 13, (188, 54, 46)), (0, 2, (72, 134, 74)))):
+        A.d.rounded_rectangle([x, y, x + 30, y + 11], 4, fill=(220, 210, 186, 255))
+        A.rect([x + 9, y + 3, x + 21, y + 8], c + (255,))
+        A.rect([x + 11, y + 5, x + 19, y + 6], (236, 230, 214, 255))
+        A.line([(x + 3, y + 10), (x + 27, y + 10)], (176, 164, 140, 255))
+        A.rect([x, y + 1, x + 1, y + 3], (176, 164, 140, 255))
+    return A.outline()
+
+
+def tabung_gas():
+    """Tabung elpiji 3 kg ditumpuk."""
+    A = Art(32, 36)
+    for x, y in ((1, 19), (17, 19), (9, 2)):
+        A.d.rounded_rectangle([x, y + 4, x + 13, y + 16], 5, fill=(84, 156, 82, 255))
+        A.rect([x + 3, y, x + 10, y + 4], (60, 112, 62, 255))
+        A.rect([x + 5, y + 1, x + 8, y + 2], (16, 13, 22, 255))
+        A.line([(x + 2, y + 8), (x + 2, y + 13)], (150, 208, 140, 255))
+        A.rect([x + 5, y + 8, x + 10, y + 11], (236, 230, 214, 255))
+    return A.outline()
+
+
+def timbangan():
+    A = Art(18, 15)
+    A.poly([(2, 3), (15, 3), (13, 5), (4, 5)], (176, 180, 188, 255))    # piring timbang
+    A.rect([8, 5, 9, 6], (120, 124, 132, 255))
+    A.rect([3, 7, 14, 14], (54, 106, 158, 255))
+    A.ell([5, 7, 12, 14], (236, 232, 220, 255), 60)
+    A.line([(8, 11), (10, 9)], (158, 34, 30, 255))
+    A.rect([2, 14, 15, 14], (34, 66, 100, 255))
+    return A
+
+
+def telur():
+    A = Art(24, 9)
+    A.rect([0, 5, 23, 8], (150, 132, 110, 255))
+    A.line([(0, 8), (23, 8)], (112, 96, 80, 255))
+    for i, x in enumerate(range(1, 22, 4)):
+        A.ell([x, 1, x + 3, 6], (236, 214, 180, 255) if i % 3 else (214, 170, 130, 255), 40)
+    return A
+
+
+def lampu_gantung(kabel=10):
+    """Lampu bohlam bertudung seng, tergantung pada kabel."""
+    A = Art(15, kabel + 10)
+    A.line([(7, 0), (7, kabel)], (20, 18, 24, 255))
+    A.poly([(5, kabel), (9, kabel), (14, kabel + 5), (0, kabel + 5)], (52, 86, 78, 255))
+    A.line([(1, kabel + 5), (13, kabel + 5)], (30, 52, 48, 255))
+    A.ell([4, kabel + 3, 10, kabel + 9], (255, 236, 180, 255), 255)
+    return A
+
+
+def kerupuk_gantung():
+    """Bungkusan kerupuk dan camilan digantung berjajar."""
+    A = Art(46, 20)
+    A.line([(0, 1), (46, 1)], (50, 36, 30, 255))
+    for i, x in enumerate(range(1, 42, 9)):
+        c = [(236, 214, 170), (226, 150, 70), (236, 226, 200), (214, 110, 70), (228, 184, 50)][i % 5] + (255,)
+        A.line([(x + 3, 1), (x + 3, 4)], (50, 36, 30, 255))
+        bulat(A, [x, 4, x + 7, 17 + i % 2 * 2], 2, c, 40)
+        A.rect([x + 1, 8, x + 6, 10], (188, 54, 46, 255) if i % 2 else (54, 106, 158, 255), 40)
+        A.line([(x + 1, 5), (x + 1, 15)], (250, 246, 236, 255), g=50)
     return A
 
 
@@ -628,6 +891,32 @@ def etalase(w=126, h=26):
     A.line([(8, 7), (28, 21)], (220, 240, 240, 255), g=90)
     for x in (78, 96, 112):
         A.line([(x, 4), (x, h - 1)], (96, 58, 38, 255))
+    return A
+
+
+def etalase_warung(w=126, h=26):
+    """Etalase Warung Bu Sari: seperti etalase(), ditambah rangka, rak kaca, dan stiker."""
+    A = Art(w, h)
+    A.rect([0, 0, w - 1, h - 1], (138, 86, 52, 255))
+    A.rect([0, 0, w - 1, 3], (196, 140, 88, 255), 40)
+    A.rect([5, 5, 71, 23], (150, 156, 164, 255))                        # rangka aluminium
+    A.rect([6, 6, 70, 22], (132, 176, 176, 255), 70)
+    r = random.Random(4)
+    for x in range(9, 68, 7):
+        for y in (12, 20):
+            c = r.choice([(188, 54, 46), (54, 106, 158), (228, 184, 50), (72, 134, 74)]) + (255,)
+            A.rect([x, y - 5, x + 4, y], c, 80)
+            A.rect([x, y - 5, x + 4, y - 4], (240, 236, 224, 255), 80)  # pita atas bungkus rokok
+    A.line([(6, 13), (70, 13)], (176, 206, 206, 255), g=80)             # rak kaca
+    A.line([(8, 7), (28, 21)], (220, 240, 240, 255), g=90)
+    for x in (78, 96, 112):
+        A.line([(x, 4), (x, h - 1)], (96, 58, 38, 255))
+    A.rect([81, 8, 93, 14], (228, 184, 50, 255), 40)                    # stiker operator dan harga
+    A.rect([83, 10, 91, 11], (158, 34, 30, 255), 40)
+    A.rect([99, 9, 109, 17], (226, 220, 206, 255), 30)
+    for y in (11, 13, 15):
+        A.line([(100, y), (107, y)], (90, 90, 100, 255))
+    A.rect([0, h - 2, w - 1, h - 1], (86, 54, 38, 255))
     return A
 
 
@@ -866,7 +1155,8 @@ def warkop_fascia():
     return A
 
 
-def warkop_back():
+def kedai_back():
+    """Dinding belakang kios mie ayam: bata, papan menu, rak, lambrisering."""
     w, h = 214, 64
     A = Art(w, h)
     A.rect([0, 0, w, h], (232, 160, 84, 255), 90)
@@ -884,6 +1174,241 @@ def warkop_back():
     A.rect([80, 30, 98, 40], (160, 164, 174, 255), 40)
     for x in (110, 118, 130):
         A.rect([x, 35, x + 5, 40], (236, 232, 220, 255), 90)
+    return A
+
+
+def lambrisering(A, y, w, h):
+    A.rect([0, y, w, h], (112, 72, 48, 255), 10)
+    A.rect([0, y, w, y + 3], (172, 112, 66, 255), 40)
+    for x in range(4, w, 12):
+        A.line([(x, y + 4), (x, h)], (86, 54, 38, 255))
+
+
+def warkop_dinding():
+    """Dinding belakang warkop setinggi ruangan: pintu dapur, papan menu, TV, rak gelas dan toples."""
+    w, h = 214, 112
+    A = Art(w, h)
+    T.bricks(A, [0, 0, w - 1, 72], (156, 90, 62, 255), 14)
+    A.de.rectangle([0, 0, w, 72], fill=50)
+    lambrisering(A, 72, w, h)
+    A.rect([9, 31, 47, h], (70, 44, 32, 255))                           # kusen pintu dapur
+    A.line([(9, 31), (47, 31)], (120, 80, 50, 255))
+    hole(A, [13, 35, 43, h])
+    A.rect([14, 20, 42, 28], (70, 44, 32, 255))                         # lubang angin di atas pintu
+    for x in range(16, 41, 4):
+        A.rect([x, 22, x + 1, 26], (200, 226, 214, 255), 150)
+    A.rect([58, 17, 102, 18], (255, 250, 220, 255), 255)                # neon di atas papan menu
+    A.rect([56, 16, 57, 19], (160, 164, 174, 255))
+    A.rect([103, 16, 104, 19], (160, 164, 174, 255))
+    A.rect([54, 23, 106, 63], (120, 80, 50, 255))                       # papan menu kapur
+    A.rect([56, 25, 104, 61], (40, 52, 46, 255), 20)
+    A.text(80, 24, "MENU", (236, 232, 214, 255), T.FB, g=70)
+    A.line([(62, 39), (98, 39)], (236, 232, 214, 255), g=50)
+    for y in range(44, 60, 5):
+        A.line([(60, y), (84 - (y % 3) * 3, y)], (214, 220, 206, 255), g=60)
+        A.line([(91, y), (100, y)], (240, 200, 110, 255), g=60)
+    A.rect([57, 62, 62, 62], (236, 232, 220, 255))                      # kapur di bingkai
+    jam_dinding(A, 111, 20)
+    bingkai(A, 110, 36, 11, 13, (150, 150, 140, 255))
+    kalender(A, 110, 54)
+    A.rect([150, 14, 184, 31], (30, 30, 38, 255))                       # TV: siaran bola
+    A.rect([152, 16, 182, 29], (64, 150, 84, 255), 220)
+    A.rect([152, 16, 182, 19], (90, 110, 150, 255), 200)
+    A.line([(167, 20), (167, 29)], (220, 240, 220, 255), g=230)
+    for x, y in ((158, 23), (163, 26), (172, 22), (177, 25)):
+        A.rect([x, y, x, y + 1], (240, 240, 232, 255) if x < 167 else (200, 50, 46, 255), 255)
+    A.rect([165, 31, 169, 33], (30, 30, 38, 255))
+    rak_barang(A, 126, 31, 208, 70, 19, 100, ("gelas", "toples", "kaleng"))
+    A.ao((0, 0, w, 22), .6, 1)
+    return A
+
+
+def dapur_back():
+    """Dapur warkop: dinding keramik, rak piring, wajan gantung, kompor dengan dandang."""
+    w, h = 31, 77
+    A = Art(w, h)
+    A.rect([0, 0, w, h], (204, 220, 212, 255), 35)
+    for x in range(0, w, 6):
+        A.line([(x, 0), (x, h)], (176, 196, 188, 255), g=35)
+    for y in range(4, h, 6):
+        A.line([(0, y), (w, y)], (176, 196, 188, 255), g=35)
+    A.rect([2, 22, 28, 23], (112, 74, 46, 255))                         # rak piring
+    for x in range(4, 16, 3):
+        A.rect([x, 14, x + 1, 21], (240, 240, 232, 255), 80)
+    A.rect([18, 16, 26, 21], (176, 180, 188, 255), 60)
+    A.rect([17, 15, 27, 16], (206, 208, 212, 255), 60)
+    A.line([(2, 28), (28, 28)], (60, 60, 70, 255))                      # gantungan
+    A.ell([3, 30, 12, 39], (40, 40, 48, 255))                           # wajan
+    A.line([(7, 28), (7, 30)], (40, 40, 48, 255))
+    A.line([(16, 28), (16, 40)], (160, 164, 174, 255))                  # sutil
+    A.rect([15, 38, 17, 42], (160, 164, 174, 255))
+    A.line([(22, 28), (22, 38)], (150, 104, 66, 255))                   # centong
+    A.ell([20, 37, 24, 41], (150, 104, 66, 255))
+    A.rect([5, 45, 21, 57], (176, 180, 188, 255), 40)                   # dandang
+    A.rect([4, 44, 22, 46], (206, 208, 212, 255), 40)
+    A.rect([2, 48, 4, 50], (120, 124, 132, 255))
+    A.rect([22, 48, 24, 50], (120, 124, 132, 255))
+    A.line([(7, 48), (7, 55)], (226, 230, 232, 255), g=60)
+    A.rect([6, 58, 20, 59], (90, 150, 255, 255), 230)                   # api kompor
+    A.rect([3, 60, 23, 63], (40, 40, 48, 255))
+    A.rect([0, 64, w, h], (150, 150, 156, 255), 20)                     # meja keramik
+    A.rect([0, 64, w, 65], (206, 208, 212, 255), 30)
+    A.d.rounded_rectangle([24, 50, 30, 63], 2, fill=(84, 156, 82, 255))  # tabung gas
+    A.rect([26, 47, 28, 50], (60, 112, 62, 255))
+    return A
+
+
+def dinding_warkop(L, h, col, seed, kanan=False):
+    """Dinding samping dalam warkop. Kiri: jendela berjeruji, poster. Kanan: meteran, kalender, plang wifi."""
+    A = wall(L, h, col, seed, moss=False)
+    lambrisering(A, 74, L, h)
+    if not kanan:                                                       # u=0 di depan
+        window(A, 30, 28, 34, 28, False, curtain=(170, 60, 50, 255), seed=seed)
+        T.poster(A, 84, 30, 5)
+        T.poster(A, 112, 40, 8)
+        A.rect([78, 62, 124, 63], (112, 74, 46, 255))                   # rak kecil: helm titipan
+        A.d.pieslice([82, 51, 96, 71], 180, 360, fill=(40, 44, 52, 255))
+        A.rect([84, 58, 94, 61], (120, 150, 170, 255))
+        A.d.pieslice([102, 51, 116, 71], 180, 360, fill=(188, 54, 46, 255))
+        A.rect([104, 58, 114, 61], (120, 150, 170, 255))
+    else:                                                               # u=0 di belakang
+        meter(A, L - 26, 34)
+        kalender(A, L - 52, 34)
+        A.rect([18, 30, 62, 42], (34, 66, 58, 255))
+        A.rect([19, 31, 61, 41], (236, 226, 196, 255))
+        A.text(40, 31, "ADA WIFI", (34, 66, 58, 255), T.F)
+        T.poster(A, 30, 48, 12)
+        for x in (72, 80):                                              # gantungan jaket
+            A.rect([x, 44, x + 1, 46], (60, 44, 36, 255))
+        A.poly([(70, 46), (84, 46), (86, 68), (68, 68)], (60, 84, 112, 255))
+        A.line([(77, 47), (77, 67)], (40, 58, 80, 255))
+    return A
+
+
+def meja_saji(w=89, h=26):
+    """Meja saji warkop dari kayu, dengan serbet tergantung."""
+    A = Art(w, h)
+    A.rect([0, 0, w - 1, h - 1], (138, 86, 52, 255), 10)
+    A.rect([0, 0, w - 1, 3], (196, 140, 88, 255), 40)
+    for x in range(9, w, 10):
+        A.line([(x, 4), (x, h - 1)], (96, 58, 38, 255))
+    A.rect([0, h - 3, w - 1, h - 1], (86, 54, 38, 255))
+    for y in range(4, 14, 2):                                           # serbet kotak-kotak
+        for x in range(62, 72, 2):
+            A.rect([x, y, x + 1, y + 1], (226, 220, 206, 255) if (x + y) % 4 else (188, 54, 46, 255))
+    A.rect([14, 8, 34, 17], (228, 184, 50, 255), 30)                    # stiker mie instan
+    A.rect([16, 11, 32, 14], (188, 54, 46, 255), 30)
+    A.ao((0, 4, w, 9), .7, 1)
+    return A
+
+
+def meja_saji_sisi(w=17, h=26):
+    A = Art(w, h)
+    A.rect([0, 0, w - 1, h - 1], (120, 74, 46, 255))
+    A.rect([0, 0, w - 1, 3], (172, 120, 76, 255))
+    A.rect([0, h - 3, w - 1, h - 1], (76, 48, 34, 255))
+    return A
+
+
+def saji_depan(w=89, h=24):
+    """Di atas meja saji, baris depan: etalase gorengan, kompor dan ceret, gelas."""
+    A = Art(w, h)
+    A.rect([3, 6, 37, 23], (160, 164, 174, 255))                        # etalase kaca gorengan
+    A.rect([4, 7, 36, 22], (250, 214, 150, 255), 150)
+    A.line([(4, 15), (36, 15)], (206, 208, 212, 255), g=120)
+    r = random.Random(6)
+    for y in (14, 22):
+        for x in range(6, 34, 5):
+            c = r.choice([(206, 144, 60), (176, 112, 50), (224, 170, 80), (150, 96, 50)]) + (255,)
+            A.ell([x, y - 4, x + 4, y], c, 110)
+    A.line([(6, 8), (14, 20)], (255, 244, 220, 255), g=190)
+    A.rect([44, 20, 62, 23], (40, 40, 48, 255))                         # kompor
+    A.rect([48, 18, 58, 19], (90, 150, 255, 255), 230)
+    A.d.rounded_rectangle([46, 7, 60, 17], 4, fill=(176, 180, 188, 255))   # ceret
+    A.rect([51, 4, 55, 6], (120, 124, 132, 255))
+    A.line([(60, 11), (64, 7)], (176, 180, 188, 255), 2)
+    A.line([(48, 9), (48, 14)], (226, 230, 232, 255))
+    A.d.arc([47, 0, 59, 10], 180, 360, fill=(40, 40, 48, 255))
+    for i, x in enumerate(range(68, 86, 5)):                            # gelas kopi dan teh
+        A.rect([x, 16, x + 3, 23], (190, 214, 216, 255), 40)
+        if i != 2:
+            A.rect([x, 18, x + 3, 23], (70, 44, 32, 255) if i % 2 == 0 else (176, 96, 40, 255), 40)
+        A.line([(x, 16), (x, 23)], (236, 244, 244, 255), g=60)
+    return A
+
+
+def saji_belakang(w=89, h=26):
+    """Di atas meja saji, baris belakang: toples kerupuk, termos, dus mie."""
+    A = Art(w, h)
+    for x in (2, 18):                                                   # toples kerupuk besar
+        A.d.rounded_rectangle([x, 6, x + 13, 25], 3, fill=(170, 200, 204, 255))
+        A.rect([x + 2, 10, x + 11, 23], (236, 214, 170, 255), 60)
+        A.rect([x + 2, 2, x + 11, 6], (188, 54, 46, 255) if x == 2 else (54, 106, 158, 255))
+        A.line([(x + 1, 8), (x + 1, 22)], (226, 240, 240, 255), g=60)
+    for x, c in ((38, (188, 54, 46)), (46, (54, 106, 158))):            # termos
+        A.rect([x, 6, x + 5, 25], c + (255,))
+        A.rect([x, 3, x + 5, 6], (206, 208, 212, 255))
+        A.rect([x + 1, 0, x + 4, 3], (40, 40, 48, 255))
+        A.line([(x + 1, 8), (x + 1, 23)], mul(c, 1.4))
+    for k, (x, y) in enumerate(((58, 14), (72, 14), (64, 3))):          # dus mie instan
+        A.rect([x, y, x + 13, y + 11], (228, 184, 50, 255) if k % 2 == 0 else (214, 150, 60, 255), 30)
+        A.rect([x + 2, y + 4, x + 11, y + 7], (188, 54, 46, 255), 30)
+        A.line([(x + 13, y + 1), (x + 13, y + 11)], (150, 110, 40, 255))
+    return A
+
+
+def bangku_bar(n=3):
+    """Bangku bulat tinggi di depan meja saji."""
+    A = Art(n * 24, 24)
+    for i in range(n):
+        x = 2 + i * 24
+        c = [(178, 52, 46, 255), (50, 110, 170, 255), (72, 134, 74, 255)][i % 3]
+        A.d.rounded_rectangle([x, 0, x + 15, 4], 2, fill=c)
+        A.line([(x + 2, 1), (x + 12, 1)], mul(c, 1.3))
+        A.line([(x + 3, 5), (x + 1, 23)], (150, 154, 164, 255), 2)
+        A.line([(x + 12, 5), (x + 14, 23)], (150, 154, 164, 255), 2)
+        A.line([(x + 3, 15), (x + 12, 15)], (110, 114, 124, 255))
+    return A.outline()
+
+
+def krat_botol():
+    """Krat minuman botol ditumpuk."""
+    A = Art(28, 36)
+    for k, y in enumerate((24, 13, 2)):
+        c = (178, 52, 46, 255) if k != 1 else (50, 110, 170, 255)
+        A.rect([1, y, 26, y + 10], c)
+        A.rect([1, y, 26, y + 1], mul(c, 1.3))
+        for x in range(4, 24, 6):
+            A.rect([x, y + 4, x + 3, y + 7], mul(c, .55))
+        A.line([(26, y + 1), (26, y + 10)], mul(c, .7))
+    for x in range(4, 24, 4):                                           # leher botol di krat teratas
+        A.rect([x, 0, x + 1, 2], (120, 70, 40, 255))
+    return A.outline()
+
+
+def dispenser():
+    A = Art(16, 46)
+    A.d.rounded_rectangle([2, 1, 13, 17], 4, fill=(74, 144, 198, 255))  # galon terbalik
+    for y in (6, 11):
+        A.line([(3, y), (12, y)], (130, 196, 232, 255))
+    A.rect([5, 17, 10, 19], (62, 120, 170, 255))
+    A.rect([1, 20, 14, 45], (226, 226, 220, 255))
+    A.rect([1, 20, 14, 22], (246, 246, 240, 255))
+    A.rect([3, 25, 12, 31], (60, 62, 70, 255))
+    A.rect([4, 27, 5, 29], (188, 54, 46, 255), 120)
+    A.rect([9, 27, 10, 29], (54, 106, 158, 255), 120)
+    A.line([(14, 23), (14, 45)], (176, 176, 170, 255))
+    return A.outline()
+
+
+def pisang_gantung():
+    A = Art(16, 20)
+    A.line([(8, 0), (8, 5)], (50, 36, 30, 255))
+    A.rect([7, 5, 9, 7], (96, 110, 50, 255))
+    for i, x in enumerate(range(1, 14, 3)):
+        y0, y1 = 7 + abs(2 - i) * 2, 18 - abs(2 - i) * 2
+        A.rect([x, y0, x + 2, y1], (232, 196, 60, 255) if i % 2 else (206, 168, 46, 255), 40)
+        A.rect([x, y1, x + 2, y1], (110, 84, 40, 255))
     return A
 
 
@@ -1255,11 +1780,31 @@ def build():
     xb1 = x0 + A.w * TX
     fronts.append((x0, xb1, z))
     ox0, ox1 = x0 + 10 * TX, x0 + 137 * TX
-    B.recess(ox0, ox1, 0, (214 - 132) * TX, z, z + 82, warung_back(), (200, 180, 140, 255), 21,
-             light=(P((ox0 + ox1) / 2, 100, z + 40), (255, 206, 140), 230, 1.7))
-    B.front(interior_shelf(), ox0 + 16, 0, z + 58)
-    B.front(etalase(), ox0, 0, z + 14)
+    zwb = z + 120                                             # dinding belakang warung
+    wc = (200, 180, 140, 255)
+    B.recess(ox0, ox1, 0, 82 * TX, z, zwb, warung_back(), wc, 21, tutup=False,
+             side_art=(dinding_warung(tx(zwb - z), 82, wc, 21), dinding_warung(tx(zwb - z), 82, wc, 22, kanan=True)))
+    B.light(P(ox0 + 96, 84, z + 46), (255, 206, 140), 230, 1.7)
+    B.light(P(ox0 + 70, 70, zwb - 34), (255, 214, 160), 120, .45)
+    # ruang keluarga di balik pintu, diterangi TV
+    B.recess(ox0 + 62 * TX, ox0 + 89 * TX, 0, 56 * TX, zwb, zwb + 44, ruang_belakang(), (132, 150, 140, 255), 24,
+             light=(P(ox0 + 72 * TX, 30, zwb + 30), (130, 170, 255), 80, 1.1), floor_col=(120, 80, 60))
+    B.front(tirai(), ox0 + 62 * TX, 6 * TX, zwb - .8)
+    # kulkas minuman di sudut kiri belakang
+    kx0, kx1, kh = ox0 + 3 * TX, ox0 + 30 * TX, 58 * TX
+    B.box(kx0, kx1, zwb - 27, zwb - 1, 0, kh, front=kulkas_minum(), right=kulkas_sisi(), top=solid((206, 208, 206, 255)))
+    B.light(P((kx0 + kx1) / 2, 40, zwb - 40), (200, 235, 255), 70, .45)
+    # barang di lantai, dari depan ke belakang
+    B.front(karung(), ox0 + 6, 0, z + 46)
+    B.front(T.kardus(), ox0 + 52, 0, z + 64)
+    B.front(tabung_gas(), ox0 + 46 * TX, 0, zwb - 14)
+    B.front(kerupuk_gantung(), ox0 + 30, 62, z + 84)
+    B.front(lampu_gantung(), ox0 + 87, 74, z + 46)
+    # meja etalase dan isinya
+    B.front(etalase_warung(), ox0, 0, z + 14)
     S.floor(solid((186, 132, 84, 255)), ox0, z + 14, 26 * TX, sx=126 * TX, sz=24, wet=0)
+    B.front(timbangan(), ox0 + 10, 26 * TX, z + 22)
+    B.front(telur(), ox0 + 56, 26 * TX, z + 28)
     B.front(toples(), ox0 + 120, 26 * TX, z + 24)
     B.front(saset(), ox0 + 8, 82, z + 6)
     aw = awning_tex(tx(ox1 - ox0 + 30), tx(44), (40, 88, 150, 255), (222, 216, 202, 255))
@@ -1486,7 +2031,7 @@ def build():
 
     # ---------- G. Warkop Kenangan berteras (x 1110..1410)
     x0 = sr1
-    zt0, zt1, zw = 30.0, 60.0, 180.0
+    zt0, zt1, zw = 30.0, 60.0, 250.0                          # zw: dinding belakang warkop
     W = 214 * TX
     xg1 = x0 + W
     for i, (zz, yy) in enumerate(((zt0, 0), (zt0 + 15, 8), (zt1, 16))):    # anak tangga
@@ -1505,8 +2050,8 @@ def build():
             tp.ao((0, 0, tp.w, 30), .5, 1)
         B.floor(tp, x0, zz, yy + 8, wet=.15)
     fronts.append((x0, xg1, zt0))
-    B.front(warkop_back(), x0, 24, zw)
-    B.light(P(x0 + 140, 110, zw - 30), (255, 170, 90), 230, 1.5)
+    B.front(warkop_dinding(), x0, 24, zw)
+    B.light(P(x0 + 140, 110, 150), (255, 170, 90), 230, 1.5)
     ceil_ = Art(tx(W), tx(zw - zt1))
     ceil_.rect([0, 0, ceil_.w, ceil_.h], (96, 70, 56, 255))
     for xx in range(0, ceil_.w, 10):
@@ -1527,9 +2072,8 @@ def build():
     MS.blok(x0, xg1, zt1, 470, 170, 170 + 26 * TX + warkop_upper().h * TX - 170, (150, 92, 62), 66, front=None,
             sides=(True, True), extras=("toren", "antena"))
     # interior warkop: dinding belakang penuh sampai plafon + dinding dalam kiri/kanan
-    B.plate((112, 70, 52, 255), x0, xg1, 24, 172, zw + 1, 5)
     for xi, f in ((x0 + .6, +1), (xg1 - .6, -1)):
-        iw = wall(tx(zw - zt1), tx(148), (176, 120, 86, 255), 65 + f)
+        iw = dinding_warkop(tx(zw - zt1), tx(148), (176, 120, 86, 255), 65 + f, kanan=f < 0)
         iw.ao((0, 0, iw.w, iw.h), 1, 1)
         iw.side((0, 0, iw.w, iw.h), .5 if f > 0 else 1.0, 1.0 if f > 0 else .5)
         B.side_fit(iw, xi, zt1, zw + 1, 24, 172, f)
@@ -1539,8 +2083,23 @@ def build():
     for lx in (x0 + 80, x0 + 220):
         B.front(lampion(), lx, 112, zt1 + 30)
         B.light(P(lx + 10, 110, zt1 + 28), (255, 120, 60), 170, 1.6, .06)
-    for tx_, tz in ((x0 + 60, 110), (x0 + 210, 120)):
+    for tx_, tz in ((x0 + 60, 110), (x0 + 210, 120), (x0 + 112, 172)):
         B.bill(T.kursi(), tx_, 24, tz, s=1.5)
+    # dapur di balik pintu, bercahaya neon dingin
+    B.recess(x0 + 13 * TX, x0 + 44 * TX, 24, 24 + 77 * TX, zw, zw + 70, dapur_back(), (196, 212, 204, 255), 67,
+             light=(P(x0 + 28 * TX, 100, zw + 34), (200, 245, 225), 120, 1.0), floor_col=(120, 124, 122))
+    # meja saji di depan rak, bangku bar, dan barang di atas meja
+    mx0, mx1, mz0, mz1, my = x0 + 152, x0 + 152 + 89 * TX, 205.0, 227.0, 24 + 26 * TX
+    B.box(mx0, mx1, mz0, mz1, 24, my, front=meja_saji(), left=meja_saji_sisi(), top=solid((186, 132, 84, 255)))
+    B.front(saji_depan(), mx0, my, mz0 + 5)
+    B.front(saji_belakang(), mx0, my, mz1 - 4)
+    B.bill(bangku_bar(), (mx0 + mx1) / 2 - 8, 24, mz0 - 9)
+    B.front(pisang_gantung(), mx1 - 26, 118, mz0 + 6)
+    B.front(lampu_gantung(14), mx0 + 62, 112, mz0 + 10)
+    B.light(P(mx0 + 70, 112, mz0 + 4), (255, 200, 120), 150, 1.2)
+    # sudut kiri belakang: krat botol dan dispenser
+    B.bill(krat_botol(), x0 + 86, 24, zw - 12)
+    B.bill(dispenser(), x0 + 118, 24, zw - 9)
     B.attach.append(P(x0 + 120, 280, zt1))
     B.light(P(x0 + 150, 160, zt1 + 40), (255, 190, 110), 160, .8)
 
@@ -1576,7 +2135,7 @@ def build():
     A2 = kios_front(170, 214, (170, 120, 110, 255), 82, "MIE AYAM PAK NO", "BAKSO - ES JERUK", (150, 40, 40, 255), (250, 230, 200, 255))
     B.front(A2, x1, 0, 100)
     x2 = x1 + A2.w * TX
-    B.recess(x1 + 10 * TX, x2 - 10 * TX, 0, 96 * TX, 100, 170, warkop_back(), (210, 160, 120, 255), 83,
+    B.recess(x1 + 10 * TX, x2 - 10 * TX, 0, 96 * TX, 100, 170, kedai_back(), (210, 160, 120, 255), 83,
              light=(P(x1 + 120, 100, 135), (255, 190, 110), 190, 1.5))
     B.side(wall(tx(10), tx(200), (130, 140, 120, 255), 84), x1, 90, 0, +1)
     fronts += [(x0, x1, 90), (x1, x2, 100)]
