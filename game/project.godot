@@ -52,6 +52,34 @@ bayangan_jumlah={
 "type": "int",
 "value": 0
 }
+grid_aktif={
+"type": "bool",
+"value": false
+}
+lampu_grid={
+"type": "sampler2D",
+"value": ""
+}
+lampu_indeks={
+"type": "sampler2D",
+"value": ""
+}
+grid_info={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+grid_ukuran={
+"type": "ivec2",
+"value": Vector2i(0, 0)
+}
+lampu_dinamis={
+"type": "int",
+"value": 0
+}
+bayangan_dinamis={
+"type": "int",
+"value": 0
+}
 refleksi={
 "type": "sampler2D",
 "value": ""

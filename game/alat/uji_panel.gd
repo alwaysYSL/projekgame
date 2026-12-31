@@ -43,7 +43,7 @@ func _uji(adegan: Node) -> void:
 		b.button_pressed = not b.button_pressed
 	await _tunggu(20)
 	await _simpan("panel_dibalik")
-	var ok: bool = sakelar.size() == 7 and not adegan.get_node("Hujan").visible
+	var ok: bool = sakelar.size() == 8 and not adegan.get_node("Hujan").visible
 	for b in sakelar:
 		b.button_pressed = not b.button_pressed
 	await _tunggu(10)

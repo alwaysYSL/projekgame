@@ -87,8 +87,13 @@ func _ready() -> void:
 	_sakelar(baris1, "Hujan", _atur_hujan)
 	_sakelar(baris2, "Percikan", _atur_percikan)
 	_sakelar(baris2, "Uap", _atur_uap)
-	_sakelar(baris2, "Pilah lampu", _atur_pilah)
-	_sakelar(baris2, "Pantulan 1/2", _atur_pantulan_setengah, false)
+	_sakelar(baris2, "Grid lampu", _atur_pilah)
+	var kam0 := _cari("Kamera")
+	var baris3 := HBoxContainer.new()
+	baris3.add_theme_constant_override("separation", 3)
+	kolom.add_child(baris3)
+	_sakelar(baris3, "Pantulan 1/2", _atur_pantulan_setengah, bool(kam0.get("pantulan_setengah")) if kam0 else false)
+	_sakelar(baris3, "Pantulan 30Hz", _atur_pantulan_30hz, bool(kam0.get("pantulan_30hz")) if kam0 else false)
 	_panel.visible = buka_awal
 
 	var vp := get_viewport().get_viewport_rid()
@@ -154,6 +159,12 @@ func _atur_pantulan_setengah(nyala: bool) -> void:
 		kam.atur_pantulan_setengah(nyala)
 
 
+func _atur_pantulan_30hz(nyala: bool) -> void:
+	var kam := _cari("Kamera")
+	if kam and kam.has_method("atur_pantulan_30hz"):
+		kam.atur_pantulan_30hz(nyala)
+
+
 func _atur_glow(nyala: bool) -> void:
 	var l := _cari("Lingkungan") as WorldEnvironment
 	if l and l.environment:
@@ -215,17 +226,19 @@ func _process(delta: float) -> void:
 	var jendela := DisplayServer.window_get_size()
 	var t := PackedStringArray()
 	t.append("FPS %d  rata %.1f ms  terburuk %.1f ms" % [fps, jumlah / RIWAYAT, terburuk])
-	t.append("CPU skrip %.1f ms  render %.1f ms" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, cpu_render])
-	t.append("GPU %.1f ms (layar + pantulan)" % gpu)
+	# TIME_PROCESS di Godot 4 = seluruh langkah frame (skrip + render + menunggu GPU), bukan skrip saja
+	t.append("Frame %.1f ms  CPU render %.1f ms" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, cpu_render])
+	if gpu > 0.0:
+		t.append("GPU %.1f ms (layar + pantulan)" % gpu)
+	else:
+		t.append("GPU: waktu tidak tersedia di HP ini")
 	t.append("Draw call %d  objek %d  segitiga %d" % [
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	if cahaya:
-		t.append("Lampu %d/%d  bayangan %d" % [cahaya.get("lampu_aktif"), cahaya.get("lampu_total"), cahaya.get("bayangan_aktif")])
-	t.append("VRAM %.0f MB  RAM %.0f MB" % [
-		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
-		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
+		t.append("Lampu/piksel %d (dari %d)  bayangan %d" % [cahaya.get("lampu_aktif"), cahaya.get("lampu_total"), cahaya.get("bayangan_aktif")])
+	t.append("VRAM %.0f MB" % (Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0))
 	t.append("Layar %dx%d  x%d  (%dx%d)" % [dasar.x, dasar.y, roundi(jendela.y / maxf(dasar.y, 1.0)), jendela.x, jendela.y])
 	t.append("%s / %s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name()])
 	t.append(RenderingServer.get_video_adapter_name().left(34))

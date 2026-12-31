@@ -112,12 +112,15 @@ void fragment() {
 			vec3 refl = texture(refleksi, ruv).rgb;
 			c = c * (1.0 - k * 0.8) + refl * k * vec3(1.0, 1.04, 1.16);
 			// garis cahaya memanjang: bagian terang pantulan dioles ke arah kamera
+			// 24 piksel layar ke atas. Pantulan setengah resolusi: 12 sampel, tiap sampel mewakili 2 piksel.
+			int langkah = textureSize(refleksi, 0).y * 3 / 2 < int(VIEWPORT_SIZE.y) ? 2 : 1;
+			float susut = langkah == 2 ? 0.912 * 0.912 : 0.912;
 			vec3 coret = vec3(0.0);
-			float w = 1.955;
-			for (int i = 0; i < 24; i++) {
+			float w = langkah == 2 ? 1.955 * 1.912 : 1.955;
+			for (int i = 0; i < 24 / langkah; i++) {
 				vec3 r2 = texture(refleksi, ruv + vec2(0.0, float(i) * px.y)).rgb;
 				coret += max(r2 - 0.42, vec3(0.0)) * w;
-				w *= 0.912;
+				w *= susut;
 			}
 			float bawah = clamp((SCREEN_UV.y - 0.78) / 0.22, 0.0, 1.0);
 			c += coret * k * (0.05 + 0.05 * bawah) * vec3(1.0, 0.95, 0.9);

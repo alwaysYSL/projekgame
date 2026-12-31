@@ -63,10 +63,12 @@ sorot = 0.6
 [node name="Bayangan" type="Node3D" parent="Pemain" unique_id=1127721867]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("9_i68xh")
+bergerak = true
 
 [node name="LampuTokoh" type="Node3D" parent="Pemain" unique_id=1598277586]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 72, 34)
 script = ExtResource("10_blnye")
+bergerak = true
 warna = Color(0.72, 0.8, 1, 1)
 jangkauan = 95.0
 energi = 0.42
@@ -90,6 +92,7 @@ balik = true
 [node name="Bayangan" type="Node3D" parent="IbuPayung" unique_id=1358368335]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("9_i68xh")
+bergerak = true
 
 [node name="MotorSimpang" type="Node3D" parent="." unique_id=1698005512]
 script = ExtResource("12_67l4b")
@@ -102,6 +105,7 @@ skala = 0.92
 [node name="LampuDepan" type="Node3D" parent="MotorSimpang" unique_id=1866825185]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 34, 24)
 script = ExtResource("10_blnye")
+bergerak = true
 warna = Color(1, 0.95, 0.82, 1)
 jangkauan = 170.0
 energi = 0.8
@@ -109,6 +113,7 @@ energi = 0.8
 [node name="Bayangan" type="Node3D" parent="MotorSimpang" unique_id=1667072211]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 script = ExtResource("9_i68xh")
+bergerak = true
 rx = 14.0
 rz = 7.0
 kuat = 0.5
@@ -131,6 +136,7 @@ skala = 0.92
 [node name="LampuDepan" type="Node3D" parent="MotorUtama" unique_id=1075431671]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 34, 6)
 script = ExtResource("10_blnye")
+bergerak = true
 warna = Color(1, 0.95, 0.85, 1)
 jangkauan = 170.0
 energi = 0.8
@@ -138,6 +144,7 @@ energi = 0.8
 [node name="Bayangan" type="Node3D" parent="MotorUtama" unique_id=676000493]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
 script = ExtResource("9_i68xh")
+bergerak = true
 rx = 31.0
 rz = 7.0
 kuat = 0.5

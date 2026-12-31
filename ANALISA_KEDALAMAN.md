@@ -110,3 +110,27 @@ Proyek ada di `game/` (Godot 4.8, renderer Forward+). Hasilnya dibandingkan lang
 - **Panel performa.** `panel_debug.gd`: FPS, waktu frame rata-rata dan terburuk, waktu CPU skrip dan render, waktu GPU (layar + pantulan, dari `viewport_get_measured_render_time_gpu`), draw call, lampu aktif, memori, ukuran layar, renderer, GPU, grafik 120 frame, dan sakelar efek untuk mencari bagian yang paling berat.
 - **Pantulan setengah resolusi.** Opsi `pantulan_setengah` di kamera (sakelar "Pantulan 1/2" di panel) merender kamera cermin pada setengah resolusi.
 - **Rilis.** Workflow GitHub Actions mengekspor APK bertanda tangan dan menerbitkan prerelease untuk tag `prototipe` atau `prototipe-<versi>`.
+
+## Revisi v4.4: optimasi lampu untuk HP
+
+Dari panel debug di HP (Realme RMX2193, Mali-G52 MC2): 12 FPS, frame 88 ms, CPU render hanya 12 ms. Angka "CPU skrip 94.8 ms" di v4.3 ternyata salah label: `Performance.TIME_PROCESS` di Godot 4 mengukur seluruh langkah frame termasuk menunggu GPU (lihat `main/main.cpp`, `process_ticks` dihitung setelah `RenderingServer::draw`). Jadi yang lambat adalah GPU.
+
+Penyebab utama: setiap piksel dari setiap lapisan (fasad, sprite, lantai, hujan) mengulang semua lampu yang terlihat (47) dan, di lantai, semua bayangan (35), dua kali (layar + pantulan).
+
+- **Grid lampu.** `pencahayaan.gd` membagi bidang x-z menjadi sel 48x48 dan mencatat lampu serta bayangan diam yang menyentuh tiap sel (`lampu_grid`, `lampu_indeks`). Shader hanya menghitung lampu di sel piksel itu (rata-rata 3-7) ditambah lampu bergerak (`bergerak = true` pada lampu tokoh, lampu motor, dan bayangan yang ikut bergerak; lampu "diam" yang ternyata berpindah otomatis dipindah ke daftar bergerak). Hasilnya sama karena lampu di luar sel tidak menjangkau piksel itu.
+- **Kedip di CPU.** Energi lampu berkedip dihitung sekali per lampu per frame, bukan per piksel.
+- **Pantulan.** Di HP pantulan setengah resolusi menyala sejak awal; garis cahaya memanjang memakai 12 sampel (bukan 24) pada setengah resolusi dengan bobot setara. Sakelar baru "Pantulan 30Hz" memperbarui pantulan tiap 2 frame.
+- **Panel.** Label diperbaiki ("Frame" bukan "CPU skrip"), GPU menulis "tidak tersedia" bila HP tidak memberi waktu GPU, RAM dihapus (selalu 0 di build rilis), lampu ditampilkan per piksel.
+
+Ukuran di sandbox (lavapipe, 800x360 x2, persimpangan, `alat/ukur.gd`), hanya untuk membandingkan:
+
+| Susunan | v4.3 | v4.4 |
+|---|---|---|
+| Semua efek | 132,6 ms | 66,1 ms |
+| Tanpa pantulan | 94,2 ms | 46,3 ms |
+| Pantulan 1/2 | 106,4 ms | 57,0 ms |
+| Pantulan 1/2 + 30 Hz | - | 52,7 ms |
+| Grid lampu mati (cara lama) | 155,6 ms | 141,4 ms |
+
+Tangkapan layar sebelum dan sesudah hampir identik (sekitar 3% piksel berbeda, dari hujan dan NPC yang bergerak). Sisa biaya terbesar tanpa lampu (sekitar 34 ms di sandbox) adalah tumpukan bidang bertekstur dengan `discard`, yang di GPU Mali mematikan penolakan piksel tersembunyi lebih awal.
+
