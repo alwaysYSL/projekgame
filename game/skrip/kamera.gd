@@ -1,5 +1,5 @@
 ## Kamera samping yang hanya bergeser di x, sama dengan kamera pratinjau Python:
-## proyeksi frustum dengan garis horizon di y = 167 piksel (bukan di tengah layar),
+## proyeksi frustum dengan garis horizon di y = horizon_px (120) piksel (bukan di tengah layar),
 ## ditambah kamera cermin di bawah lantai (y = -tinggi) untuk pantulan aspal basah.
 class_name KameraJalan
 extends Node3D
@@ -12,8 +12,8 @@ const LAPIS_EFEK := 16
 
 @export var target: Node3D
 @export var jarak := 360.0
-@export var tinggi := 95.0
-@export var horizon_px := 167.0
+@export var tinggi := 108.0
+@export var horizon_px := 120.0
 @export var layar := Vector2i(640, 360)
 ## Kamera berada sedikit di depan pemain, lalu menyusul dengan halus.
 @export var depan := 50.0

@@ -15,8 +15,16 @@ VW, VH = 640, 360
 SUP = 2                      # resolusi akhir = 2x (1280x720)
 
 
+# Kamera agak tinggi dan sedikit menunduk (horizon di atas tengah layar), seperti frame acuan:
+# trotoar dan aspal basah tampil lebih lebar, jalan samping tampak menjauh ke arah horizon.
+CAM_TINGGI = 108.0
+CAM_HORIZON = 120.0
+
+
 class Cam:
-    def __init__(self, x=0.0, D=360.0, h=95.0, hz=167.0):
+    def __init__(self, x=0.0, D=360.0, h=None, hz=None):
+        h = CAM_TINGGI if h is None else h
+        hz = CAM_HORIZON if hz is None else hz
         self.x, self.D, self.h, self.hz = x, D, h, hz
 
     def k(self, z):

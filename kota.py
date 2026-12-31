@@ -15,6 +15,7 @@ from mesin import KIND_SURF, Scene, scale_at
 
 TX = 1.3
 CURB = -58.0
+SW_SIMPANG = 40.0          # lebar trotoar di kedua sisi jalan samping
 ROAD = -10.0
 D = 360.0
 
@@ -1346,15 +1347,15 @@ def build():
     B.front(kompresor(), x0 + 120, 0, ze + 30)
     for zz, xx in ((60, x0 + 20), (70, x0 + 52)):
         B.bill(ban_stack(), xx, 0, zz, s=1.3)
-    B.bill(KD.motor_parkir((60, 100, 60, 255)), x0 + 140, 0, 50, s=1.3)
+    B.bill(KD.motor_parkir((60, 100, 60, 255)), x0 + 140, 0, 50, s=1.0)
     B.attach.append(P(x0 + 100, 230, ze))
     MS.blok(x0, xe1, ze, ze + 160, 0, max(top_of(A), 232), (146, 128, 92), 42, front=None, sides=(True, False),
             extras=("toren",))
 
-    # ---------- F. Jalan Kenanga (persimpangan), jalan 240 tanpa trotoar: aspal langsung ke kaki bangunan
-    sl0 = xe1                                 # tepi kiri jalan samping
-    r0, r1 = sl0, sl0 + 240                   # badan jalan = seluruh lebar
-    sr1 = r1
+    # ---------- F. Jalan Kenanga (persimpangan): lebar 240 = trotoar 40 + aspal 160 + trotoar 40
+    sl0 = xe1                                 # tepi kiri jalan samping (kaki dinding)
+    sr1 = sl0 + 240                           # tepi kanan jalan samping (kaki dinding)
+    r0, r1 = sl0 + SW_SIMPANG, sr1 - SW_SIMPANG   # badan jalan (aspal) di antara dua trotoar
     zfar = 1500.0
     # dinding kiri jalan samping (menghadap +x): sisi bengkel lalu deretan ruko
     B.side(gang_side(tx(160), tx(240), (140, 120, 90, 255), 81, extra=lambda A: (
@@ -1421,8 +1422,10 @@ def build():
         A.rect([A.w - 4, 0, A.w, A.h], (34, 34, 42, 255))
         A.grain((0, 0, A.w, A.h), .12, 9)
     B.floor(asphalt_tex(int(r1 - r0) + 4, int(zfar + 50), 21, zebra), r0 - 2, -50, ROAD, wet=.4)
-    # muka kanstin di sudut trotoar utama
-    B.side_fit(curb_tex(int(ze - CURB)), sl0, CURB, ze, ROAD, 0, +1)
+    # trotoar kiri & kanan jalan samping, menyambung dari trotoar utama, dengan muka kanstin menghadap aspal
+    for xa, xb, xc, f, sd in ((sl0, r0, r0, +1, 31), (r1, sr1, r1, -1, 32)):
+        B.floor(sidewalk_tex(xa, xb, CURB, zfar, [], sd), xa, CURB, 0, wet=.22)
+        B.side_fit(curb_tex(int(zfar - CURB)), xc, CURB, zfar, ROAD, 0, f)
     cs = Art(int(60 - CURB), 34)                            # profil tangga warkop dilihat dari jalan samping
     steps = ((CURB, 30, 10), (30, 45, 18), (45, 60, 26), (60, 62, 34))
     for za_, zb_, hh in steps:
@@ -1435,8 +1438,8 @@ def build():
     cs.ao((0, 0, cs.w, cs.h), .4, 1)
     B.side_fit(cs, sr1, CURB, 62, ROAD, 24, -1)
     # motor di jalan samping, lampu
-    for zz, xx in ((420, r0 + 40), (800, r1 - 30)):
-        B.bill(motor_rear((50, 50, 64, 255)), xx, ROAD, zz)
+    for zz, xx in ((420, r0 + 24), (800, r1 - 24)):
+        B.bill(motor_rear((50, 50, 64, 255)), xx, ROAD, zz, s=1.0)
     B.light(P(r0 + 120, 40, 250), (255, 240, 200), 90, .8)
 
     # ---------- G. Warkop Kenangan berteras (x 1110..1410)
@@ -1520,7 +1523,7 @@ def build():
     B.front(T.gerobak(), tr_x + 90, 0, 0 + 22)
     uap_bakso = (tr_x + 90 + 73 * TX, (96 - 27) * TX, 21.0)       # atas panci kuah
     B.light(P(tr_x + 150, 80, 20), (255, 196, 110), 130, 1.3)
-    B.bill(KD.motor_parkir((44, 70, 134, 255)), x0 + 230, 0, 60, s=1.3)
+    B.bill(KD.motor_parkir((44, 70, 134, 255)), x0 + 230, 0, 60, s=1.0)
     B.attach.append(P(x0 + 140, 280, za))
 
     # ---------- I. kios tutup + kios terbuka (x 1700..2100)
@@ -1632,7 +1635,7 @@ def build():
         for xs, f in ((sl0 + 6, +1), (sr1 - 12, -1)):
             if (zz // 380 + (f > 0)) % 2:
                 continue
-            B.front(tiang_tex(), xs, ROAD, zz)
+            B.front(tiang_tex(), xs, 0, zz)
             B.light(P(xs, 228, zz), (255, 210, 150), 260, 1.4)
             S.add(lamp_head(), (xs - 12, 236, zz - 10), (24, 0, 0), (0, 0, 20), two=True)
     a_, b_ = sl0 + 10, sr1 - 8
@@ -1656,7 +1659,7 @@ def build():
     B.bill(T.plang(["ES TEH", "3000"], (164, 124, 82, 255), (250, 240, 214, 255), 10), 372, 0, 42, s=1.25)
     B.bill(T.kardus(), 300, 0, 30, s=1.3)
     B.bill(T.galon(), 330, 0, 60, s=1.35)
-    B.bill(KD.motor_parkir((150, 40, 46, 255)), 40, 0, 62, s=1.35)
+    B.bill(KD.motor_parkir((150, 40, 46, 255)), 40, 0, 62, s=1.0)
     B.bill(T.pot(1), -80, 0, 70, s=1.35)
     B.bill(T.pot(2, True), 110, 0, 78, s=1.35)
     B.bill(T.sangkar(), -20, 130, 70, s=1.35, shadow=0)
@@ -1672,7 +1675,7 @@ def build():
     B.bill(T.tong(), 172, 0, -26, s=1.25)
     B.bill(T.sampah(), 196, 0, -34, s=1.25)
     B.bill(KD.kursi_tumpuk(), 690, 0, -30, s=1.3)
-    B.bill(KD.motor_parkir((70, 72, 84, 255)), 760, 0, -40, s=1.3)
+    B.bill(KD.motor_parkir((70, 72, 84, 255)), 760, 0, -40, s=1.0)
     B.bill(KD.ember_sapu(), 1205, 0, -26, s=1.3)
     B.bill(T.galon(), 1560, 0, -28, s=1.35)
     B.bill(T.pot(5, True), 1840, 0, -30, s=1.35)

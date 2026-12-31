@@ -10,7 +10,17 @@ Resolusi dasar 640×360, ditampilkan ×2 menjadi 1280×720.
 2. Buka Godot, pilih **Import**, lalu pilih `game/project.godot`.
 3. Tekan **F5**. Kontrol: **A/D** atau **panah kiri/kanan** untuk berjalan, **E/Enter/Spasi** untuk bicara (dekat Bu Sari, saat ikon bicara muncul), **Esc** untuk keluar.
 
-`pratinjau_godot.mp4` adalah rekaman langsung dari Godot (Movie Maker, dengan suara).
+`pratinjau_godot.mp4` adalah rekaman Godot versi 4.1 (Movie Maker, dengan suara). Kamera, trotoar jalan samping, dan skala motor sudah berubah sejak rekaman itu.
+
+### Main di HP Android
+
+APK siap pasang ada di halaman Releases GitHub (`GangKotaKecil.apk`, arm64, Android 7.0 ke atas). Unduh di HP, izinkan "pasang dari sumber tak dikenal", lalu buka. Kontrol sentuh: tombol panah kiri/kanan di kiri bawah, tombol gelembung di kanan bawah saat dekat Bu Sari, dan ketuk layar untuk melanjutkan dialog.
+
+Membuat APK sendiri: pasang template ekspor Godot 4.8, Android SDK (`build-tools/36.1.0`, `platforms/android-36`, `platform-tools`), dan JDK 17. Isi path SDK dan JDK di Editor Settings, lalu pakai preset **Android** di `export_presets.cfg`. Kunci rilis diberikan lewat variabel lingkungan `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `..._USER`, dan `..._PASSWORD` (tidak disimpan di repo).
+
+```bash
+godot --headless --export-release "Android" ../build/GangKotaKecil.apk
+```
 
 ### Isi proyek `game/`
 
@@ -18,12 +28,12 @@ Resolusi dasar 640×360, ditampilkan ×2 menjadi 1280×720.
 |---|---|
 | `adegan/dunia.tscn` | Kota statis hasil impor: 409 bidang, 47 lampu, kabel, bayangan, warga beranimasi, props latar depan |
 | `adegan/utama.tscn` | Adegan main: pemain, kamera, dua motor, ibu berpayung, hujan, percikan dan riak, uap bakso, suara, dialog, lingkungan, efek layar |
-| `skrip/` | `kamera.gd` (kamera + pantulan), `pemain.gd`, `sprite_anim.gd`, `lampu.gd`, `pencahayaan.gd`, `kendaraan.gd`, `pejalan.gd`, `hujan.gd`, `percikan.gd`, `uap.gd`, `suara_latar.gd`, `dialog.gd`, `data_jalan.gd` |
-| `shader/` | `dunia.gdshader` (semua bidang dan sprite), `cahaya.gdshaderinc` (rumus cahaya bersama), `langit`, `kabel`, `hujan`, `riak`, `percik`, `akhir` |
-| `alat/` | `impor.gd` (bangun adegan dari data), `tangkap.gd` (tangkap layar), `demo.gd` (rekam demo), `uji_jalan.gd` (uji kontrol) |
+| `skrip/` | `kamera.gd` (kamera + pantulan), `pemain.gd`, `sprite_anim.gd`, `lampu.gd`, `pencahayaan.gd`, `kendaraan.gd`, `pejalan.gd`, `hujan.gd`, `percikan.gd`, `uap.gd`, `suara_latar.gd`, `dialog.gd`, `kontrol_sentuh.gd`, `data_jalan.gd` |
+| `shader/` | `dunia.gdshader` (bidang dan sprite), `lantai.gdshader` (lantai + pantulan), `dunia_inti.gdshaderinc` (isi bersama), `cahaya.gdshaderinc` (rumus cahaya bersama), `langit`, `kabel`, `hujan`, `riak`, `percik`, `akhir` |
+| `alat/` | `impor.gd` (bangun adegan dari data), `tangkap.gd` (tangkap layar), `demo.gd` (rekam demo), `uji_jalan.gd` (uji kontrol), `uji_sentuh.gd` (uji tombol sentuh) |
 | `data/` | `adegan.json`, `tekstur/`, `langit.png`, `genangan.png` (semua dari Python) |
 | `karakter/` | Sprite sheet karakter, motor, burung, dan `animasi.json` |
-| `ui/` | Ikon bicara, kotak dialog, potret (dari Python) |
+| `ui/` | Ikon bicara, kotak dialog, potret, tombol sentuh (dari Python) |
 | `suara/` | Suara OGG. Sumber dan lisensi di `suara/KREDIT.md` |
 | `font/` | Press Start 2P (OFL) |
 
@@ -73,4 +83,4 @@ python buat_v3.py --cepat   # hanya gambar diam dan ekspor ke game/
 
 - Rumah baris belakang masih sederhana, dan atap pelana belum punya talang atau genteng rusak.
 - Baru satu interaksi (Bu Sari). Belum ada perpindahan antar-adegan.
-- Belum diuji di GPU sungguhan, baru di perender perangkat lunak (lavapipe).
+- Belum diuji di GPU sungguhan, baru di perender perangkat lunak (lavapipe), termasuk renderer Mobile yang dipakai di HP.

@@ -94,3 +94,11 @@ Proyek ada di `game/` (Godot 4.8, renderer Forward+). Hasilnya dibandingkan lang
 - **Hujan.** `percikan.gd` memunculkan percikan di trotoar dan riak di genangan (hanya di nilai genangan ≥ 0,45), memakai `MultiMesh`.
 - **Suara.** Hujan (2D), motor (3D, puncak suara disetel saat motor di tikungan atau di depan kamera), radio dangdut warung dan ketukan bakso (3D, makin keras saat didekati), langkah kaki di frame 0 dan 4. Sumber di `game/suara/KREDIT.md`.
 - **Interaksi.** Dekat Bu Sari muncul ikon bicara. Tekan E, Enter, atau Spasi untuk membuka kotak dialog dengan potret dan teks mengetik. Pemain berhenti selama dialog.
+
+## Revisi v4.2: kamera, trotoar jalan samping, HP
+
+- **Kamera.** Disesuaikan dengan frame acuan (detik 4 dan 5): kamera dinaikkan dari 95 ke 108 unit dan garis horizon dari y 167 ke y 120. Kaki bangunan tetap di sekitar y 228, tetapi trotoar dan aspal basah tampil lebih lebar dan jalan samping tampak menjauh ke arah horizon. Nilainya ada di `mesin.CAM_TINGGI` dan `mesin.CAM_HORIZON`, diekspor ke `adegan.json` lalu dipakai `impor.gd`.
+- **Trotoar jalan samping.** Jalan Kenanga (lebar 240) sekarang terdiri dari trotoar 40, aspal 160, dan trotoar 40 (`SW_SIMPANG`), dengan kanstin menghadap aspal, menyambung dari trotoar utama seperti di frame acuan. Zebra cross tetap di mulut persimpangan.
+- **Skala motor.** Motor dan pengendara digambar 0,92 unit per texel (dulu 1,3), jadi tingginya sedikit di bawah orang berdiri. Motor parkir juga 1,0. Lajur mengikuti lalu lintas kiri: motor dari kanan ke kiri lewat di lajur dekat trotoar (z -78), motor dari jalan samping keluar di lajur kiri lalu belok kanan ke lajur sisi kamera (z -112). Motor di lajur sisi kamera tetap tampak sedikit lebih besar dari MC karena lebih dekat ke kamera.
+- **Cahaya tepi MC.** Outline di semua sisi diganti cahaya tepi lembut: hanya tepi atas dan samping, memudar 2 texel ke dalam, warnanya mengikuti cahaya di sekitar, kekuatan 0,6.
+- **HP Android.** Renderer Mobile, layar mendatar, mode imersif, dan tombol sentuh (`kontrol_sentuh.gd`). Di renderer Mobile, tekstur pantulan tidak boleh dibaca oleh bahan yang sedang digambar ke tekstur itu sendiri, jadi shader lantai (`lantai.gdshader`) dipisah dari shader bidang lain.

@@ -55,7 +55,7 @@ func _ready() -> void:
 	_ikon.size = Vector2(18, 16)
 	add_child(_ikon)
 	_petunjuk = _label(font, Color(1, 0.95, 0.8))
-	_petunjuk.text = "E"
+	_petunjuk.text = "" if DisplayServer.is_touchscreen_available() else "E"
 	add_child(_petunjuk)
 
 	_kotak = NinePatchRect.new()

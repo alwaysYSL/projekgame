@@ -16,6 +16,7 @@ const LAPIS_LANTAI := 2
 const LAPIS_EFEK := 16
 
 const SHADER_DUNIA := "res://shader/dunia.gdshader"
+const SHADER_LANTAI := "res://shader/lantai.gdshader"
 const SHADER_KABEL := "res://shader/kabel.gdshader"
 const SHADER_RIAK := "res://shader/riak.gdshader"
 
@@ -72,7 +73,7 @@ func _bahan_untuk(q: Dictionary) -> ShaderMaterial:
 	if _bahan.has(kunci):
 		return _bahan[kunci]
 	var m := ShaderMaterial.new()
-	m.shader = load(SHADER_DUNIA)
+	m.shader = load(SHADER_LANTAI if q.jenis == "lantai" else SHADER_DUNIA)
 	m.set_shader_parameter("tekstur", load("res://data/tekstur/" + q.tekstur))
 	if q.emisi:
 		m.set_shader_parameter("emisi", load("res://data/tekstur/" + q.tekstur.replace(".png", "_emisi.png")))
@@ -258,7 +259,7 @@ func _bangun_utama(d: Dictionary) -> Node3D:
 
 	var pemain := _node("Pemain", root, "Node3D", "res://skrip/pemain.gd")
 	var sp_mc := _sprite("Sprite", pemain, "mc_diam_34")
-	sp_mc.set("sorot", 1.0)
+	sp_mc.set("sorot", 0.6)
 	_bayangan(pemain, Vector3(0, 0, -1), 15, 6, 0.55)
 	_lampu("LampuTokoh", pemain, Vector3(0, 72, 34), Color(0.72, 0.8, 1.0), 95, 0.42)
 	var lk := _suara3d("Langkah", pemain, "", -9.0, 90.0)
@@ -275,19 +276,19 @@ func _bangun_utama(d: Dictionary) -> Node3D:
 	s.set("fps", 10.0)
 	_bayangan(ibu, Vector3(0, 0, -1), 15, 6, 0.55)
 
-	var sk: float = kend.get("skala", 1.3)
+	var sk: float = kend.get("skala", 1.0)
 	var m1 := _node("MotorSimpang", root, "Node3D", "res://skrip/kendaraan.gd")
 	m1.set("mode", 0)
 	_sprite("Sprite", m1, kend.simpang.animasi_depan, "", sk)
-	_lampu("LampuDepan", m1, Vector3(0, 40, 30), Color(1.0, 0.95, 0.82), 170, 1.0)
-	_bayangan(m1, Vector3(0, 0, -1), 18, 8, 0.5)
+	_lampu("LampuDepan", m1, Vector3(0, 34, 24), Color(1.0, 0.95, 0.82), 170, 0.8)
+	_bayangan(m1, Vector3(0, 0, -1), 14, 7, 0.5)
 	_suara3d("Suara", m1, "res://suara/motor_lewat.ogg", -2.0, 220.0)
 
 	var m2 := _node("MotorUtama", root, "Node3D", "res://skrip/kendaraan.gd")
 	m2.set("mode", 1)
 	_sprite("Sprite", m2, kend.utama.animasi, "", sk)
-	_lampu("LampuDepan", m2, Vector3(-60, 40, 6), Color(1.0, 0.95, 0.85), 170, 1.0)
-	_bayangan(m2, Vector3(0, 0, -2), 40, 8, 0.5)
+	_lampu("LampuDepan", m2, Vector3(-46, 34, 6), Color(1.0, 0.95, 0.85), 170, 0.8)
+	_bayangan(m2, Vector3(0, 0, -2), 31, 7, 0.5)
 	_suara3d("Suara", m2, "res://suara/motor_lewat.ogg", 0.0, 260.0)
 
 	var hujan := _node("Hujan", root, "MultiMeshInstance3D", "res://skrip/hujan.gd") as MultiMeshInstance3D
@@ -296,6 +297,9 @@ func _bangun_utama(d: Dictionary) -> Node3D:
 
 	var kam := _node("Kamera", root, "Node3D", "res://skrip/kamera.gd")
 	kam.set("target", pemain)
+	kam.set("tinggi", d.kamera.tinggi)
+	kam.set("horizon_px", d.kamera.horizon_px)
+	kam.set("jarak", d.kamera.D)
 	var akhir_x: float = d.info.end
 	kam.set("batas_kanan", akhir_x - 410.0)    # tepi kanan layar (di z 100) tetap di dalam bangunan terakhir
 	pemain.set("batas_kanan", akhir_x - 130.0)
@@ -315,6 +319,8 @@ func _bangun_utama(d: Dictionary) -> Node3D:
 	var dlg := _node("Dialog", root, "CanvasLayer", "res://skrip/dialog.gd")
 	dlg.set("pemain", pemain)
 	dlg.set("npc", bu_sari)
+	var sentuh := _node("KontrolSentuh", root, "CanvasLayer", "res://skrip/kontrol_sentuh.gd")
+	sentuh.set("dialog", dlg)
 
 	var akhir := _node("Akhir", root, "CanvasLayer") as CanvasLayer
 	var layar := _node("Layar", akhir, "ColorRect") as ColorRect

@@ -123,7 +123,7 @@ def lembar_lain():
 
 
 def export_ui(sp):
-    """Gambar UI pixel art: ikon bicara, kotak dialog (nine-patch), potret wajah."""
+    """Gambar UI pixel art: ikon bicara, kotak dialog (nine-patch), potret wajah, tombol layar sentuh."""
     d = GAME / "ui"
     d.mkdir(exist_ok=True)
     for k in range(2):                                            # ikon gelembung bicara, 2 frame
@@ -152,13 +152,30 @@ def export_ui(sp):
         bg = Image.new("RGBA", (32, 32), (44, 48, 80, 255))
         bg.alpha_composite(crop)
         bg.save(d / f"potret_{nama}.png")
+    for nama, gambar in (("kiri", "panah"), ("kanan", "panah"), ("bicara", "gelembung")):   # tombol layar sentuh
+        for tekan in (False, True):
+            A = T.Art(40, 40)
+            isi = (236, 230, 214, 120) if tekan else (20, 22, 40, 110)
+            garis = (236, 230, 214, 210) if not tekan else (255, 250, 236, 240)
+            A.d.ellipse([1, 1, 38, 38], fill=isi, outline=garis, width=2)
+            tinta = (20, 22, 40, 230) if tekan else (236, 230, 214, 220)
+            if gambar == "panah":
+                pts = [(25, 11), (25, 29), (13, 20)] if nama == "kiri" else [(15, 11), (15, 29), (27, 20)]
+                A.d.polygon(pts, fill=tinta)
+            else:
+                A.d.rounded_rectangle([10, 11, 30, 25], 4, fill=tinta)
+                A.d.polygon([(14, 25), (19, 25), (14, 30)], fill=tinta)
+                for x in (14, 19, 24):
+                    A.d.rectangle([x, 17, x + 1, 18], fill=isi[:3] + (255,))
+            A.im.save(d / f"tombol_{nama}{'_tekan' if tekan else ''}.png")
 
 
 # ---------------------------------------------------------------- jalur kendaraan
 def jalur_simpang(info):
-    """Motor dari jalan samping: lurus ke arah kamera, belok kiri (ke +x) ke lajur jauh jalan utama."""
+    """Motor dari jalan samping (lajur kiri, lalu lintas Indonesia) lurus ke arah kamera,
+    lalu belok kanan (ke +x) ke lajur jalan utama di sisi kamera."""
     r0, r1 = info["simpang"]
-    return dict(x=r0 + 170.0, z_mulai=1300.0, z_lajur=-80.0, jari=70.0, x_akhir=2700.0, kecepatan=95.0, jeda=2.5)
+    return dict(x=r0 + (r1 - r0) * .3, z_mulai=1300.0, z_lajur=-112.0, jari=70.0, x_akhir=2700.0, kecepatan=95.0, jeda=2.5)
 
 
 def titik_simpang(j, d):
@@ -178,8 +195,9 @@ def panjang_simpang(j):
     return (j["z_mulai"] - (j["z_lajur"] + j["jari"])) + math.pi / 2 * j["jari"] + (j["x_akhir"] - j["x"] - j["jari"])
 
 
-JALUR_UTAMA = dict(z=-122.0, x_mulai=2300.0, x_akhir=-500.0, kecepatan=160.0, tunda=6.0, jeda=4.0)
-KELILING_RODA = 2 * math.pi * 11 * 1.3       # unit dunia per putaran roda (skala 1.3)
+JALUR_UTAMA = dict(z=-78.0, x_mulai=2300.0, x_akhir=-500.0, kecepatan=160.0, tunda=6.0, jeda=4.0)
+SKALA_MOTOR = .92                              # motor + pengendara sedikit lebih rendah dari orang berdiri
+KELILING_RODA = 2 * math.pi * 11 * SKALA_MOTOR  # unit dunia per putaran roda
 
 
 # ---------------------------------------------------------------- jadwal adegan
@@ -215,8 +233,8 @@ def warga(info):
         ("pemuda_makan_mie", 3, 3, w0 + 196, 34, 116, False, 0),
         ("anak_bola", 2, 0, g0 + 50, 0, 300, False, .55),
         ("gadis_hp", 4, 0, g0 + 30, 0, 470, True, .55),
-        ("gadis_hp", 4, 2, sl0 + 18, kota.ROAD, 520, False, .55),
-        ("joko_diam", 7, 0, sr1 - 18, kota.ROAD, 640, True, .55),
+        ("gadis_hp", 4, 2, sl0 + 18, 0, 520, False, .55),
+        ("joko_diam", 7, 0, sr1 - 18, 0, 640, True, .55),
     ]
     keys = ("animasi", "langkah", "mulai", "x", "y", "z", "balik", "bayangan")
     out = [dict(zip(keys, r), skala=1.0) for r in rows]
@@ -258,7 +276,7 @@ def dynamic(sp, info, f, mc_state, mc_x, B):
     ix = 1320 - f * 3.4
     if -100 < ix < 1500:
         put(flip(sp["ibu_payung_jalan"][(f // 1) % 8]), ix, ground(ix), 34)
-    # motor dari jalan samping: lurus ke kamera lalu belok kiri ke jalan utama
+    # motor dari jalan samping: lurus ke kamera lalu belok kanan ke jalan utama
     j = jalur_simpang(info)
     d = (f / FPS * j["kecepatan"]) % (panjang_simpang(j) + j["jeda"] * j["kecepatan"])
     if d < panjang_simpang(j):
@@ -266,19 +284,19 @@ def dynamic(sp, info, f, mc_state, mc_x, B):
         nama = "motor_merah_depan" if hd < 22.5 else ("motor_merah_34" if hd < 67.5 else "motor_merah_samping")
         fr = sp[nama]
         im = fr[int(d / KELILING_RODA * 5 * len(fr)) % len(fr)] if nama.endswith("samping") else fr[(f // 3) % len(fr)]
-        q.append(M.sprite(im, mx, kota.ROAD, mz, s=1.3))
+        q.append(M.sprite(im, mx, kota.ROAD, mz, s=SKALA_MOTOR))
         hx, hz = math.sin(math.radians(hd)), -math.cos(math.radians(hd))
-        lights.append((np.array([mx + hx * 30, 30, mz + hz * 30]), np.array((1.0, .95, .82)), 170.0, 1.0, 0.0))
-        shadows.append((mx, mz + 1, 18 + 22 * hd / 90, 8, .5))
-    # motor lewat di jalan utama (lajur dekat), kanan ke kiri
+        lights.append((np.array([mx + hx * 24, 24, mz + hz * 24]), np.array((1.0, .95, .82)), 170.0, .8, 0.0))
+        shadows.append((mx, mz + 1, 14 + 17 * hd / 90, 7, .5))
+    # motor lewat di jalan utama (lajur dekat trotoar), kanan ke kiri
     ju = JALUR_UTAMA
     rx = ju["x_mulai"] - (f / FPS - ju["tunda"]) * ju["kecepatan"]
     if f / FPS >= ju["tunda"] and ju["x_akhir"] < rx < ju["x_mulai"]:
         fr = sp["motor_biru_samping"]
         im = flip(fr[int((ju["x_mulai"] - rx) / KELILING_RODA * 5 * len(fr)) % len(fr)])
-        q.append(M.sprite(im, rx, kota.ROAD, ju["z"], s=1.3))
-        lights.append((np.array([rx - 60, 30, ju["z"] - 6]), np.array((1.0, .95, .85)), 170.0, 1.0, 0.0))
-        shadows.append((rx, ju["z"] + 2, 40, 8, .5))
+        q.append(M.sprite(im, rx, kota.ROAD, ju["z"], s=SKALA_MOTOR))
+        lights.append((np.array([rx - 46, 24, ju["z"] - 6]), np.array((1.0, .95, .85)), 170.0, .8, 0.0))
+        shadows.append((rx, ju["z"] + 2, 31, 7, .5))
     return q, lights, shadows
 
 
@@ -316,7 +334,7 @@ def export_godot(B, info, pud, sky):
         kendaraan=dict(simpang=dict(jalur_simpang(info), animasi_depan="motor_merah_depan", animasi_34="motor_merah_34",
                                     animasi_samping="motor_merah_samping"),
                        utama=dict(JALUR_UTAMA, animasi="motor_biru_samping"),
-                       skala=1.3, keliling_roda=round(KELILING_RODA, 2)),
+                       skala=SKALA_MOTOR, keliling_roda=round(KELILING_RODA, 2)),
     )
     (data_dir / "adegan.json").write_text(json.dumps(data))
     for imp in tex_dir.glob("*.png.import"):                 # .import yatim

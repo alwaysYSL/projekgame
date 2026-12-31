@@ -1,6 +1,6 @@
 ## Motor yang lewat berulang-ulang, mengikuti jalur dari data/adegan.json (dibuat buat_v3.py).
-## SIMPANG: keluar dari jalan samping menuju kamera, lalu belok kiri (ke kanan layar) ke jalan utama.
-## UTAMA: melintas di lajur dekat jalan utama dari kanan ke kiri.
+## SIMPANG: keluar dari jalan samping menuju kamera, lalu belok kanan (ke kanan layar) ke lajur sisi kamera di jalan utama.
+## UTAMA: melintas di lajur dekat trotoar dari kanan ke kiri (lalu lintas lajur kiri).
 ## Sprite berganti menurut arah hadap (depan, 3/4, samping); roda diputar menurut jarak tempuh.
 extends Node3D
 
@@ -99,8 +99,8 @@ func _simpang() -> void:
 		sprite.frame_paksa = int(d / _keliling * 5.0 * sprite.jumlah_frame())
 	sprite.balik = false
 	var arah := Vector3(sin(deg_to_rad(hd)), 0.0, cos(deg_to_rad(hd)))   # arah maju dalam koordinat Godot
-	lampu.position = arah * 30.0 + Vector3(0, 30.0 - DataJalan.aspal_y(), 0)
-	bayangan.rx = 18.0 + 22.0 * hd / 90.0
+	lampu.position = arah * 24.0 + Vector3(0, 24.0 - DataJalan.aspal_y(), 0)
+	bayangan.rx = 14.0 + 17.0 * hd / 90.0
 
 
 # ------------------------------------------------------------------ jalan utama, kanan ke kiri
@@ -123,7 +123,7 @@ func _utama() -> void:
 	sprite.animasi = _j.animasi
 	sprite.balik = true
 	sprite.frame_paksa = int((_j.x_mulai - x) / _keliling * 5.0 * sprite.jumlah_frame())
-	lampu.position = Vector3(-60, 30.0 - DataJalan.aspal_y(), 6)
+	lampu.position = Vector3(-46, 24.0 - DataJalan.aspal_y(), 6)
 
 
 func _putar_suara(waktu: float) -> void:
