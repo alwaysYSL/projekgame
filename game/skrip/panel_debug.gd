@@ -155,23 +155,26 @@ func _alih() -> void:
 
 # ------------------------------------------------------------------ ukur otomatis
 ## Susunan diagnosa: [nama, sakelar yang menyala, pilihan]. Sakelar lain dimatikan (Grid lampu selalu menyala).
-## Pilihan: "kosong" = dunia disembunyikan (hanya langit, UI, layar akhir), "motor" = motor jalan utama diam di
-## layar dengan lampu menyala, "motor_gelap" = sama tetapi lampunya mati. Di susunan lain kedua motor diparkir
-## supaya tidak lewat di tengah pengukuran.
-## Setiap efek dinyalakan sendiri di atas "semua efek mati" supaya biayanya terlihat satu per satu.
+## Pilihan: "kosong" = dunia disembunyikan (hanya langit, UI, layar akhir), "diam" = motor jalan utama diam di layar
+## dengan lampu menyala, "utama" / "simpang" = motor itu melintas berulang-ulang tanpa suara, "suara" = hanya suara
+## motor (motornya tidak terlihat), "semua" = kedua motor melintas dengan suara.
+## Di susunan lain kedua motor diparkir supaya tidak lewat di tengah pengukuran.
 const EFEK := ["Pantulan", "Pantulan 1/2", "Glow", "Hujan", "Percikan", "Uap"]
 const SUSUNAN := [
 	["1 Bawaan (semua efek)", EFEK, ""],
 	["2 Semua efek mati", [], ""],
-	["3 No.2 + pantulan", ["Pantulan", "Pantulan 1/2"], ""],
-	["4 No.2 + glow", ["Glow"], ""],
-	["5 No.2 + hujan percik uap", ["Hujan", "Percikan", "Uap"], ""],
-	["6 No.2 tanpa dunia", [], "kosong"],
-	["7 No.1 + motor", EFEK, "motor"],
-	["8 No.7 lampu motor mati", EFEK, "motor_gelap"],
+	["3 No.2 tanpa dunia", [], "kosong"],
+	["4 No.1 + motor diam", EFEK, "diam"],
+	["5 No.1 + motor utama lewat", EFEK, "utama"],
+	["6 No.1 + motor simpang", EFEK, "simpang"],
+	["7 No.1 + suara motor saja", EFEK, "suara"],
+	["8 No.1 + 2 motor + suara", EFEK, "semua"],
 	["9 Ulang no.1 (HP panas?)", EFEK, ""],
 ]
+const MOTOR := ["MotorSimpang", "MotorUtama"]
 
+var _uji_motor := ""                  # pilihan susunan yang sedang berjalan (untuk menggerakkan motor tiap frame)
+var _uji_detik := 0.0
 var _skrip_us := 0
 var _skrip_mulai := 0
 var _penanda: Node
@@ -197,20 +200,42 @@ func _terapkan(susunan: Array) -> void:
 	var pilihan: String = susunan[2]
 	for k in _s:
 		(_s[k] as Button).button_pressed = k == "Grid lampu" or nyala.has(k)
-	for nama in ["MotorSimpang", "MotorUtama"]:
+	for nama in MOTOR:
 		var m := _cari(nama)
 		if m and m.has_method("parkir"):
 			m.parkir()
+	_uji_motor = pilihan
+	_uji_detik = 0.0
 	var motor := _cari("MotorUtama")
-	if pilihan.begins_with("motor") and motor and motor.has_method("diam_di"):
-		var kam := get_viewport().get_camera_3d()
-		motor.diam_di((kam.global_position.x if kam else 600.0) + 60.0)
-		var lampu := motor.get_node_or_null("LampuDepan") as Node3D
-		if lampu:
-			lampu.visible = pilihan == "motor"
+	if pilihan == "diam" and motor and motor.has_method("diam_di"):
+		motor.diam_di(_x_kamera() + 60.0)
+	if pilihan == "suara" or pilihan == "semua":
+		for nama in MOTOR:
+			var suara := _cari(nama + "/Suara") as AudioStreamPlayer3D
+			if suara:
+				# suara 3D mengikuti posisi motor: taruh di dekat kamera supaya terdengar seperti saat lewat
+				if pilihan == "suara":
+					(suara.get_parent() as Node3D).global_position.x = _x_kamera()
+				suara.play(4.0)
 	var dunia := _cari("Dunia") as Node3D
 	if dunia:
 		dunia.visible = pilihan != "kosong"
+
+
+func _x_kamera() -> float:
+	var kam := get_viewport().get_camera_3d()
+	return kam.global_position.x if kam else 600.0
+
+
+## Dipanggil setiap frame selama Ukur: gerakkan motor untuk susunan "utama", "simpang", dan "semua".
+func _gerakkan_motor(delta: float) -> void:
+	_uji_detik += delta
+	for nama in MOTOR:
+		var ikut: bool = _uji_motor == "semua" or (_uji_motor == "utama" and nama == "MotorUtama") \
+				or (_uji_motor == "simpang" and nama == "MotorSimpang")
+		var m := _cari(nama)
+		if ikut and m and m.has_method("uji_lewat"):
+			m.uji_lewat(_uji_detik, _x_kamera(), _uji_motor != "semua")
 
 
 ## Waktu CPU setiap thread proses ini sejauh ini: {tid: [nama, ms]}. Dibaca dengan `cat /proc/<pid>/task/*/stat`
@@ -236,8 +261,7 @@ func _cpu_thread() -> Dictionary:
 
 
 ## Coba setiap susunan di tempat yang sama (layar dibiarkan, pemain diam): 1 detik pemanasan + 4 detik diukur.
-## Vsync dimatikan selama pengukuran: bila HP mengizinkan, FPS tidak lagi dibatasi 60, jadi angka di bawah
-## 16,7 ms menunjukkan sisa ruang tiap susunan. Judul menulis "vsync mati" atau "vsync nyala" sesuai hasilnya.
+## Vsync dibiarkan: di Android batas 60 FPS tetap berlaku walau vsync dimatikan, jadi 16,7-17 ms berarti "cukup".
 ## Kolom: frame = ms per frame, skrip = semua _process, cpu = waktu CPU thread tersibuk per frame dan namanya.
 ## Bila "cpu" hampir sama dengan "frame", batasnya thread itu (CPU); bila jauh lebih kecil, batasnya GPU.
 func _ukur_otomatis() -> void:
@@ -247,10 +271,7 @@ func _ukur_otomatis() -> void:
 	var awal := {}
 	for k in _s:
 		awal[k] = (_s[k] as Button).button_pressed
-	var vsync_awal := DisplayServer.window_get_vsync_mode()
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	var vsync := "mati" if DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED else "nyala"
-	var baris := PackedStringArray(["Ukur (vsync %-5s)        frame skrip   cpu thread" % vsync])
+	var baris := PackedStringArray(["Ukur                      frame skrip   cpu thread"])
 	for i in SUSUNAN.size():
 		var nama: String = SUSUNAN[i][0]
 		_terapkan(SUSUNAN[i])
@@ -277,14 +298,11 @@ func _ukur_otomatis() -> void:
 	_terapkan(["", [], ""])
 	for k in awal:
 		(_s[k] as Button).button_pressed = awal[k]
-	for nama_motor in ["MotorSimpang", "MotorUtama"]:
+	_uji_motor = ""
+	for nama_motor in MOTOR:
 		var m := _cari(nama_motor)
 		if m and m.has_method("lanjut"):
-			var lampu := m.get_node_or_null("LampuDepan") as Node3D
-			if lampu:
-				lampu.visible = true
 			m.lanjut()
-	DisplayServer.window_set_vsync_mode(vsync_awal)
 	baris.append("ms per frame. cpu = thread tersibuk.")
 	_hasil = "\n".join(baris)
 	_mengukur = false
@@ -349,6 +367,8 @@ func _atur_pilah(nyala: bool) -> void:
 
 # ------------------------------------------------------------------ pembaruan
 func _process(delta: float) -> void:
+	if _uji_motor in ["utama", "simpang", "semua"]:
+		_gerakkan_motor(delta)
 	_ms[_i] = delta * 1000.0
 	_ukur_ms += delta * 1000.0
 	_ukur_n += 1

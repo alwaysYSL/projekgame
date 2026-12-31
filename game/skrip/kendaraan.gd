@@ -64,7 +64,31 @@ func diam_di(x: float) -> void:
 		suara.stop()
 
 
+## Uji (tombol Ukur): motor melintas di layar berulang-ulang. Dipanggil setiap frame dengan waktu sejak susunan
+## mulai dan posisi x kamera. Suara tidak dijadwalkan; bisu = hentikan juga suara yang sedang berbunyi.
+func uji_lewat(detik: float, x_kamera: float, bisu := true) -> void:
+	if _j.is_empty():
+		return
+	var v: float = _j.kecepatan
+	if mode == Mode.UTAMA:
+		# dari 350 unit di kanan kamera sampai 350 unit di kirinya
+		_t = _j.tunda + (_j.x_mulai - (x_kamera + 350.0)) / v + fmod(detik, 700.0 / v)
+	else:
+		# dari kedalaman 500 di jalan samping, berbelok, sampai 400 unit setelah tikungan
+		var lurus: float = _j.z_mulai - (_j.z_lajur + _j.jari)
+		var awal := maxf(0.0, lurus - 500.0)
+		_t = (awal + fmod(detik * v, lurus - awal + PI / 2.0 * _j.jari + 400.0)) / v
+	var s := suara
+	suara = null                         # _perbarui tidak boleh memutar suara lintasan baru
+	_perbarui()
+	suara = s
+	_jadwal_suara = INF
+	if bisu and suara and suara.playing:
+		suara.stop()
+
+
 func lanjut() -> void:
+	_siklus_lalu = -1
 	set_process(true)
 
 

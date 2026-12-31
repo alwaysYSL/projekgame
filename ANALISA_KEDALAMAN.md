@@ -248,3 +248,7 @@ Perubahan 0.4.16 (pengukuran, tampilan tidak berubah):
 - **Susunan motor:** motor jalan utama diam di layar dengan lampu menyala, lalu dengan lampu mati (tanpa suara). Di susunan lain kedua motor diparkir supaya tidak lewat di tengah pengukuran. "Kisi kasar" dan `bidang_kasar.scn` dihapus.
 - `pencahayaan.gd`: daftar lampu/bayangan tambahan hanya disusun ulang saat ada yang menyala/mati atau berpindah golongan, bukan setiap frame selama ada yang bergerak.
 
+Hasil 0.4.16 di HP: judul "vsync mati", tetapi semua susunan tetap 16,8-17,5 ms, jadi Android tetap membatasi 60 FPS dan sisa ruang tidak terlihat. Yang penting: motor **diam** di layar dengan lampu menyala 17,0 ms dan dengan lampu mati 16,8 ms, sama dengan tanpa motor. Jadi lampu dan sprite motor bukan penyebab turunnya FPS saat motor lewat; sisanya gerakan (motor jalan samping berganti sprite saat berbelok) atau suara.
+
+Perubahan 0.4.17 (pengukuran saja): susunan Ukur diganti menjadi motor diam, motor jalan utama melintas berulang tanpa suara, motor jalan samping berbelok berulang tanpa suara, suara motor saja, dan dua motor dengan suara. Vsync tidak lagi diubah selama Ukur.
+
