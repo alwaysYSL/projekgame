@@ -205,5 +205,50 @@
   "telapak_y": 89,
   "fps": 4,
   "loop": true
+ },
+ "motor_biru_samping": {
+  "file": "motor_biru_samping_6f.png",
+  "frames": 6,
+  "frame_w": 92,
+  "frame_h": 86,
+  "telapak_y": 85,
+  "fps": 12,
+  "loop": true
+ },
+ "motor_merah_samping": {
+  "file": "motor_merah_samping_6f.png",
+  "frames": 6,
+  "frame_w": 92,
+  "frame_h": 86,
+  "telapak_y": 85,
+  "fps": 12,
+  "loop": true
+ },
+ "motor_merah_depan": {
+  "file": "motor_merah_depan_2f.png",
+  "frames": 2,
+  "frame_w": 48,
+  "frame_h": 88,
+  "telapak_y": 87,
+  "fps": 4,
+  "loop": true
+ },
+ "motor_merah_34": {
+  "file": "motor_merah_34_2f.png",
+  "frames": 2,
+  "frame_w": 72,
+  "frame_h": 88,
+  "telapak_y": 87,
+  "fps": 4,
+  "loop": true
+ },
+ "burung_sangkar": {
+  "file": "burung_sangkar_8f.png",
+  "frames": 8,
+  "frame_w": 16,
+  "frame_h": 14,
+  "telapak_y": 13,
+  "fps": 3,
+  "loop": true
  }
 }

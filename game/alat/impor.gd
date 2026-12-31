@@ -67,7 +67,8 @@ func _node(nama: String, induk: Node, kelas := "Node3D", skrip := "") -> Node:
 
 
 func _bahan_untuk(q: Dictionary) -> ShaderMaterial:
-	var kunci := "%s|%s|%s|%s" % [q.tekstur, q.jenis, q.basah, q.dua_sisi]
+	var tag: String = q.get("tag", "")
+	var kunci := "%s|%s|%s|%s|%s" % [q.tekstur, q.jenis, q.basah, q.dua_sisi, tag]
 	if _bahan.has(kunci):
 		return _bahan[kunci]
 	var m := ShaderMaterial.new()
@@ -78,6 +79,8 @@ func _bahan_untuk(q: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("jenis", {"permukaan": 1, "billboard": 2, "lantai": 3}[q.jenis])
 	m.set_shader_parameter("basah", q.basah)
 	m.set_shader_parameter("dua_sisi", q.dua_sisi)
+	if tag == "goyang":                      # jemuran: ujung bawah bergoyang
+		m.set_shader_parameter("goyang", 1.6)
 	_bahan[kunci] = m
 	return m
 
@@ -149,7 +152,12 @@ func _bangun_dunia(d: Dictionary) -> Node3D:
 
 	_kabel(d, root)
 	_warga(d, root)
-	_riak(d, root)
+	var perc := _node("Percikan", root, "Node3D", "res://skrip/percikan.gd")
+	var u: Array = d.info.get("uap_bakso", [])
+	if u.size() == 3:
+		var uap := _node("UapBakso", root, "CPUParticles3D", "res://skrip/uap.gd") as CPUParticles3D
+		uap.position = Vector3(u[0], u[1], -u[2])
+		uap.layers = LAPIS_EFEK
 	return root
 
 
@@ -184,57 +192,11 @@ func _warga(d: Dictionary, root: Node) -> void:
 		s.set("fps", w.fps)
 		s.set("frame_mulai", w.mulai)
 		s.set("balik", w.balik)
+		s.set("skala", w.get("skala", 1.0))
 		if w.bayangan > 0:
 			var b := _node("Bayangan", s, "Node3D", "res://skrip/bayangan.gd")
 			b.position = Vector3(0, 0, -1)
 			b.set("kuat", w.bayangan)
-
-
-func _riak(d: Dictionary, root: Node) -> void:
-	var lantai := []
-	var total := 0.0
-	for q in d.quads:
-		if q.jenis == "lantai":
-			var luas := g(q.eu).cross(g(q.ev)).length()
-			lantai.append([q, luas])
-			total += luas
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1000
-	var titik := []
-	var coba := 0
-	while titik.size() < 160 and coba < 200000:
-		coba += 1
-		var r := rng.randf() * total
-		var q: Dictionary = lantai[-1][0]
-		for e in lantai:
-			r -= e[1]
-			if r <= 0.0:
-				q = e[0]
-				break
-		var p := g(q.p0) + g(q.eu) * rng.randf() + g(q.ev) * rng.randf()
-		var z := -p.z
-		if p.x < -300.0 or p.x > 2400.0 or z > 900.0 or z < -220.0:
-			continue
-		if rng.randf() > pow(360.0 / (360.0 + z), 2.0):     # lebih rapat di dekat kamera
-			continue
-		titik.append(p)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(48, 48)
-	mm.mesh = pm
-	mm.instance_count = titik.size()
-	for i in titik.size():
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, titik[i] + Vector3(0, 0.3, 0)))
-		mm.set_instance_custom_data(i, Color(rng.randf() * 14.0, 0, 0, 0))
-	var mmi := _node("Riak", root, "MultiMeshInstance3D") as MultiMeshInstance3D
-	mmi.multimesh = mm
-	var m := ShaderMaterial.new()
-	m.shader = load(SHADER_RIAK)
-	mmi.material_override = m
-	mmi.layers = LAPIS_EFEK
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # ------------------------------------------------------------------ utama (gameplay)
@@ -254,6 +216,22 @@ func _lampu(nama: String, induk: Node, pos: Vector3, warna: Color, jangkauan: fl
 	l.set("warna", warna)
 	l.set("jangkauan", jangkauan)
 	l.set("energi", energi)
+
+
+func u_ok(d: Dictionary) -> bool:
+	return d.info.get("uap_bakso", []).size() == 3
+
+
+func _suara3d(nama: String, induk: Node, stream: String, db: float, unit: float, skrip := "") -> AudioStreamPlayer3D:
+	var a := _node(nama, induk, "AudioStreamPlayer3D", skrip) as AudioStreamPlayer3D
+	if stream != "":
+		a.stream = load(stream)
+	a.volume_db = db
+	a.unit_size = unit
+	a.max_distance = 2600.0
+	a.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	a.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
+	return a
 
 
 func _bayangan(induk: Node, pos: Vector3, rx: float, rz: float, kuat: float) -> void:
@@ -279,8 +257,16 @@ func _bangun_utama(d: Dictionary) -> Node3D:
 	we.environment = _lingkungan()
 
 	var pemain := _node("Pemain", root, "Node3D", "res://skrip/pemain.gd")
-	_sprite("Sprite", pemain, "mc_diam_34")
+	var sp_mc := _sprite("Sprite", pemain, "mc_diam_34")
+	sp_mc.set("sorot", 1.0)
 	_bayangan(pemain, Vector3(0, 0, -1), 15, 6, 0.55)
+	_lampu("LampuTokoh", pemain, Vector3(0, 72, 34), Color(0.72, 0.8, 1.0), 95, 0.42)
+	var lk := _suara3d("Langkah", pemain, "", -9.0, 90.0)
+	lk.position = Vector3(0, 4, 0)
+	var langkah: Array[AudioStream] = []
+	for i in range(1, 5):
+		langkah.append(load("res://suara/langkah_%d.ogg" % i))
+	pemain.set("suara_langkah", langkah)
 
 	var ibu := _node("IbuPayung", root, "Node3D", "res://skrip/pejalan.gd")
 	ibu.position = Vector3(1320, 0, -34)
@@ -289,26 +275,20 @@ func _bangun_utama(d: Dictionary) -> Node3D:
 	s.set("fps", 10.0)
 	_bayangan(ibu, Vector3(0, 0, -1), 15, 6, 0.55)
 
+	var sk: float = kend.get("skala", 1.3)
 	var m1 := _node("MotorSimpang", root, "Node3D", "res://skrip/kendaraan.gd")
 	m1.set("mode", 0)
-	m1.set("kecepatan", 110.0)
-	m1.set("jeda", 1.3)
-	m1.set("x_jalur", simpang[0] + 80.0)
-	_sprite("Sprite", m1, "", "res://data/" + kend.motor_depan, kend.skala_motor_depan)
-	_lampu("LampuDepan", m1, Vector3(0, 30.0 - aspal, 14), Color(1.0, 0.95, 0.82), 260, 1.8)
+	_sprite("Sprite", m1, kend.simpang.animasi_depan, "", sk)
+	_lampu("LampuDepan", m1, Vector3(0, 40, 30), Color(1.0, 0.95, 0.82), 170, 1.0)
+	_bayangan(m1, Vector3(0, 0, -1), 18, 8, 0.5)
+	_suara3d("Suara", m1, "res://suara/motor_lewat.ogg", -2.0, 220.0)
 
-	var m2 := _node("MotorJalan", root, "Node3D", "res://skrip/kendaraan.gd")
+	var m2 := _node("MotorUtama", root, "Node3D", "res://skrip/kendaraan.gd")
 	m2.set("mode", 1)
-	m2.set("kecepatan", 160.0)
-	m2.set("tunda", 6.0)
-	m2.set("jeda", 4.0)
-	var mt := _sprite("Motor", m2, "", "res://data/" + kend.motor_samping, kend.skala_motor_samping)
-	mt.set("balik", true)
-	var pg := _sprite("Pengendara", m2, kend.pengendara.get_basename().rsplit("_", true, 1)[0])
-	pg.position = Vector3(6, 20, -1)
-	pg.set("balik", true)
-	_lampu("LampuDepan", m2, Vector3(-60, 30.0 - aspal, 10), Color(1.0, 0.95, 0.85), 240, 1.6)
+	_sprite("Sprite", m2, kend.utama.animasi, "", sk)
+	_lampu("LampuDepan", m2, Vector3(-60, 40, 6), Color(1.0, 0.95, 0.85), 170, 1.0)
 	_bayangan(m2, Vector3(0, 0, -2), 40, 8, 0.5)
+	_suara3d("Suara", m2, "res://suara/motor_lewat.ogg", 0.0, 260.0)
 
 	var hujan := _node("Hujan", root, "MultiMeshInstance3D", "res://skrip/hujan.gd") as MultiMeshInstance3D
 	hujan.layers = LAPIS_EFEK
@@ -319,6 +299,22 @@ func _bangun_utama(d: Dictionary) -> Node3D:
 	var akhir_x: float = d.info.end
 	kam.set("batas_kanan", akhir_x - 410.0)    # tepi kanan layar (di z 100) tetap di dalam bangunan terakhir
 	pemain.set("batas_kanan", akhir_x - 130.0)
+
+	# suara suasana
+	var sh := _node("SuaraHujan", root, "AudioStreamPlayer", "res://skrip/suara_latar.gd")
+	sh.set("stream", load("res://suara/hujan.ogg"))
+	sh.set("volume_db", -3.0)
+	var bu_sari: Node3D = dunia.get_node("Warga").get_child(0)
+	var radio := _suara3d("RadioWarung", root, "res://suara/radio_dangdut.ogg", -4.0, 120.0, "res://skrip/suara_latar.gd")
+	radio.position = bu_sari.position + Vector3(40, 60, -20)
+	if u_ok(d):
+		var u: Array = d.info.uap_bakso
+		var bk := _suara3d("TukangBakso", root, "res://suara/bakso_ketuk.ogg", -6.0, 140.0, "res://skrip/suara_latar.gd")
+		bk.position = Vector3(u[0], u[1] - 30.0, -u[2])
+
+	var dlg := _node("Dialog", root, "CanvasLayer", "res://skrip/dialog.gd")
+	dlg.set("pemain", pemain)
+	dlg.set("npc", bu_sari)
 
 	var akhir := _node("Akhir", root, "CanvasLayer") as CanvasLayer
 	var layar := _node("Layar", akhir, "ColorRect") as ColorRect

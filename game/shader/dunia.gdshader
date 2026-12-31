@@ -17,11 +17,21 @@ uniform bool emisi_layar_hp = false;   // sprite: piksel (196, 232, 255) menyala
 uniform int jumlah_frame = 1;          // sprite sheet horizontal
 uniform int frame_ke = 0;
 uniform bool balik = false;            // cermin horizontal
+uniform float goyang = 0.0;            // > 0: bagian bawah bidang bergoyang tertiup angin (jemuran)
+uniform float sorot = 0.0;             // > 0: cahaya tepi (rim light) supaya tokoh menonjol dari latar
+uniform vec3 warna_sorot = vec3(0.62, 0.74, 1.0);
 
 varying vec3 pos_dunia;
 varying vec3 nrm_dunia;
 
 void vertex() {
+	if (goyang > 0.0) {
+		vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float hembus = 0.6 + 0.4 * sin(TIME * 0.7 + w.x * 0.01);
+		float gerak = sin(TIME * 2.3 + w.x * 0.09) + 0.35 * sin(TIME * 5.1 + w.x * 0.21);
+		VERTEX.x += gerak * goyang * hembus * UV.y;
+		VERTEX.z += 0.4 * gerak * goyang * UV.y;
+	}
 	pos_dunia = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	nrm_dunia = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
@@ -47,8 +57,8 @@ void fragment() {
 		discard;
 	}
 	float e = texture(emisi, uv).r;
-	if (emisi_layar_hp) {
-		e = all(lessThan(abs(tx.rgb * 255.0 - vec3(196.0, 232.0, 255.0)), vec3(0.6))) ? 1.0 : 0.0;
+	if (emisi_layar_hp && all(lessThan(abs(tx.rgb * 255.0 - vec3(196.0, 232.0, 255.0)), vec3(0.6)))) {
+		e = 1.0;
 	}
 	float t = TIME * 10.0;               // pratinjau Python berjalan 10 fps
 	vec3 P = ke_py(pos_dunia);
@@ -58,6 +68,25 @@ void fragment() {
 		L *= bayangan_lantai(P);
 	}
 	vec3 c = tx.rgb * (L * (1.0 - e) + e * 1.25);
+	if (sorot > 0.0) {
+		// texel tepi (tetangganya transparan) diberi cahaya tepi; lebih kuat di sisi atas dan samping
+		vec2 px = 1.0 / vec2(textureSize(tekstur, 0));
+		float fw = 1.0 / float(jumlah_frame);
+		float f0 = float(frame_ke) * fw;
+		float tepi = 0.0;
+		vec2 arah[4] = vec2[](vec2(-1.0, 0.0), vec2(1.0, 0.0), vec2(0.0, -1.0), vec2(0.0, 1.0));
+		float bobot[4] = float[](1.0, 1.0, 1.0, 0.25);
+		for (int i = 0; i < 4; i++) {
+			vec2 q = uv + arah[i] * px;
+			bool luar = q.x < f0 || q.x > f0 + fw || q.y < 0.0 || q.y > 1.0;
+			if (luar || texture(tekstur, q).a * 255.0 <= 110.0) {
+				tepi = max(tepi, bobot[i]);
+			}
+		}
+		float terang = clamp(dot(L, vec3(0.33)), 0.0, 1.5);
+		c += tepi * sorot * warna_sorot * (0.35 + 0.65 * terang);
+		c *= 1.0 + 0.12 * sorot;            // sedikit lebih terang dari latar
+	}
 	c = mix(c, WARNA_KABUT, kabut(P.z));
 
 	if (jenis == 3) {

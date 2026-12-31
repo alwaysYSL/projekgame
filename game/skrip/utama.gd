@@ -5,6 +5,7 @@ extends Node3D
 func _ready() -> void:
 	_aksi("kiri", [KEY_A, KEY_LEFT])
 	_aksi("kanan", [KEY_D, KEY_RIGHT])
+	_aksi("bicara", [KEY_E, KEY_ENTER, KEY_SPACE])
 
 
 func _aksi(nama: StringName, tombol: Array) -> void:

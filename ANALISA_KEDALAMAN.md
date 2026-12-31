@@ -81,3 +81,16 @@ Proyek ada di `game/` (Godot 4.8, renderer Forward+). Hasilnya dibandingkan lang
 - **Hujan dan riak.** `MultiMesh` yang digerakkan sepenuhnya oleh shader. Hujan berupa 900 garis setebal 1 piksel, riak berupa 160 lingkaran di lantai.
 - **Glow.** Glow bawaan `Environment` dengan ambang 0,35 dan level 2 sampai 6, disetel supaya mendekati blur 2, 7, dan 20 piksel di Python. Vinyet dan kontras dibuat lewat shader layar (`shader/akhir.gdshader`).
 - **Karakter.** `SpriteAnim` adalah quad dunia dengan shader yang sama, jadi karakter ikut terkena lampu, kabut, dan pantulan. Piksel layar HP menyala.
+
+## Revisi v4.1: perbaikan dan suasana hidup
+
+- **Motor gang.** Sprite baru di `kendaraan.py`: tampak samping, depan, dan 3/4, roda berjeruji, spion bertangkai, pengendara berjas hujan. Motor keluar dari jalan samping menuju kamera, berbelok (jari-jari 70) ke lajur jalan utama, lalu terus ke kanan. Sprite berganti menurut arah hadap: depan di bawah 22,5°, 3/4 di bawah 67,5°, sisanya samping. Lampu depan diturunkan (jangkauan 260 menjadi 170, energi 1,8 menjadi 1,0).
+- **Roda berputar.** Frame roda dihitung dari jarak tempuh (`frame_paksa`), jadi putarannya sesuai kecepatan.
+- **Persimpangan.** Trotoar di mulut persimpangan dihapus dan jalan disambung. Penyebab sisa trotoar: tekstur kerb ikut diskalakan `TX=1,3`. Marka tengah putus-putus ditambahkan.
+- **Aspal.** Tekstur baru: butiran agregat, tambalan baru dan lama, retak bercabang, noda oli. Lampu jalan di sisi kamera menerangi aspal depan.
+- **Fokus MC.** Shader `dunia` punya cahaya tepi (`sorot`), ditambah lampu pengisi kecil yang mengikuti MC.
+- **Latar depan.** Pot, tong, sampah, kursi bertumpuk, motor parkir, ember dan sapu, galon (z < 0, di depan pemain).
+- **Gerak kecil.** Ayunan lengan lebih lebar dan siku menekuk saat berjalan. Jemuran bergoyang lewat shader (tag `goyang`). Burung di sangkar beranimasi 8 frame. Uap naik dari gerobak bakso (`uap.gd`).
+- **Hujan.** `percikan.gd` memunculkan percikan di trotoar dan riak di genangan (hanya di nilai genangan ≥ 0,45), memakai `MultiMesh`.
+- **Suara.** Hujan (2D), motor (3D, puncak suara disetel saat motor di tikungan atau di depan kamera), radio dangdut warung dan ketukan bakso (3D, makin keras saat didekati), langkah kaki di frame 0 dan 4. Sumber di `game/suara/KREDIT.md`.
+- **Interaksi.** Dekat Bu Sari muncul ikon bicara. Tekan E, Enter, atau Spasi untuk membuka kotak dialog dengan potret dan teks mengetik. Pemain berhenti selama dialog.

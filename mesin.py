@@ -360,7 +360,8 @@ def sprite(im, cx, y0, z, s=None, D=360.0):
     col = np.array(im.convert("RGBA"))
     h, w = col.shape[:2]
     W_, H_ = w * s, h * s
-    emi = np.where((col[..., :3] == (196, 232, 255)).all(-1), 255, 0).astype(np.uint8)   # layar HP menyala
+    emi = np.where((col[..., :3] == (196, 232, 255)).all(-1) | (col[..., :3] == (255, 244, 214)).all(-1),
+                   255, 0).astype(np.uint8)                                      # layar HP dan lampu kendaraan menyala
     return Quad(col, emi, (cx - W_ / 2, y0 + H_, z), (W_, 0, 0), (0, -H_, 0), kind=KIND_BILL, two=True)
 
 

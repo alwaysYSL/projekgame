@@ -32,10 +32,19 @@ const META := "res://karakter/animasi.json"
 		skala = v
 		_siapkan()
 @export var putar := true
+## >= 0: tampilkan frame ini saja (misalnya roda motor yang diputar menurut jarak tempuh).
+@export var frame_paksa := -1
+## Cahaya tepi (rim light) untuk tokoh utama. 0 = mati.
+@export_range(0.0, 2.0) var sorot := 0.0:
+	set(v):
+		sorot = v
+		if _bahan:
+			_bahan.set_shader_parameter("sorot", v)
 
 static var _meta_cache: Dictionary = {}
 
 var _bahan: ShaderMaterial
+var _emisi: Texture2D
 var _jumlah := 1
 var _fps_meta := 0.0
 var _waktu := 0.0
@@ -59,6 +68,7 @@ func _siapkan() -> void:
 	if not _siap:
 		return
 	var tex: Texture2D = lembar
+	_emisi = null
 	_jumlah = 1
 	_fps_meta = 0.0
 	if tex == null:
@@ -69,6 +79,8 @@ func _siapkan() -> void:
 		tex = load("res://karakter/" + m.file)
 		_jumlah = int(m.frames)
 		_fps_meta = float(m.fps)
+		var jalur_emisi := "res://karakter/" + String(m.file).replace(".png", "_emisi.png")
+		_emisi = load(jalur_emisi) if ResourceLoader.exists(jalur_emisi) else null
 	var ukuran := Vector2(tex.get_width() / _jumlah, tex.get_height()) * skala
 	var q := QuadMesh.new()
 	q.size = ukuran
@@ -78,6 +90,8 @@ func _siapkan() -> void:
 		_bahan = ShaderMaterial.new()
 		_bahan.shader = SHADER
 	_bahan.set_shader_parameter("tekstur", tex)
+	_bahan.set_shader_parameter("emisi", _emisi)
+	_bahan.set_shader_parameter("sorot", sorot)
 	_bahan.set_shader_parameter("jenis", 2)
 	_bahan.set_shader_parameter("dua_sisi", true)
 	_bahan.set_shader_parameter("emisi_layar_hp", true)
@@ -98,7 +112,22 @@ func _atur_frame() -> void:
 		return
 	var f := fps if fps > 0.0 else _fps_meta
 	var i := (int(_waktu * f) + frame_mulai) % maxi(_jumlah, 1)
+	if frame_paksa >= 0:
+		i = frame_paksa % maxi(_jumlah, 1)
 	_bahan.set_shader_parameter("frame_ke", i)
+
+
+## Indeks frame yang sedang tampil.
+func frame_sekarang() -> int:
+	if frame_paksa >= 0:
+		return frame_paksa % maxi(_jumlah, 1)
+	var f := fps if fps > 0.0 else _fps_meta
+	return (int(_waktu * f) + frame_mulai) % maxi(_jumlah, 1)
+
+
+## Jumlah frame animasi yang sedang dipakai.
+func jumlah_frame() -> int:
+	return _jumlah
 
 
 ## Mulai ulang animasi dari frame pertama.

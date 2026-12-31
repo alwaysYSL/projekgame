@@ -8,21 +8,24 @@ Resolusi dasar 640×360, ditampilkan ×2 menjadi 1280×720.
 
 1. Pasang [Godot 4.8](https://godotengine.org/download) (versi standar, bukan .NET).
 2. Buka Godot, pilih **Import**, lalu pilih `game/project.godot`.
-3. Tekan **F5**. Kontrol: **A/D** atau **panah kiri/kanan** untuk berjalan, **Esc** untuk keluar.
+3. Tekan **F5**. Kontrol: **A/D** atau **panah kiri/kanan** untuk berjalan, **E/Enter/Spasi** untuk bicara (dekat Bu Sari, saat ikon bicara muncul), **Esc** untuk keluar.
 
-`pratinjau_godot.mp4` adalah rekaman langsung dari Godot.
+`pratinjau_godot.mp4` adalah rekaman langsung dari Godot (Movie Maker, dengan suara).
 
 ### Isi proyek `game/`
 
 | Folder | Isi |
 |---|---|
-| `adegan/dunia.tscn` | Kota statis hasil impor: 409 bidang, 47 lampu, kabel, bayangan, warga beranimasi, riak air |
-| `adegan/utama.tscn` | Adegan main: pemain, kamera, motor, ibu berpayung, hujan, lingkungan, efek layar |
-| `skrip/` | `kamera.gd` (kamera + pantulan), `pemain.gd`, `sprite_anim.gd`, `lampu.gd`, `pencahayaan.gd`, `kendaraan.gd`, `pejalan.gd`, `hujan.gd`, `data_jalan.gd` |
-| `shader/` | `dunia.gdshader` (semua bidang dan sprite), `cahaya.gdshaderinc` (rumus cahaya bersama), `langit`, `kabel`, `hujan`, `riak`, `akhir` |
+| `adegan/dunia.tscn` | Kota statis hasil impor: 409 bidang, 47 lampu, kabel, bayangan, warga beranimasi, props latar depan |
+| `adegan/utama.tscn` | Adegan main: pemain, kamera, dua motor, ibu berpayung, hujan, percikan dan riak, uap bakso, suara, dialog, lingkungan, efek layar |
+| `skrip/` | `kamera.gd` (kamera + pantulan), `pemain.gd`, `sprite_anim.gd`, `lampu.gd`, `pencahayaan.gd`, `kendaraan.gd`, `pejalan.gd`, `hujan.gd`, `percikan.gd`, `uap.gd`, `suara_latar.gd`, `dialog.gd`, `data_jalan.gd` |
+| `shader/` | `dunia.gdshader` (semua bidang dan sprite), `cahaya.gdshaderinc` (rumus cahaya bersama), `langit`, `kabel`, `hujan`, `riak`, `percik`, `akhir` |
 | `alat/` | `impor.gd` (bangun adegan dari data), `tangkap.gd` (tangkap layar), `demo.gd` (rekam demo), `uji_jalan.gd` (uji kontrol) |
-| `data/` | `adegan.json`, `tekstur/`, `langit.png`, `genangan.png`, `kendaraan/` (semua dari Python) |
-| `karakter/` | Sprite sheet karakter dan `animasi.json` |
+| `data/` | `adegan.json`, `tekstur/`, `langit.png`, `genangan.png` (semua dari Python) |
+| `karakter/` | Sprite sheet karakter, motor, burung, dan `animasi.json` |
+| `ui/` | Ikon bicara, kotak dialog, potret (dari Python) |
+| `suara/` | Suara OGG. Sumber dan lisensi di `suara/KREDIT.md` |
+| `font/` | Press Start 2P (OFL) |
 
 Satuan dunia = 1 piksel sprite karakter (sekitar 2 cm). Sumbu x ke kanan, y ke atas, dan kamera menghadap -z.
 
@@ -52,6 +55,7 @@ godot --headless --script res://alat/impor.gd -- --utama # juga utama.tscn (sunt
 | `mesin.py` | Perender quad 3D untuk pratinjau: kamera, rasterisasi, cahaya, langit, hujan, bloom, kabel, pantulan |
 | `tekstur.py` | Pembuat tekstur (dinding, aspal, papan nama, dan lain-lain) |
 | `kota.py` | Penyusun kota. Bangunan berupa volume (`Massa.blok`) |
+| `kendaraan.py` | Motor (samping/depan/3/4, roda berjeruji), burung sangkar, jemuran, props |
 | `karakter.py` | Rig karakter 48×92 piksel, pemeran, dan MC |
 | `animasi_npc.py` | Animasi kegiatan NPC |
 | `buat_v3.py` | Skrip utama: membuat karakter, pratinjau, dan mengekspor ke `game/` |
@@ -68,5 +72,5 @@ python buat_v3.py --cepat   # hanya gambar diam dan ekspor ke game/
 ## Kekurangan yang diketahui
 
 - Rumah baris belakang masih sederhana, dan atap pelana belum punya talang atau genteng rusak.
-- Percikan titik air dari pratinjau Python belum dibuat, baru riak lingkaran.
-- Belum ada suara, interaksi dengan NPC, atau perpindahan antar-adegan.
+- Baru satu interaksi (Bu Sari). Belum ada perpindahan antar-adegan.
+- Belum diuji di GPU sungguhan, baru di perender perangkat lunak (lavapipe).
