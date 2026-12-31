@@ -9,6 +9,9 @@ const LAPIS_LANTAI := 2
 const LAPIS_LANGIT := 4
 const LAPIS_LANGIT_PANTUL := 8
 const LAPIS_EFEK := 16
+const LAPIS_PANTUL := 32          # bidang dunia versi pantulan (kisi lebih jarang), hanya kamera pantulan
+const LAPIS_BIDANG := 64          # bidang dunia (dinding, papan), hanya kamera utama
+const BIDANG_PANTUL := "res://adegan/bidang_pantul.scn"
 
 @export var target: Node3D
 @export var jarak := 360.0
@@ -32,6 +35,10 @@ const LAPIS_EFEK := 16
 @export var pantulan_30hz := false
 ## Di HP: pantulan setengah resolusi sebagai bawaan.
 @export var hemat_di_hp := true
+## Di HP: bila frame sering terlambat (HP panas, banyak yang bergerak), pantulan diperbarui bergantian dengan garis
+## cahayanya (masing-masing 30 kali per detik) sampai beban turun lagi. Pantulan setengah resolusi yang digeser
+## riak hampir tidak terlihat bedanya, sedangkan FPS yang turun jelas terasa.
+@export var pantulan_adaptif := true
 
 var x := 0.0
 var layar := Vector2(640, 360)            # ukuran viewport sebenarnya (piksel dasar)
@@ -39,18 +46,33 @@ var _langit: Array[MeshInstance3D] = []
 var kamera: Camera3D
 var kamera_pantul: Camera3D
 var viewport_pantul: SubViewport
+## Garis cahaya memanjang di genangan, dihitung sekali per texel pantulan (shader/coret.gdshader).
+var viewport_coret: SubViewport
+var _bahan_coret: ShaderMaterial
 var _frame_pantul := 0
+var _adaptif := false                    # pantulan_adaptif berlaku (hanya di HP)
+var _hemat := false                      # sedang memakai pantulan 30 Hz karena frame terlambat
+var _jam_lalu := 0                       # waktu nyata frame lalu (mikrodetik)
+var _telat := 0.0                        # bagian frame yang terlambat akhir-akhir ini (0..1, dihaluskan)
+var _tunggu := 0.0                       # detik sampai boleh mencoba 60 Hz lagi
+var _jeda_coba := 4.0
+var _batas_telat := 1.25 / 60.0           # detik: frame lebih lama dari ini dihitung terlambat
+var _potong := 1.0                       # bagian atas gambar pantulan yang dirender (0..1)
+var _waktu := 0.0                        # detik sejak mulai (jumlah delta), sejalan dengan TIME di shader
 
 
 func _ready() -> void:
 	if hemat_di_hp and OS.has_feature("mobile"):
 		pantulan_setengah = true
+	_adaptif = pantulan_adaptif and OS.has_feature("mobile")
+	var segar := DisplayServer.screen_get_refresh_rate()
+	_batas_telat = 1.25 / (segar if segar > 1.0 else 60.0)
 	layar = _ukuran_viewport()
 	kamera = Camera3D.new()
 	kamera.name = "Kamera"
 	add_child(kamera)
 	_atur(kamera, false)
-	kamera.cull_mask = LAPIS_DUNIA | LAPIS_LANTAI | LAPIS_LANGIT | LAPIS_EFEK
+	kamera.cull_mask = LAPIS_DUNIA | LAPIS_BIDANG | LAPIS_LANTAI | LAPIS_LANGIT | LAPIS_EFEK
 	kamera.current = true
 	_pasang_langit(kamera, false)
 
@@ -63,7 +85,17 @@ func _ready() -> void:
 	kamera_pantul.name = "KameraPantul"
 	viewport_pantul.add_child(kamera_pantul)
 	_atur(kamera_pantul, true)
-	kamera_pantul.cull_mask = LAPIS_DUNIA | LAPIS_LANGIT_PANTUL
+	kamera_pantul.cull_mask = LAPIS_DUNIA | LAPIS_PANTUL | LAPIS_LANGIT_PANTUL
+	# kamera pantulan menggambar bidang dunia dari mesh sendiri yang segitiganya jauh lebih sedikit
+	# (alat/impor.gd, KISI_PANTUL); tokoh dan kendaraan (lapis dunia) dipakai kedua kamera
+	if ResourceLoader.exists(BIDANG_PANTUL):
+		var bp := (load(BIDANG_PANTUL) as PackedScene).instantiate() as Node3D
+		bp.name = "BidangPantul"
+		add_child(bp)
+		bp.top_level = true
+		bp.global_transform = Transform3D.IDENTITY
+	else:
+		push_warning("Kamera: %s tidak ada, pantulan tanpa bangunan. Jalankan alat/impor.gd." % BIDANG_PANTUL)
 	var env := Environment.new()            # pantulan tanpa glow, seperti pratinjau Python
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color.BLACK
@@ -72,6 +104,22 @@ func _ready() -> void:
 	kamera_pantul.current = true
 	_pasang_langit(kamera_pantul, true)
 	RenderingServer.global_shader_parameter_set("refleksi", viewport_pantul.get_texture())
+
+	viewport_coret = SubViewport.new()
+	viewport_coret.name = "PantulanCoret"
+	viewport_coret.disable_3d = true
+	viewport_coret.size = viewport_pantul.size
+	add_child(viewport_coret)
+	var kotak := ColorRect.new()
+	kotak.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bahan_coret = ShaderMaterial.new()
+	_bahan_coret.shader = preload("res://shader/coret.gdshader")
+	_bahan_coret.set_shader_parameter("refleksi", viewport_pantul.get_texture())
+	kotak.material = _bahan_coret
+	viewport_coret.add_child(kotak)
+	RenderingServer.global_shader_parameter_set("refleksi_coret", viewport_coret.get_texture())
+	_ukuran_coret()
+	_mode_pantul()
 	RenderingServer.global_shader_parameter_set("refleksi_aktif", pantulan)
 	get_viewport().size_changed.connect(_ukuran_berubah)
 
@@ -90,6 +138,7 @@ func _ukuran_berubah() -> void:
 		return
 	layar = baru
 	viewport_pantul.size = _ukuran_pantul()
+	_ukuran_coret()
 	_atur(kamera, false)
 	_atur(kamera_pantul, true)
 	for i in _langit.size():
@@ -97,13 +146,29 @@ func _ukuran_berubah() -> void:
 	lompat()
 
 
+## Ukuran gambar pantulan. Lantai hanya ada di bawah garis horizon, jadi hanya pita atas gambar pantulan yang
+## pernah dibaca shader lantai (ditambah 24 piksel untuk garis cahaya memanjang). Pita itu saja yang dirender:
+## kamera pantulan dipersempit ke bagian itu (_atur) dan shader lantai menyesuaikan koordinatnya (riak.w).
 func _ukuran_pantul() -> Vector2i:
-	return Vector2i(layar / 2.0) if pantulan_setengah else Vector2i(layar)
+	var penuh := Vector2i(layar / 2.0) if pantulan_setengah else Vector2i(layar)
+	var terpakai := (layar.y - horizon_px + 24.0 + 2.0) / layar.y
+	var h := clampi(ceili(penuh.y * terpakai), 1, penuh.y)
+	_potong = float(h) / penuh.y
+	return Vector2i(penuh.x, h)
 
 
 func atur_pantulan_setengah(nyala: bool) -> void:
 	pantulan_setengah = nyala
 	viewport_pantul.size = _ukuran_pantul()
+	_atur(kamera_pantul, true)
+	_ukuran_coret()
+
+
+func _ukuran_coret() -> void:
+	if viewport_coret == null:
+		return
+	viewport_coret.size = viewport_pantul.size
+	_bahan_coret.set_shader_parameter("langkah", 2 if pantulan_setengah else 1)
 
 
 ## Nyalakan/matikan pantulan aspal basah (viewport cermin ikut berhenti merender saat mati).
@@ -119,12 +184,14 @@ func atur_pantulan_30hz(nyala: bool) -> void:
 
 
 func _mode_pantul() -> void:
+	var mode := SubViewport.UPDATE_ALWAYS
 	if not pantulan:
-		viewport_pantul.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	elif pantulan_30hz:
-		viewport_pantul.render_target_update_mode = SubViewport.UPDATE_ONCE
-	else:
-		viewport_pantul.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		mode = SubViewport.UPDATE_DISABLED
+	elif pantulan_30hz or _hemat:
+		mode = SubViewport.UPDATE_ONCE
+	viewport_pantul.render_target_update_mode = mode
+	if viewport_coret:
+		viewport_coret.render_target_update_mode = mode
 
 
 func _atur(c: Camera3D, cermin: bool) -> void:
@@ -134,7 +201,13 @@ func _atur(c: Camera3D, cermin: bool) -> void:
 	c.far = 8000.0
 	c.size = c.near * layar.y / jarak
 	var geser := (layar.y / 2.0 - horizon_px) / jarak * c.near
-	c.frustum_offset = Vector2(0.0, geser if cermin else -geser)
+	if cermin:
+		# hanya pita atas setinggi _potong dari gambar penuh
+		var penuh := c.size
+		c.size = penuh * _potong
+		c.frustum_offset = Vector2(0.0, geser + penuh * 0.5 * (1.0 - _potong))
+	else:
+		c.frustum_offset = Vector2(0.0, -geser)
 
 
 func _pasang_langit(c: Camera3D, cermin: bool) -> void:
@@ -174,10 +247,55 @@ func _sasaran() -> float:
 func _process(delta: float) -> void:
 	x += (_sasaran() - x) * (1.0 - pow(1.0 - kehalusan, delta * 10.0))
 	_tempatkan()
-	if pantulan and pantulan_30hz:
+	# fase riak genangan (dulu sin(TIME * 10 * 2.6) di shader): dihitung di sini dan dibatasi 0..2pi supaya
+	# shader lantai cukup memakai satu penjumlahan dan presisinya tidak turun setelah game lama berjalan
+	_waktu += delta
+	var t := _waktu * 10.0
+	RenderingServer.global_shader_parameter_set("riak", Vector4(fmod(t * 2.6, TAU), fmod(t * 1.7, TAU),
+			1.0 / maxf(viewport_pantul.size.x, 1.0), 1.0 / _potong))
+	if _adaptif:
+		_atur_hemat()
+	if pantulan and (pantulan_30hz or _hemat):
+		# bergantian: frame genap menggambar pantulan, frame ganjil garis cahayanya, supaya beban tiap frame rata
 		_frame_pantul += 1
 		if _frame_pantul % 2 == 0:
 			viewport_pantul.render_target_update_mode = SubViewport.UPDATE_ONCE
+		else:
+			viewport_coret.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## Pantulan 30 Hz otomatis. Frame "terlambat" = lebih lama dari 1,25 x selang layar (waktu nyata, bukan delta).
+## Masuk mode hemat bila lebih dari 12% frame terakhir terlambat. Setelah beberapa detik dicoba kembali ke 60 Hz;
+## bila langsung terlambat lagi, jeda coba berikutnya dilipatduakan (paling lama 30 detik).
+func _atur_hemat() -> void:
+	var kini := Time.get_ticks_usec()
+	var lama := (kini - _jam_lalu) / 1e6
+	_jam_lalu = kini
+	if lama <= 0.0 or lama > 0.5:            # frame pertama, jeda, atau aplikasi baru kembali ke depan
+		return
+	_telat = lerpf(_telat, 1.0 if lama > _batas_telat else 0.0, 0.04)
+	if _hemat:
+		_tunggu -= lama
+		if _tunggu <= 0.0:
+			_hemat = false                   # coba 60 Hz lagi
+			_telat = 0.0
+			_tunggu = 1.5                    # masa percobaan
+			_mode_pantul()
+	else:
+		if _tunggu > 0.0:
+			_tunggu -= lama
+			if _tunggu <= 0.0:
+				_jeda_coba = 4.0             # percobaan berhasil
+		if _telat > 0.12:
+			_hemat = true
+			_jeda_coba = minf(_jeda_coba * 2.0, 30.0) if _tunggu > 0.0 else _jeda_coba
+			_tunggu = _jeda_coba
+			_mode_pantul()
+
+
+## Pantulan sedang diperbarui 30 kali per detik (sakelar atau otomatis).
+func pantulan_hemat() -> bool:
+	return pantulan_30hz or _hemat
 
 
 func _tempatkan() -> void:

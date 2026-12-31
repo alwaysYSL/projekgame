@@ -21,6 +21,8 @@ window/stretch/mode="viewport"
 window/stretch/aspect="expand"
 window/stretch/scale_mode="integer"
 window/handheld/orientation=4
+window/frame_pacing/android/enable_frame_pacing=false
+window/frame_pacing/android/swappy_mode=0
 
 [importer_defaults]
 
@@ -43,14 +45,6 @@ anti_aliasing/quality/screen_space_aa=0
 lampu_data={
 "type": "sampler2D",
 "value": ""
-}
-lampu_jumlah={
-"type": "int",
-"value": 0
-}
-bayangan_jumlah={
-"type": "int",
-"value": 0
 }
 grid_aktif={
 "type": "bool",
@@ -80,9 +74,25 @@ bayangan_dinamis={
 "type": "int",
 "value": 0
 }
+lampu_titik={
+"type": "int",
+"value": 0
+}
+cahaya_panggang={
+"type": "float",
+"value": 1.0
+}
 refleksi={
 "type": "sampler2D",
 "value": ""
+}
+refleksi_coret={
+"type": "sampler2D",
+"value": ""
+}
+riak={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
 refleksi_aktif={
 "type": "bool",

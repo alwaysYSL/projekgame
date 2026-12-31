@@ -26,6 +26,9 @@ func _ready() -> void:
 	var k: Dictionary = DataJalan.adegan().get("kendaraan", {})
 	_j = k.get("simpang" if mode == Mode.SIMPANG else "utama", {})
 	_keliling = k.get("keliling_roda", 89.8)
+	for kunci in ["animasi_depan", "animasi_34", "animasi_samping", "animasi"]:
+		if _j.has(kunci):
+			SpriteAnim.siapkan_tekstur(_j[kunci])
 	_perbarui()
 
 
@@ -39,6 +42,54 @@ func belok_dalam(detik: float) -> void:
 	if suara:
 		suara.stop()
 	_perbarui()
+
+
+## Uji (tombol Ukur): motor berhenti dan disembunyikan sampai lanjut() dipanggil.
+func parkir() -> void:
+	set_process(false)
+	visible = false
+	if suara:
+		suara.stop()
+
+
+## Uji (tombol Ukur): taruh motor jalan utama diam di x dengan lampu menyala, tanpa suara.
+func diam_di(x: float) -> void:
+	parkir()
+	if mode != Mode.UTAMA or _j.is_empty():
+		return
+	_t = _j.tunda + (_j.x_mulai - x) / _j.kecepatan
+	_perbarui()
+	_jadwal_suara = INF
+	if suara:
+		suara.stop()
+
+
+## Uji (tombol Ukur): motor melintas di layar berulang-ulang. Dipanggil setiap frame dengan waktu sejak susunan
+## mulai dan posisi x kamera. Suara tidak dijadwalkan; bisu = hentikan juga suara yang sedang berbunyi.
+func uji_lewat(detik: float, x_kamera: float, bisu := true) -> void:
+	if _j.is_empty():
+		return
+	var v: float = _j.kecepatan
+	if mode == Mode.UTAMA:
+		# dari 350 unit di kanan kamera sampai 350 unit di kirinya
+		_t = _j.tunda + (_j.x_mulai - (x_kamera + 350.0)) / v + fmod(detik, 700.0 / v)
+	else:
+		# dari kedalaman 500 di jalan samping, berbelok, sampai 400 unit setelah tikungan
+		var lurus: float = _j.z_mulai - (_j.z_lajur + _j.jari)
+		var awal := maxf(0.0, lurus - 500.0)
+		_t = (awal + fmod(detik * v, lurus - awal + PI / 2.0 * _j.jari + 400.0)) / v
+	var s := suara
+	suara = null                         # _perbarui tidak boleh memutar suara lintasan baru
+	_perbarui()
+	suara = s
+	_jadwal_suara = INF
+	if bisu and suara and suara.playing:
+		suara.stop()
+
+
+func lanjut() -> void:
+	_siklus_lalu = -1
+	set_process(true)
 
 
 func _process(delta: float) -> void:

@@ -19,6 +19,11 @@ var _ms := PackedFloat32Array()
 var _i := 0
 var _jeda := 0.0
 var _vp_pantul: RID
+var _s := {}                          # nama sakelar -> Button
+var _mengukur := false
+var _ukur_ms := 0.0
+var _ukur_n := 0
+var _hasil := ""
 
 
 class Grafik extends Control:
@@ -94,8 +99,13 @@ func _ready() -> void:
 	kolom.add_child(baris3)
 	_sakelar(baris3, "Pantulan 1/2", _atur_pantulan_setengah, bool(kam0.get("pantulan_setengah")) if kam0 else false)
 	_sakelar(baris3, "Pantulan 30Hz", _atur_pantulan_30hz, bool(kam0.get("pantulan_30hz")) if kam0 else false)
+	var ukur := _tombol("Ukur")
+	ukur.custom_minimum_size = Vector2(0, 20)
+	ukur.pressed.connect(_ukur_otomatis)
+	baris3.add_child(ukur)
 	_panel.visible = buka_awal
 
+	_pasang_penanda()
 	var vp := get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
 	var kam := _cari("Kamera")
@@ -122,6 +132,7 @@ func _sakelar(induk: Node, teks: String, aksi: Callable, awal := true) -> void:
 	b.toggled.connect(func(nyala: bool) -> void: _warna_sakelar(b, nyala))
 	_warna_sakelar(b, awal)
 	induk.add_child(b)
+	_s[teks] = b
 
 
 ## Sakelar menyala = teks hijau muda, mati = abu-abu redup.
@@ -138,6 +149,163 @@ func _cari(jalur: String) -> Node:
 
 func _alih() -> void:
 	_panel.visible = not _panel.visible
+	if not _mengukur:
+		_hasil = ""
+
+
+# ------------------------------------------------------------------ ukur otomatis
+## Susunan diagnosa: [nama, sakelar yang menyala, pilihan]. Sakelar lain dimatikan (Grid lampu selalu menyala).
+## Pilihan: "kosong" = dunia disembunyikan (hanya langit, UI, layar akhir), "diam" = motor jalan utama diam di layar
+## dengan lampu menyala, "utama" / "simpang" = motor itu melintas berulang-ulang tanpa suara, "suara" = hanya suara
+## motor (motornya tidak terlihat), "semua" = kedua motor melintas dengan suara.
+## Di susunan lain kedua motor diparkir supaya tidak lewat di tengah pengukuran.
+const EFEK := ["Pantulan", "Pantulan 1/2", "Glow", "Hujan", "Percikan", "Uap"]
+const SUSUNAN := [
+	["1 Bawaan (semua efek)", EFEK, ""],
+	["2 Semua efek mati", [], ""],
+	["3 No.2 tanpa dunia", [], "kosong"],
+	["4 No.1 + motor diam", EFEK, "diam"],
+	["5 No.1 + motor utama lewat", EFEK, "utama"],
+	["6 No.1 + motor simpang", EFEK, "simpang"],
+	["7 No.1 + suara motor saja", EFEK, "suara"],
+	["8 No.1 + 2 motor + suara", EFEK, "semua"],
+	["9 Ulang no.1 (HP panas?)", EFEK, ""],
+]
+const MOTOR := ["MotorSimpang", "MotorUtama"]
+
+var _uji_motor := ""                  # pilihan susunan yang sedang berjalan (untuk menggerakkan motor tiap frame)
+var _uji_detik := 0.0
+var _skrip_us := 0
+var _skrip_mulai := 0
+var _penanda: Node
+
+
+class PenandaAwal extends Node:
+	var panel
+	func _process(_d: float) -> void:
+		panel._skrip_mulai = Time.get_ticks_usec()
+
+
+## Waktu semua _process skrip per frame: penanda prioritas paling awal (PenandaAwal) sampai panel ini (paling akhir).
+func _pasang_penanda() -> void:
+	process_priority = 100000
+	_penanda = PenandaAwal.new()
+	_penanda.panel = self
+	_penanda.process_priority = -100000
+	get_parent().add_child.call_deferred(_penanda)
+
+
+func _terapkan(susunan: Array) -> void:
+	var nyala: Array = susunan[1]
+	var pilihan: String = susunan[2]
+	for k in _s:
+		(_s[k] as Button).button_pressed = k == "Grid lampu" or nyala.has(k)
+	for nama in MOTOR:
+		var m := _cari(nama)
+		if m and m.has_method("parkir"):
+			m.parkir()
+	_uji_motor = pilihan
+	_uji_detik = 0.0
+	var motor := _cari("MotorUtama")
+	if pilihan == "diam" and motor and motor.has_method("diam_di"):
+		motor.diam_di(_x_kamera() + 60.0)
+	if pilihan == "suara" or pilihan == "semua":
+		for nama in MOTOR:
+			var suara := _cari(nama + "/Suara") as AudioStreamPlayer3D
+			if suara:
+				# suara 3D mengikuti posisi motor: taruh di dekat kamera supaya terdengar seperti saat lewat
+				if pilihan == "suara":
+					(suara.get_parent() as Node3D).global_position.x = _x_kamera()
+				suara.play(4.0)
+	var dunia := _cari("Dunia") as Node3D
+	if dunia:
+		dunia.visible = pilihan != "kosong"
+
+
+func _x_kamera() -> float:
+	var kam := get_viewport().get_camera_3d()
+	return kam.global_position.x if kam else 600.0
+
+
+## Dipanggil setiap frame selama Ukur: gerakkan motor untuk susunan "utama", "simpang", dan "semua".
+func _gerakkan_motor(delta: float) -> void:
+	_uji_detik += delta
+	for nama in MOTOR:
+		var ikut: bool = _uji_motor == "semua" or (_uji_motor == "utama" and nama == "MotorUtama") \
+				or (_uji_motor == "simpang" and nama == "MotorSimpang")
+		var m := _cari(nama)
+		if ikut and m and m.has_method("uji_lewat"):
+			m.uji_lewat(_uji_detik, _x_kamera(), _uji_motor != "semua")
+
+
+## Waktu CPU setiap thread proses ini sejauh ini: {tid: [nama, ms]}. Dibaca dengan `cat /proc/<pid>/task/*/stat`
+## (Linux dan Android; ketelitian 10 ms, jadi hanya berarti sebagai selisih selama beberapa detik).
+## Kosong bila tidak tersedia. Memanggil program luar, jadi jangan dipanggil di dalam rentang yang diukur.
+func _cpu_thread() -> Dictionary:
+	var keluaran := []
+	if OS.execute("sh", ["-c", "cat /proc/%d/task/*/stat" % OS.get_process_id()], keluaran) != 0 or keluaran.is_empty():
+		return {}
+	var hasil := {}
+	for baris: String in String(keluaran[0]).split("\n", false):
+		# "tid (nama) status ...": kolom ke-14 dan ke-15 = utime dan stime dalam tik 1/100 detik
+		var buka := baris.find("(")
+		var tutup := baris.rfind(")")
+		if buka < 0 or tutup < buka:
+			continue
+		var kolom := baris.substr(tutup + 2).split(" ")
+		if kolom.size() < 13:
+			continue
+		hasil[baris.substr(0, buka).strip_edges().to_int()] = [baris.substr(buka + 1, tutup - buka - 1),
+				(kolom[11].to_float() + kolom[12].to_float()) * 10.0]
+	return hasil
+
+
+## Coba setiap susunan di tempat yang sama (layar dibiarkan, pemain diam): 1 detik pemanasan + 4 detik diukur.
+## Vsync dibiarkan: di Android batas 60 FPS tetap berlaku walau vsync dimatikan, jadi 16,7-17 ms berarti "cukup".
+## Kolom: frame = ms per frame, skrip = semua _process, cpu = waktu CPU thread tersibuk per frame dan namanya.
+## Bila "cpu" hampir sama dengan "frame", batasnya thread itu (CPU); bila jauh lebih kecil, batasnya GPU.
+func _ukur_otomatis() -> void:
+	if _mengukur:
+		return
+	_mengukur = true
+	var awal := {}
+	for k in _s:
+		awal[k] = (_s[k] as Button).button_pressed
+	var baris := PackedStringArray(["Ukur                      frame skrip   cpu thread"])
+	for i in SUSUNAN.size():
+		var nama: String = SUSUNAN[i][0]
+		_terapkan(SUSUNAN[i])
+		_hasil = "\n".join(baris) + "\n%s ... (%d/%d)" % [nama, i + 1, SUSUNAN.size()]
+		await get_tree().create_timer(1.0).timeout
+		var cpu0 := _cpu_thread()
+		await get_tree().process_frame
+		_ukur_ms = 0.0
+		_ukur_n = 0
+		_skrip_us = 0
+		await get_tree().create_timer(4.0).timeout
+		var n := maxi(_ukur_n, 1)
+		var ms := _ukur_ms / n
+		var skrip := _skrip_us / 1000.0 / n
+		var cpu1 := _cpu_thread()
+		var sibuk := "    - -"
+		var puncak := -1.0
+		for tid in cpu1:
+			var pakai: float = cpu1[tid][1] - (cpu0[tid][1] if cpu0.has(tid) else 0.0)
+			if pakai > puncak:
+				puncak = pakai
+				sibuk = "%5.1f %s" % [pakai / n, String(cpu1[tid][0]).left(12)]
+		baris.append("%-25s %5.1f %5.1f %s" % [nama, ms, skrip, sibuk])
+	_terapkan(["", [], ""])
+	for k in awal:
+		(_s[k] as Button).button_pressed = awal[k]
+	_uji_motor = ""
+	for nama_motor in MOTOR:
+		var m := _cari(nama_motor)
+		if m and m.has_method("lanjut"):
+			m.lanjut()
+	baris.append("ms per frame. cpu = thread tersibuk.")
+	_hasil = "\n".join(baris)
+	_mengukur = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -199,7 +367,13 @@ func _atur_pilah(nyala: bool) -> void:
 
 # ------------------------------------------------------------------ pembaruan
 func _process(delta: float) -> void:
+	if _uji_motor in ["utama", "simpang", "semua"]:
+		_gerakkan_motor(delta)
 	_ms[_i] = delta * 1000.0
+	_ukur_ms += delta * 1000.0
+	_ukur_n += 1
+	if _skrip_mulai > 0:
+		_skrip_us += Time.get_ticks_usec() - _skrip_mulai
 	_i = (_i + 1) % RIWAYAT
 	_jeda -= delta
 	if _jeda > 0.0:
@@ -209,6 +383,9 @@ func _process(delta: float) -> void:
 	_chip.text = "FPS %d" % fps
 	_chip.modulate = Color(0.6, 1.0, 0.6) if fps >= 58 else (Color(1.0, 0.85, 0.4) if fps >= 40 else Color(1.0, 0.5, 0.45))
 	if not _panel.visible:
+		return
+	if _hasil != "":
+		_teks.text = _hasil
 		return
 	var jumlah := 0.0
 	var terburuk := 0.0
@@ -226,8 +403,9 @@ func _process(delta: float) -> void:
 	var jendela := DisplayServer.window_get_size()
 	var t := PackedStringArray()
 	t.append("FPS %d  rata %.1f ms  terburuk %.1f ms" % [fps, jumlah / RIWAYAT, terburuk])
-	# TIME_PROCESS di Godot 4 = seluruh langkah frame (skrip + render + menunggu GPU), bukan skrip saja
-	t.append("Frame %.1f ms  CPU render %.1f ms" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, cpu_render])
+	var kam_p := _cari("Kamera")
+	var hz := "30" if kam_p and kam_p.has_method("pantulan_hemat") and kam_p.pantulan_hemat() else "60"
+	t.append("CPU render %.1f ms  pantulan %s Hz" % [cpu_render, hz])
 	if gpu > 0.0:
 		t.append("GPU %.1f ms (layar + pantulan)" % gpu)
 	else:
