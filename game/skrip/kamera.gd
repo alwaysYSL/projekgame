@@ -39,6 +39,9 @@ var _langit: Array[MeshInstance3D] = []
 var kamera: Camera3D
 var kamera_pantul: Camera3D
 var viewport_pantul: SubViewport
+## Garis cahaya memanjang di genangan, dihitung sekali per texel pantulan (shader/coret.gdshader).
+var viewport_coret: SubViewport
+var _bahan_coret: ShaderMaterial
 var _frame_pantul := 0
 
 
@@ -72,6 +75,22 @@ func _ready() -> void:
 	kamera_pantul.current = true
 	_pasang_langit(kamera_pantul, true)
 	RenderingServer.global_shader_parameter_set("refleksi", viewport_pantul.get_texture())
+
+	viewport_coret = SubViewport.new()
+	viewport_coret.name = "PantulanCoret"
+	viewport_coret.disable_3d = true
+	viewport_coret.size = viewport_pantul.size
+	add_child(viewport_coret)
+	var kotak := ColorRect.new()
+	kotak.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bahan_coret = ShaderMaterial.new()
+	_bahan_coret.shader = preload("res://shader/coret.gdshader")
+	_bahan_coret.set_shader_parameter("refleksi", viewport_pantul.get_texture())
+	kotak.material = _bahan_coret
+	viewport_coret.add_child(kotak)
+	RenderingServer.global_shader_parameter_set("refleksi_coret", viewport_coret.get_texture())
+	_ukuran_coret()
+	_mode_pantul()
 	RenderingServer.global_shader_parameter_set("refleksi_aktif", pantulan)
 	get_viewport().size_changed.connect(_ukuran_berubah)
 
@@ -90,6 +109,7 @@ func _ukuran_berubah() -> void:
 		return
 	layar = baru
 	viewport_pantul.size = _ukuran_pantul()
+	_ukuran_coret()
 	_atur(kamera, false)
 	_atur(kamera_pantul, true)
 	for i in _langit.size():
@@ -104,6 +124,14 @@ func _ukuran_pantul() -> Vector2i:
 func atur_pantulan_setengah(nyala: bool) -> void:
 	pantulan_setengah = nyala
 	viewport_pantul.size = _ukuran_pantul()
+	_ukuran_coret()
+
+
+func _ukuran_coret() -> void:
+	if viewport_coret == null:
+		return
+	viewport_coret.size = viewport_pantul.size
+	_bahan_coret.set_shader_parameter("langkah", 2 if pantulan_setengah else 1)
 
 
 ## Nyalakan/matikan pantulan aspal basah (viewport cermin ikut berhenti merender saat mati).
@@ -119,12 +147,14 @@ func atur_pantulan_30hz(nyala: bool) -> void:
 
 
 func _mode_pantul() -> void:
+	var mode := SubViewport.UPDATE_ALWAYS
 	if not pantulan:
-		viewport_pantul.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		mode = SubViewport.UPDATE_DISABLED
 	elif pantulan_30hz:
-		viewport_pantul.render_target_update_mode = SubViewport.UPDATE_ONCE
-	else:
-		viewport_pantul.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		mode = SubViewport.UPDATE_ONCE
+	viewport_pantul.render_target_update_mode = mode
+	if viewport_coret:
+		viewport_coret.render_target_update_mode = mode
 
 
 func _atur(c: Camera3D, cermin: bool) -> void:
@@ -174,10 +204,16 @@ func _sasaran() -> float:
 func _process(delta: float) -> void:
 	x += (_sasaran() - x) * (1.0 - pow(1.0 - kehalusan, delta * 10.0))
 	_tempatkan()
+	# fase riak genangan (dulu sin(TIME * 10 * 2.6) di shader): dihitung di sini dan dibatasi 0..2pi supaya
+	# shader lantai cukup memakai satu penjumlahan dan presisinya tidak turun setelah game lama berjalan
+	var t := Time.get_ticks_msec() * 0.01
+	RenderingServer.global_shader_parameter_set("riak", Vector4(fmod(t * 2.6, TAU), fmod(t * 1.7, TAU),
+			1.0 / maxf(viewport_pantul.size.x, 1.0), 0.0))
 	if pantulan and pantulan_30hz:
 		_frame_pantul += 1
 		if _frame_pantul % 2 == 0:
 			viewport_pantul.render_target_update_mode = SubViewport.UPDATE_ONCE
+			viewport_coret.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _tempatkan() -> void:

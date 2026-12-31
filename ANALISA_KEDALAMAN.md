@@ -169,9 +169,19 @@ Perbaikan v4.4 (0.4.9), semua setara secara hitungan dengan versi sebelumnya:
 
 Tampilan sama (kecerahan rata-rata 40,5 → 40,7 dari 255, selisih per piksel dari hujan/NPC).
 
-Hasil 0.4.9 di HP hampir sama dengan 0.4.8: mengganti operasi mahal tidak banyak membantu. Yang tetap: lampu ~10 ms untuk ~6 lampu per piksel, shader tekstur saja ~18 ms. Artinya biaya per piksel dikalikan banyaknya lapisan yang dihitung. Semua bidang memakai shader dengan `discard` (alfa dan sisi belakang); di GPU Mali, shader dengan discard tidak bisa ikut dibuang lebih awal (Forward Pixel Kill dan pembaruan kedalaman awal mati), sehingga urutan depan ke belakang dari 0.4.7 tidak berpengaruh di HP.
+Hasil 0.4.9 di HP hampir sama dengan 0.4.8. 0.4.10 mencoba shader tanpa `discard` untuk bidang opak; di HP tidak berpengaruh (susunan "tanpa shader opak" sama cepatnya), jadi perubahan itu dibatalkan.
 
-- **Shader tanpa discard untuk bidang opak.** 259 dari 423 bidang (80% luas tekstur) tidak punya piksel transparan. `adegan.json` mendapat tanda `opak` (dihitung `buat_v3.py`, ambang alfa sama dengan shader). `urut_gambar.gd` memberi bidang itu varian `#define OPAK` (tanpa discard, sisi belakang dibuang lewat `cull_back`). Varian dibuat saat main dengan nomor RID berurutan (bangunan opak, lantai opak, lalu bidang berlubang), karena renderer menggambar kelompok shader menurut nomor RID shader.
-- **Ukur:** susunan 7 "No.1 tanpa shader opak" mengembalikan semua bidang ke shader dengan discard, untuk membandingkan langsung di HP.
+Hasil 0.4.10 di dua tempat (warung bakso / persimpangan): tanpa lampu 18,6 ms, tanpa lantai basah 18,1 / 26,5 ms, dengan semua lampu 32-35 ms, tekstur saja 17-18 ms. Pemeriksaan dengan **Arm Mali Offline Compiler** (`malioc -c Mali-G52`) pada salinan GLSL shader dunia menunjukkan penyebab yang cocok:
 
-Di sandbox tidak ada perubahan waktu (lavapipe tidak punya pembuangan piksel tersembunyi seperti Mali); tampilan sama.
+- Shader lantai memakai 62 register dan shader dinding 52. Mali-G52 hanya berjalan dengan okupansi penuh bila shader memakai paling banyak 32 register; di atas itu, jumlah piksel yang dikerjakan bersamaan turun separuh dan waktu tunggu baca tekstur tidak tertutup. Register dihitung untuk jalur terberat, jadi semua piksel menanggungnya walau cabang berat (cahaya tepi tokoh, pantulan) tidak dijalankan.
+- Per lampu: ~1 siklus aritmetika untuk dinding dan ~2,5 untuk lantai (dengan kilau), dikalikan ~6 lampu dan ~4 lapisan per piksel.
+
+Perbaikan (0.4.11):
+- **Shader dipecah tiga:** `dunia` (dinding), `lantai` (`#define LANTAI`), `tokoh` (`#define TOKOH`, sprite beranimasi dengan cahaya tepi). Masing-masing hanya membawa kode yang dipakai.
+- **Cahaya lampu per titik sudut** untuk dinding dan lantai. `urut_gambar.gd` memecah setiap bidang menjadi kisi titik sudut berjarak 12 unit dunia (sampai 48 untuk bidang jauh), dipotong paling panjang 640 unit supaya potongan di luar layar tidak dihitung; 423 bidang menjadi sekitar 49 ribu titik sudut (dibuat 80 ms saat mulai di sandbox). Cahaya lampu meredup sepanjang 60-330 unit, jadi hasil rata-rata titik sudut hampir sama dengan per piksel. Kilau lantai basah (pangkat 70) dan bayangan kontak tetap per piksel. Tokoh tetap per piksel.
+- **Garis cahaya memanjang di genangan** (24 sampel per piksel lantai) dihitung sekali per texel pantulan di viewport terpisah (`shader/coret.gdshader`, `PantulanCoret` di kamera), lalu lantai cukup membaca satu texel.
+- **Fase riak** dihitung di CPU (`riak`), lantai memakai normal tetap (0, 1, 0) karena semua lantai datar.
+- Hasil `malioc`: shader dinding 26 register (okupansi penuh, siklus aritmetika jalur terpanjang 1,9 dari 19,8), lantai 56 (masih 50%, tapi tanpa putaran cahaya lampu), tokoh 43.
+- `mediump` dicoba lalu tidak dipakai: pemroses SPIR-V Godot 4.8 mencetak "SPIR-V Parsing error" untuk shader dengan mediump.
+
+Tampilan hampir sama (2-4% piksel beda dari hujan, NPC, dan motor yang lewat; kecerahan rata-rata 40,7 → 40,8). Draw call 657 (sebelumnya 607). Di sandbox frame lebih lambat (lavapipe menjalankan vertex shader di CPU), jadi hasilnya hanya bisa dinilai di HP.

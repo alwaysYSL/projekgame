@@ -52,7 +52,7 @@ func _process(_delta: float) -> void:
 	if main and pilah and not _grid_siap:
 		_bangun_grid.call_deferred()
 		_grid_siap = true                # cegah dibangun dua kali sebelum deferred berjalan
-	var pakai_grid := main and pilah and _grid_tekstur != null
+	var pakai_grid := main and pilah and _grid_tekstur != null and not tanpa_lampu
 
 	var t := Time.get_ticks_msec() * 0.01   # sama dengan TIME * 10 di shader (pratinjau Python 10 fps)
 	var dinamis := 0
@@ -67,14 +67,14 @@ func _process(_delta: float) -> void:
 			k *= 1.0 + l.kedip * (sin(t * 2.3 + py.x) * 0.6 + sin(t * 7.1 + py.z) * 0.4)
 		_gambar.set_pixel(i, 0, Color(py.x, py.y, py.z, 1.0 / r if r > 0.0 else 1e4))   # shader memakai 1/jangkauan
 		_gambar.set_pixel(i, 1, Color(l.warna.r, l.warna.g, l.warna.b, k))
-		if pakai_grid:
-			if _diam_lampu.has(l):
-				if (_diam_lampu[l] as Vector3).distance_squared_to(p) > 0.25:
-					_diam_lampu.erase(l)     # lampu "diam" ternyata bergerak: pindahkan ke daftar dinamis
-					berubah = true
-			if not _diam_lampu.has(l) and r > 0.0:
-				_gambar.set_pixel(dinamis, 2, Color(i, 0, 0, 0))
-				dinamis += 1
+		if pakai_grid and _diam_lampu.has(l):
+			if (_diam_lampu[l] as Vector3).distance_squared_to(p) > 0.25:
+				_diam_lampu.erase(l)         # lampu "diam" ternyata bergerak: pindahkan ke daftar tambahan
+				berubah = true
+		# daftar tambahan (baris 2): lampu bergerak, atau semua lampu bila grid mati
+		if (not pakai_grid or not _diam_lampu.has(l)) and r > 0.0 and not tanpa_lampu:
+			_gambar.set_pixel(dinamis, 2, Color(i, 0, 0, 0))
+			dinamis += 1
 	var dinamis_b := 0
 	for i in _bayangan.size():
 		var b := _bayangan[i]
@@ -82,14 +82,13 @@ func _process(_delta: float) -> void:
 		var kuat := b.kuat if b.is_visible_in_tree() else 0.0
 		_gambar.set_pixel(i, 3, Color(p.x, -p.z, 1.0 / maxf(b.rx, 0.01), 1.0 / maxf(b.rz, 0.01)))
 		_gambar.set_pixel(i, 4, Color(kuat, 0, 0, 0))
-		if pakai_grid:
-			if _diam_bayangan.has(b):
-				if (_diam_bayangan[b] as Vector3).distance_squared_to(p) > 0.25:
-					_diam_bayangan.erase(b)
-					berubah = true
-			if not _diam_bayangan.has(b) and kuat > 0.0:
-				_gambar.set_pixel(dinamis_b, 5, Color(i, 0, 0, 0))
-				dinamis_b += 1
+		if pakai_grid and _diam_bayangan.has(b):
+			if (_diam_bayangan[b] as Vector3).distance_squared_to(p) > 0.25:
+				_diam_bayangan.erase(b)
+				berubah = true
+		if (not pakai_grid or not _diam_bayangan.has(b)) and kuat > 0.0 and not tanpa_lampu:
+			_gambar.set_pixel(dinamis_b, 5, Color(i, 0, 0, 0))
+			dinamis_b += 1
 	if berubah:
 		_bangun_grid.call_deferred()
 
@@ -99,14 +98,10 @@ func _process(_delta: float) -> void:
 		lampu_aktif = n.x + dinamis
 		bayangan_aktif = n.y + dinamis_b
 	else:
-		lampu_aktif = _lampu.size()
-		bayangan_aktif = _bayangan.size()
+		lampu_aktif = dinamis
+		bayangan_aktif = dinamis_b
 	_tekstur.update(_gambar)
-	if tanpa_lampu:
-		pakai_grid = false
 	RenderingServer.global_shader_parameter_set("grid_aktif", pakai_grid)
-	RenderingServer.global_shader_parameter_set("lampu_jumlah", 0 if tanpa_lampu else _lampu.size())
-	RenderingServer.global_shader_parameter_set("bayangan_jumlah", 0 if tanpa_lampu else _bayangan.size())
 	RenderingServer.global_shader_parameter_set("lampu_dinamis", dinamis)
 	RenderingServer.global_shader_parameter_set("bayangan_dinamis", dinamis_b)
 

@@ -5,7 +5,7 @@
 class_name SpriteAnim
 extends MeshInstance3D
 
-const SHADER := preload("res://shader/dunia.gdshader")
+const SHADER := preload("res://shader/tokoh.gdshader")
 const META := "res://karakter/animasi.json"
 
 ## Nama animasi di animasi.json (contoh: mc_jalan, bu_sari_melayani).

@@ -45,14 +45,6 @@ lampu_data={
 "type": "sampler2D",
 "value": ""
 }
-lampu_jumlah={
-"type": "int",
-"value": 0
-}
-bayangan_jumlah={
-"type": "int",
-"value": 0
-}
 grid_aktif={
 "type": "bool",
 "value": false
@@ -88,6 +80,14 @@ mode_uji={
 refleksi={
 "type": "sampler2D",
 "value": ""
+}
+refleksi_coret={
+"type": "sampler2D",
+"value": ""
+}
+riak={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
 refleksi_aktif={
 "type": "bool",

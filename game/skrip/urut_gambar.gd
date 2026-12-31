@@ -7,39 +7,28 @@
 ## sehingga bidang depan digambar duluan dan piksel di belakangnya ditolak uji kedalaman sebelum dihitung.
 ## Tampilan tidak berubah: urutan gambar hanya memengaruhi berapa banyak piksel yang dihitung.
 ##
-## Bidang yang teksturnya tidak punya piksel transparan ("opak" di adegan.json) sekaligus dipindah ke varian shader
-## tanpa discard (#define OPAK di dunia_inti). Di GPU Mali, shader yang memakai discard tidak bisa dibuang lebih awal
-## walau tertutup bidang lain, jadi setiap lapisan tetap dihitung penuh.
-##
-## Kelompok shader digambar menurut nomor RID shader (sort_key2 bagian atas = shader_id), jadi varian dibuat di sini
-## dengan urutan yang diinginkan: bangunan opak, lantai opak (paling berat, setelah bangunan menutupi), lalu bidang
-## berlubang yang memakai discard.
+## Skrip ini juga memecah setiap bidang menjadi kisi titik sudut berjarak sekitar JARAK_TITIK unit dunia, karena cahaya
+## lampu dinding dan lantai dihitung per titik sudut (lihat dunia_inti.gdshaderinc). Bidang panjang dipotong menjadi
+## beberapa potongan (paling panjang POTONGAN unit) supaya potongan di luar layar tidak ikut dihitung.
 class_name UrutGambar
 extends Node
 
 const SHADER_DUNIA := preload("res://shader/dunia.gdshader")
 const SHADER_LANTAI := preload("res://shader/lantai.gdshader")
-## Urutan pembuatan = urutan gambar. [nama, cull, define]
-const VARIAN := [
-	["dunia_opak", "cull_back", "#define OPAK\n"],
-	["dunia_opak_dua", "cull_disabled", "#define OPAK\n"],
-	["lantai_opak", "cull_back", "#define LANTAI\n#define OPAK\n"],
-	["lantai_opak_dua", "cull_disabled", "#define LANTAI\n#define OPAK\n"],
-	["dunia", "cull_disabled", ""],
-	["lantai", "cull_disabled", "#define LANTAI\n"],
-]
+const JARAK_LAYAR := 360.0            # jarak kamera ke bidang z = 0 (1 unit = 1 piksel layar dasar)
 
 ## Akar yang bidangnya diurutkan.
 @export var akar: Node
 ## Posisi z kamera (dunia Godot). Kamera menghadap -z, jadi z yang lebih besar = lebih dekat.
 @export var z_kamera := 360.0
+## Jarak titik sudut kisi (unit dunia). Cahaya lampu meredup sepanjang 60-330 unit, jadi 12 unit sudah halus.
+@export var jarak_titik := 12.0
+## Panjang potongan paling besar (unit dunia).
+@export var potongan := 640.0
 
+var titik := 0                        # jumlah titik sudut setelah dipecah
+var waktu_ms := 0.0
 var jumlah := 0
-var jumlah_opak := 0
-## Pakai varian shader tanpa discard untuk bidang opak.
-@export var pakai_opak := true
-var _tukar: Array = []               # [material, shader opak, shader berlubang]
-var _shader := {}                     # nama varian -> Shader
 var _lama: Array = []                 # material lama ditahan sampai selesai supaya nomornya tidak dipakai ulang
 
 
@@ -75,22 +64,6 @@ func _urutkan() -> void:
 		_lama.append(m)
 	baru.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
-	# nomor RID bisa memakai slot bekas, jadi buat semua dulu lalu beri peran menurut nomor (kecil = digambar dulu)
-	var kosong: Array[Shader] = []
-	for v in VARIAN:
-		var sh := Shader.new()
-		sh.code = "shader_type spatial;\n"       # RID shader baru dibuat saat kode pertama diisi
-		kosong.append(sh)
-	kosong.sort_custom(func(x: Shader, y: Shader) -> bool:
-		return (x.get_rid().get_id() & 0xFFFFFFFF) < (y.get_rid().get_id() & 0xFFFFFFFF))
-	for i in VARIAN.size():
-		var v: Array = VARIAN[i]
-		kosong[i].code = "shader_type spatial;\nrender_mode unshaded, %s, shadows_disabled;\n%s#include \"res://shader/dunia_inti.gdshaderinc\"\n" % [v[1], v[2]]
-		_shader[v[0]] = kosong[i]
-	var opak := {}                    # nama file tekstur -> tanpa piksel transparan
-	for q in DataJalan.adegan().get("quads", []):
-		if q.get("opak", false):
-			opak[String(q.tekstur)] = true
 	var nama_param: Array = []
 	for shader in [SHADER_DUNIA, SHADER_LANTAI]:
 		nama_param.append(shader.get_shader_uniform_list().map(func(u: Dictionary) -> String: return u.name))
@@ -98,25 +71,110 @@ func _urutkan() -> void:
 		var gi: GeometryInstance3D = calon[i][1]
 		var m: ShaderMaterial = calon[i][2]
 		var d: ShaderMaterial = baru[i][1]
-		var jenis := "dunia" if m.shader == SHADER_DUNIA else "lantai"
-		d.shader = _shader[jenis]
+		d.shader = m.shader
 		d.render_priority = m.render_priority
 		for p in nama_param[0 if m.shader == SHADER_DUNIA else 1]:
 			d.set_shader_parameter(p, m.get_shader_parameter(p))
-		var tex := m.get_shader_parameter("tekstur") as Texture2D
-		if tex and opak.has(tex.resource_path.get_file()):
-			var varian: Shader = _shader[jenis + "_opak" + ("_dua" if m.get_shader_parameter("dua_sisi") else "")]
-			_tukar.append([d, varian, d.shader])
-			if pakai_opak:
-				d.shader = varian
-			jumlah_opak += 1
 		gi.material_override = d
 	jumlah = calon.size()
 	_lama.clear()
+	var t0 := Time.get_ticks_usec()
+	for c in calon:
+		# bidang jauh tampak kecil di layar: titik sudutnya boleh lebih jarang (sampai 4x pada kedalaman 4x)
+		var skala := clampf(float(c[0]) / JARAK_LAYAR, 1.0, 4.0)
+		_pecah(c[1] as MeshInstance3D, jarak_titik * skala)
+	waktu_ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 
-## Nyalakan/matikan varian tanpa discard (untuk membandingkan di panel debug). Urutan gambar tetap.
-func atur_opak(nyala: bool) -> void:
-	pakai_opak = nyala
-	for t in _tukar:
-		(t[0] as ShaderMaterial).shader = t[1] if nyala else t[2]
+## Ganti bidang 4 sudut (mesh dari alat/impor.gd: 6 titik, UV 0..1) dengan kisi titik sudut, dipotong-potong.
+func _pecah(mi: MeshInstance3D, jarak: float) -> void:
+	var mesh := mi.mesh as ArrayMesh
+	if mesh == null or mesh.get_surface_count() != 1:
+		return
+	var arr := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	if v.size() != 6 or uv.size() != 6:
+		return
+	var sudut := {}
+	for k in 6:
+		sudut[Vector2i(roundi(uv[k].x), roundi(uv[k].y))] = v[k]
+	if sudut.size() != 4:
+		return
+	var p00: Vector3 = sudut[Vector2i(0, 0)]
+	var eu: Vector3 = sudut[Vector2i(1, 0)] - p00
+	var ev: Vector3 = sudut[Vector2i(0, 1)] - p00
+	# arah putaran segitiga asli (di ruang UV) dipertahankan supaya sisi depan tetap sama
+	var balik := (uv[1] - uv[0]).cross(uv[2] - uv[0]) < 0.0
+	var nu := maxi(1, ceili(eu.length() / jarak))
+	var nv := maxi(1, ceili(ev.length() / jarak))
+	if nu == 1 and nv == 1:
+		titik += 4
+		return
+	var ku := maxi(1, ceili(potongan / jarak))         # sel per potongan
+	var n := nrm[0]
+	var pertama := true
+	for u0 in range(0, nu, ku):
+		for v0 in range(0, nv, ku):
+			var u1 := mini(u0 + ku, nu)
+			var v1 := mini(v0 + ku, nv)
+			var m := _kisi(p00, eu, ev, n, nu, nv, u0, u1, v0, v1, balik)
+			if pertama:
+				mi.mesh = m
+				pertama = false
+			else:
+				var anak := MeshInstance3D.new()
+				anak.mesh = m
+				anak.material_override = mi.material_override
+				anak.cast_shadow = mi.cast_shadow
+				anak.layers = mi.layers
+				mi.add_child(anak)
+			titik += (u1 - u0 + 1) * (v1 - v0 + 1)
+
+
+func _kisi(p00: Vector3, eu: Vector3, ev: Vector3, n: Vector3, nu: int, nv: int,
+		u0: int, u1: int, v0: int, v1: int, balik: bool) -> ArrayMesh:
+	var lu := u1 - u0 + 1
+	var lv := v1 - v0 + 1
+	var pos := PackedVector3Array()
+	var tex := PackedVector2Array()
+	var nn := PackedVector3Array()
+	pos.resize(lu * lv)
+	tex.resize(lu * lv)
+	nn.resize(lu * lv)
+	var k := 0
+	for j in range(v0, v1 + 1):
+		var fv := float(j) / nv
+		for i in range(u0, u1 + 1):
+			var fu := float(i) / nu
+			pos[k] = p00 + eu * fu + ev * fv
+			tex[k] = Vector2(fu, fv)
+			nn[k] = n
+			k += 1
+	var idx := PackedInt32Array()
+	idx.resize((lu - 1) * (lv - 1) * 6)
+	k = 0
+	for j in lv - 1:
+		for i in lu - 1:
+			var a := j * lu + i
+			var b := a + 1
+			var c := a + lu
+			var d := c + 1
+			# segitiga (a, b, d) dan (a, d, c) searah dengan (uv00, uv10, uv11), seperti urutan asli [0, 1, 2, 0, 2, 3]
+			if balik:
+				idx[k] = a; idx[k + 1] = d; idx[k + 2] = b
+				idx[k + 3] = a; idx[k + 4] = c; idx[k + 5] = d
+			else:
+				idx[k] = a; idx[k + 1] = b; idx[k + 2] = d
+				idx[k + 3] = a; idx[k + 4] = d; idx[k + 5] = c
+			k += 6
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = pos
+	arr[Mesh.ARRAY_NORMAL] = nn
+	arr[Mesh.ARRAY_TEX_UV] = tex
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
