@@ -108,14 +108,91 @@ static func g(v: Array) -> Vector3:
 	return Vector3(v[0], v[1], -v[2])
 
 
+## Simpan adegan, tetapi hanya bila isinya sungguh berubah. Godot memberi nomor acak baru ke setiap node
+## (unique_id) dan sumber daya (id) setiap kali adegan disimpan, jadi tanpa ini setiap impor mengubah semua berkas
+## adegan dan git mencatat perubahan yang bukan perubahan.
+##   .tscn (teks): disimpan ke berkas sementara, lalu dibandingkan dengan yang lama tanpa nomor acak itu.
+##   .scn (biner, mesh gabungan): sidik isi (mesh, bahan, lapis) disimpan sebagai meta "sidik" di mesh pertama dan
+##   dibandingkan dengan sidik berkas lama (lihat _mesh_pertama).
 func _simpan(root: Node, path: String) -> void:
 	_milik(root, root)
+	var biner := path.ends_with(".scn")
+	if biner:
+		var sidik := _sidik(root)
+		if sidik != "" and _sidik_berkas(path) == sidik:
+			print("%s: tidak berubah" % path)
+			root.free()
+			return
+		_mesh_pertama(root).set_meta("sidik", sidik)
 	var ps := PackedScene.new()
 	var err := ps.pack(root)
-	if err == OK:
-		err = ResourceSaver.save(ps, path, ResourceSaver.FLAG_COMPRESS if path.ends_with(".scn") else ResourceSaver.FLAG_NONE)
-	print("%s: %s" % [path, "tersimpan" if err == OK else "GAGAL %d" % err])
 	root.free()
+	if err != OK:
+		print("%s: GAGAL %d" % [path, err])
+		return
+	if biner:
+		err = ResourceSaver.save(ps, path, ResourceSaver.FLAG_COMPRESS)
+		print("%s: %s" % [path, "tersimpan" if err == OK else "GAGAL %d" % err])
+		return
+	var sementara := path.get_basename() + ".baru.tscn"
+	err = ResourceSaver.save(ps, sementara)
+	if err != OK:
+		print("%s: GAGAL %d" % [path, err])
+		return
+	if FileAccess.file_exists(path) and _tanpa_nomor(FileAccess.get_file_as_string(path)) == _tanpa_nomor(FileAccess.get_file_as_string(sementara)):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(sementara))
+		print("%s: tidak berubah" % path)
+		return
+	err = DirAccess.rename_absolute(ProjectSettings.globalize_path(sementara), ProjectSettings.globalize_path(path))
+	print("%s: %s" % [path, "tersimpan" if err == OK else "GAGAL %d" % err])
+
+
+## Teks adegan tanpa nomor acak: unique_id node dan akhiran acak id sumber daya ("3_u8x61", "Environment_5wxti").
+func _tanpa_nomor(teks: String) -> String:
+	var re := RegEx.new()
+	re.compile(" unique_id=\\d+")
+	teks = re.sub(teks, "", true)
+	re.compile("((?:ExtResource|SubResource)\\(\"|\\bid=\")([^\"]*)_[a-z0-9]{5}\"")
+	return re.sub(teks, "$1$2\"", true)
+
+
+## Sidik isi adegan mesh gabungan: nama, lapis, data mesh, shader, dan parameter bahan setiap MeshInstance3D.
+func _sidik(root: Node) -> String:
+	var h := HashingContext.new()
+	h.start(HashingContext.HASH_SHA256)
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		h.update(("%s|%d|%d" % [root.get_path_to(mi), mi.layers, mi.cast_shadow]).to_utf8_buffer())
+		for i in mi.mesh.get_surface_count():
+			h.update(var_to_bytes(mi.mesh.surface_get_arrays(i)))
+		h.update(var_to_bytes(mi.mesh.get_aabb()))
+		var bahan := mi.material_override as ShaderMaterial
+		if bahan:
+			h.update(bahan.shader.resource_path.to_utf8_buffer())
+			for u in bahan.shader.get_shader_uniform_list():
+				var v = bahan.get_shader_parameter(u.name)
+				h.update((String(u.name) + "=" + (v.resource_path if v is Resource else var_to_str(v))).to_utf8_buffer())
+	return h.finish().hex_encode()
+
+
+func _sidik_berkas(path: String) -> String:
+	if not ResourceLoader.exists(path):
+		return ""
+	var ps := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	if ps == null:
+		return ""
+	var n := ps.instantiate()
+	var mesh := _mesh_pertama(n)
+	var sidik := String(mesh.get_meta("sidik", "")) if mesh else ""
+	n.free()
+	return sidik
+
+
+## Sidik disimpan di mesh pertama, bukan di node akar: meta di node akar ikut tertulis sebagai timpaan di adegan
+## yang memasang adegan ini (dunia.tscn).
+func _mesh_pertama(root: Node) -> Mesh:
+	var daftar := root.find_children("*", "MeshInstance3D", true, false)
+	return (daftar[0] as MeshInstance3D).mesh if not daftar.is_empty() else null
 
 
 func _milik(n: Node, root: Node) -> void:
@@ -147,10 +224,12 @@ func _buat_atlas(d: Dictionary) -> bool:
 	for q in d.quads:
 		if gambar.has(q.tekstur):
 			continue
-		var g := Image.load_from_file(ProjectSettings.globalize_path(TEKSTUR + q.tekstur))
+		var jalur_g := ProjectSettings.globalize_path(TEKSTUR + q.tekstur)
+		var g := Image.load_from_file(jalur_g) if FileAccess.file_exists(jalur_g) else null
 		if g == null:
-			push_error("Tekstur tidak terbaca: " + q.tekstur)
-			continue
+			# tekstur lepas tidak ikut di repo: tanpa itu atlas yang ada tidak boleh ditimpa
+			push_error("Tekstur %s%s tidak ada. Jalankan dulu dari akar repo: python aset/buat_v3.py --cepat" % [TEKSTUR, q.tekstur])
+			return false
 		g.convert(Image.FORMAT_RGBA8)
 		gambar[q.tekstur] = g
 		nama.append(q.tekstur)

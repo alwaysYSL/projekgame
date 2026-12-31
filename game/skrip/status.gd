@@ -42,7 +42,7 @@ static func jam() -> float:
 	return menit / 60.0
 
 
-# ------------------------------------------------------------------ syarat & efek (dipakai cerita/interaksi.json)
+# ------------------------------------------------------------------ syarat & efek (dipakai cerita/cerita.json)
 ## Syarat: {"flag": "a" atau ["a", "b"], "bukan_flag": ..., "uang_min": n, "jam_min": 22.0, "jam_maks": 26.0}.
 ## Semua harus terpenuhi. Kosong = selalu benar.
 static func penuhi(s: Variant) -> bool:
