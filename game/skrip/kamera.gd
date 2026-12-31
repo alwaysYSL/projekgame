@@ -28,6 +28,10 @@ const LAPIS_EFEK := 16
 @export var pantulan := true
 ## Pantulan dirender setengah resolusi (biaya GPU pantulan sekitar 1/4, pantulan sedikit lebih kasar).
 @export var pantulan_setengah := false
+## Pantulan diperbarui setiap 2 frame (30 kali per detik pada 60 FPS): biaya pantulan sekitar separuh.
+@export var pantulan_30hz := false
+## Di HP: pantulan setengah resolusi sebagai bawaan.
+@export var hemat_di_hp := true
 
 var x := 0.0
 var layar := Vector2(640, 360)            # ukuran viewport sebenarnya (piksel dasar)
@@ -35,9 +39,12 @@ var _langit: Array[MeshInstance3D] = []
 var kamera: Camera3D
 var kamera_pantul: Camera3D
 var viewport_pantul: SubViewport
+var _frame_pantul := 0
 
 
 func _ready() -> void:
+	if hemat_di_hp and OS.has_feature("mobile"):
+		pantulan_setengah = true
 	layar = _ukuran_viewport()
 	kamera = Camera3D.new()
 	kamera.name = "Kamera"
@@ -102,8 +109,22 @@ func atur_pantulan_setengah(nyala: bool) -> void:
 ## Nyalakan/matikan pantulan aspal basah (viewport cermin ikut berhenti merender saat mati).
 func atur_pantulan(nyala: bool) -> void:
 	pantulan = nyala
-	viewport_pantul.render_target_update_mode = SubViewport.UPDATE_ALWAYS if nyala else SubViewport.UPDATE_DISABLED
+	_mode_pantul()
 	RenderingServer.global_shader_parameter_set("refleksi_aktif", nyala)
+
+
+func atur_pantulan_30hz(nyala: bool) -> void:
+	pantulan_30hz = nyala
+	_mode_pantul()
+
+
+func _mode_pantul() -> void:
+	if not pantulan:
+		viewport_pantul.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	elif pantulan_30hz:
+		viewport_pantul.render_target_update_mode = SubViewport.UPDATE_ONCE
+	else:
+		viewport_pantul.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 
 
 func _atur(c: Camera3D, cermin: bool) -> void:
@@ -153,6 +174,10 @@ func _sasaran() -> float:
 func _process(delta: float) -> void:
 	x += (_sasaran() - x) * (1.0 - pow(1.0 - kehalusan, delta * 10.0))
 	_tempatkan()
+	if pantulan and pantulan_30hz:
+		_frame_pantul += 1
+		if _frame_pantul % 2 == 0:
+			viewport_pantul.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _tempatkan() -> void:
