@@ -14,7 +14,7 @@ Resolusi dasar 640×360, ditampilkan ×2 menjadi 1280×720.
 
 ### Main di HP Android
 
-APK siap pasang ada di halaman Releases GitHub (`GangKotaKecil.apk`, arm64, Android 7.0 ke atas). Unduh di HP, izinkan "pasang dari sumber tak dikenal", lalu buka. Kontrol sentuh: tombol panah kiri/kanan di kiri bawah, tombol gelembung di kanan bawah saat dekat Bu Sari, dan ketuk layar untuk melanjutkan dialog.
+APK siap pasang ada di branch `apk`: https://github.com/alwaysYSL/projekgame/raw/apk/GangKotaKecil.apk (arm64, Android 7.0 ke atas). Unduh di HP, izinkan "pasang dari sumber tak dikenal", lalu buka. Kontrol sentuh: tombol panah kiri/kanan di kiri bawah, tombol gelembung di kanan bawah saat dekat Bu Sari, dan ketuk layar untuk melanjutkan dialog.
 
 Membuat APK sendiri: pasang template ekspor Godot 4.8, Android SDK (`build-tools/36.1.0`, `platforms/android-36`, `platform-tools`), dan JDK 17. Isi path SDK dan JDK di Editor Settings, lalu pakai preset **Android** di `export_presets.cfg`. Kunci rilis diberikan lewat variabel lingkungan `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `..._USER`, dan `..._PASSWORD` (tidak disimpan di repo).
 
