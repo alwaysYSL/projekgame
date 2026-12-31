@@ -40,9 +40,9 @@ godot --headless --export-release "Android" ../build/GangKotaKecil.apk
 
 | Folder | Isi |
 |---|---|
-| `adegan/dunia.tscn` | Kota statis hasil impor: bidang (dari `bidang.scn`), 54 lampu, kabel, bayangan, warga beranimasi |
+| `adegan/dunia.tscn` | Kota statis hasil impor: bidang (dari `bidang.scn`), 59 lampu, kabel, bayangan, warga beranimasi |
 | `adegan/bidang_pantul.scn` | Bidang dunia untuk kamera pantulan (tanpa lantai, kisi lebih jarang), dipasang `kamera.gd` saat main |
-| `adegan/bidang.scn` | 423 bidang dunia (dinding, lantai, papan) sebagai mesh gabungan yang memakai satu atlas tekstur. Dibuat `alat/impor.gd`, jangan disunting |
+| `adegan/bidang.scn` | 454 bidang dunia (dinding, lantai, papan) sebagai mesh gabungan yang memakai satu atlas tekstur. Dibuat `alat/impor.gd`, jangan disunting |
 | `adegan/utama.tscn` | Adegan main: pemain, kamera, dua motor, ibu berpayung, hujan, percikan dan riak, uap bakso, suara, dialog, lingkungan, efek layar |
 | `skrip/` | `kamera.gd` (kamera + pantulan), `pemain.gd`, `sprite_anim.gd`, `lampu.gd`, `pencahayaan.gd`, `kendaraan.gd`, `pejalan.gd`, `hujan.gd`, `percikan.gd`, `uap.gd`, `suara_latar.gd`, `dialog.gd`, `kontrol_sentuh.gd`, `panel_debug.gd`, `data_jalan.gd` |
 | `shader/` | `dunia_depan.gdshader` (dinding satu sisi), `dunia.gdshader` (bidang dua sisi), `lantai.gdshader` (lantai + pantulan), `tokoh.gdshader` (sprite), `dunia_inti.gdshaderinc` (isi bersama), `cahaya.gdshaderinc` (rumus cahaya bersama), `langit`, `kabel`, `hujan`, `riak`, `percik`, `akhir` |

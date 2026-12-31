@@ -262,3 +262,15 @@ Perubahan 0.4.18:
 
 Sandbox: tampilan dibanding 0.4.17 berbeda 0,00-0,02% piksel (lebih dari 4/255) di luar uap yang acak; logika adaptif diuji dengan frame lambat (masuk mode hemat, jeda 4 → 8 → 16 detik) dan frame tepat waktu (kembali ke 60 dan menetap).
 
+
+## Revisi v4.6: interior warung dan warkop diperdalam
+
+Dua interior yang paling sering dilihat dari dekat dulu hanya berisi satu dinding belakang bergambar rak. Sekarang keduanya tersusun dari beberapa lapis kedalaman, sehingga isi ruangan saling bergeser saat kamera bergerak (`kota.py`, bagian B dan G di `build()`).
+
+- **Warung Bu Sari**: kedalaman 82 menjadi 120 unit. Dinding belakang setinggi ruangan (`warung_back`) berisi rak per jenis barang, jam, dan pintu ke ruang keluarga (`ruang_belakang`, 44 unit lebih dalam, diterangi TV biru) dengan tirai tersibak. Dinding samping bergambar (`dinding_warung`): rak di kiri, rak rokok, sandal gantung, dan dus air di kanan. Benda berdiri sendiri: kulkas minuman berbentuk kotak (depan, sisi, atas), karung beras, kardus, tabung gas, kerupuk gantung, lampu bohlam gantung, timbangan dan telur di atas etalase.
+- **Warkop Kenangan**: dinding belakang mundur dari z 180 ke 250 dan kini setinggi ruangan (`warkop_dinding`): pintu dapur, papan menu, neon, jam, TV, rak gelas dan toples. Dapur (`dapur_back`) berada 70 unit di balik pintu dengan cahaya neon dingin sebagai kontras warna. Meja saji berbentuk kotak di z 205-227 membawa dua baris barang (`saji_depan`, `saji_belakang`), dengan bangku bar, pisang dan lampu gantung, set meja ketiga, krat botol, dan dispenser. Dinding samping (`dinding_warkop`) berisi jendela, poster, meteran, dan kalender.
+- `Builder.recess` mendapat `tutup=False` untuk dinding belakang berlubang. `rak_barang` menggantikan rak acak di kedua tempat. Dinding lama warkop tetap dipakai kios mie ayam dengan nama `kedai_back`.
+- Kamera setinggi 108 unit dan tirai kanopi menutup bagian atas ruangan, jadi plafon tidak terlihat; semua benda gantung ditaruh di bawah garis pandang itu (y < 92 di warung, y < 145 di warkop).
+- Biaya: 423 menjadi 454 bidang, 307 menjadi 336 tekstur (atlas tetap satu halaman, 4096x2024), 54 menjadi 59 lampu. Kelima lampu baru diam dan tidak berkedip, jadi dipanggang ke titik sudut (46 lampu panggang) dan tidak menambah hitungan shader per frame.
+
+Sandbox tidak punya layar atau Vulkan, jadi tampilan hanya diperiksa di perender Python (`pratinjau_*.png`). Di Godot, impor ulang dan `uji_jalan.gd` berjalan tanpa layar; tampilan di GPU belum dilihat.
