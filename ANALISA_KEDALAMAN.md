@@ -230,3 +230,14 @@ Perubahan 0.4.14 (sengaja sedikit, supaya bisa dibandingkan dengan 0.4.13):
 - **Frame pacing Android dimatikan** (`display/window/frame_pacing/android/enable_frame_pacing=false`): vsync biasa tanpa Swappy. Bila beban sedikit di atas 16,7 ms, hasilnya di antara 30 dan 60 FPS, bukan terkunci di 30, dan angka Ukur menunjukkan biaya sebenarnya.
 - **Ukur:** kolom `cpu` = waktu CPU per frame dan nama thread tersibuk, dibaca dengan `cat /proc/<pid>/task/*/stat`. Susunan "kisi kasar" memakai `adegan/bidang_kasar.scn` (846 segitiga, bukan 77.770) untuk mengukur biaya jumlah segitiga di HP; menggantikan "tanpa lampu".
 
+Hasil 0.4.14 di HP (Swappy mati): 50-60 FPS saat berjalan, sesekali turun ke 30-an. Di depan tambal ban 16,7 ms rata; di persimpangan saat motor lewat 22,7 ms (46 FPS). Ukur di persimpangan: semua efek 19,7 ms, semua efek mati 17,3 ms, + pantulan 19,9 ms, + glow 17,0 ms, + hujan/percikan/uap 17,2 ms, kisi kasar 17,0 ms, tanpa dunia 16,9 ms. Jadi kunci 30 FPS memang dari Swappy, dan sekarang hanya pantulan yang mendorong frame melewati 16,7 ms (sekitar 2,6 ms). Thread tersibuk `VkThread` (skrip + render) 7-11 ms per frame, juga tanpa dunia, jadi CPU masih punya ruang.
+
+Pantulan menggambar ulang semua bidang dunia (42 ribu segitiga) ke gambar 400x180. Jumlah pikselnya kecil, jadi biayanya ada di segitiga.
+
+Perubahan 0.4.15:
+- **Mesh khusus pantulan** (`adegan/bidang_pantul.scn`, lapis 32, hanya kamera pantulan; dipasang `kamera.gd`). Bidang dunia utama pindah ke lapis 64 (hanya kamera utama). Tokoh dan kendaraan tetap dipakai kedua kamera.
+- **Kisi adaptif** (`_resolusi` di `alat/impor.gd`): bidang memakai kisi lebih jarang bila cahaya lampu diam di titik kisi halus tetap terwakili dengan selisih di bawah toleransi (0,002 satuan cahaya untuk layar = setengah tingkat warna; 0,012 untuk pantulan). Di daerah yang bisa dijangkau lampu bergerak (lampu tokoh dan dua motor, `_zona_gerak`), kisi layar tetap 12 unit dan kisi pantulan paling jarang 36 unit. Layar: 77.770 → 62.682 segitiga. Pantulan: 19.100 segitiga.
+- **Tekstur sprite ditahan** (`SpriteAnim._tekstur_cache`) dan tekstur ketiga arah motor dimuat di awal. Sebelumnya motor yang berbelok melepas tekstur lamanya dan memuatnya lagi dari berkas, yang bisa membuat satu frame tersendat.
+
+Sandbox: segitiga per frame 99-106 ribu → 62-67 ribu; tampilan dibanding 0.4.14: 0,02-0,15% piksel berbeda lebih dari 8/255 (0,03-0,20% lebih dari 4/255), sebagian besar uap yang acak.
+

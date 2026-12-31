@@ -23,6 +23,19 @@ const BIDANG := "res://adegan/bidang.scn"
 ## Bidang yang sama tanpa kisi titik sudut (2 segitiga per bidang, cahaya kasar). Hanya untuk tombol Ukur di panel
 ## debug: mengukur biaya jumlah segitiga di HP.
 const BIDANG_KASAR := "res://adegan/bidang_kasar.scn"
+## Bidang yang hanya digambar kamera pantulan (tanpa lantai, kisi lebih jarang). Dipasang kamera.gd saat main.
+const BIDANG_PANTUL := "res://adegan/bidang_pantul.scn"
+const LAPIS_PANTUL := 32              # hanya kamera pantulan
+const LAPIS_BIDANG := 64              # hanya kamera utama
+
+## Kisi adaptif: bidang boleh memakai kisi lebih jarang bila cahaya lampu diam di titik kisi halus tetap terwakili
+## dengan selisih di bawah toleransi (satuan cahaya; 1/255 = 0,0039 = satu tingkat warna paling banyak).
+## Di daerah yang bisa dijangkau lampu bergerak (lihat _zona_gerak), jarak titik paling besar `jarak_gerak`.
+const KISI_UTAMA := {"jarak": JARAK_TITIK, "toleransi": 0.002, "jarak_gerak": JARAK_TITIK, "lantai": true, "lapis": LAPIS_BIDANG}
+## Pantulan digambar setengah resolusi, digeser riak, dan dicampur ke lantai: kisi 3x lebih jarang sudah cukup.
+const KISI_PANTUL := {"jarak": JARAK_TITIK, "toleransi": 0.012, "jarak_gerak": JARAK_TITIK * 3.0, "lantai": false, "lapis": LAPIS_PANTUL}
+const KISI_KASAR := {"jarak": 1e6, "toleransi": 0.0, "jarak_gerak": 1e6, "lantai": true, "lapis": LAPIS_BIDANG}
+const FAKTOR_KISI := [1e6, 16.0, 8.0, 6.0, 4.0, 3.0, 2.0, 1.5]
 
 const SHADER_BIDANG := ["res://shader/dunia_depan.gdshader", "res://shader/dunia.gdshader", "res://shader/lantai.gdshader"]
 const NAMA_BIDANG := ["dinding", "dua_sisi", "lantai"]
@@ -53,8 +66,9 @@ func _init() -> void:
 	if not _buat_atlas(d):
 		quit(1)
 		return
-	_simpan(_bangun_bidang(d, JARAK_TITIK), BIDANG)
-	_simpan(_bangun_bidang(d, 1e6), BIDANG_KASAR)
+	_simpan(_bangun_bidang(d, KISI_UTAMA), BIDANG)
+	_simpan(_bangun_bidang(d, KISI_PANTUL), BIDANG_PANTUL)
+	_simpan(_bangun_bidang(d, KISI_KASAR), BIDANG_KASAR)
 	_simpan(_bangun_dunia(d), DUNIA)
 	if "--utama" in OS.get_cmdline_user_args() or not FileAccess.file_exists(UTAMA):
 		_simpan(_bangun_utama(d), UTAMA)
@@ -302,6 +316,86 @@ static func _cahaya_panggang(lampu: Array, P: Vector3, N: Vector3, papan: bool) 
 	return L
 
 
+## Daerah yang bisa dijangkau lampu bergerak di utama.tscn (lampu tokoh, lampu depan dua motor), sebagai ruas garis
+## [awal, akhir, jangkauan] dalam koordinat Python. Lampu bergerak yang ditambahkan di tempat lain tetap benar,
+## hanya dihitung di kisi yang mungkin lebih jarang.
+static func _zona_gerak(d: Dictionary) -> Array:
+	var k: Dictionary = d.kendaraan
+	var s: Dictionary = k.simpang
+	var u: Dictionary = k.utama
+	var y: float = d.jalan.aspal_y + 34.0
+	var r := 170.0 + 30.0                 # jangkauan lampu motor + posisi lampu di depan motor
+	return [
+		[Vector3(0.0, 72.0, -34.0), Vector3(float(d.info.end), 72.0, -34.0), 95.0 + 12.0],          # lampu tokoh
+		[Vector3(s.x, y, s.z_mulai), Vector3(s.x, y, s.z_lajur + s.jari), r],                       # jalan samping
+		[Vector3(s.x, y, s.z_lajur + s.jari), Vector3(s.x + s.jari, y, s.z_lajur), r],              # tikungan
+		[Vector3(s.x + s.jari, y, s.z_lajur), Vector3(s.x_akhir, y, s.z_lajur), r],                 # lajur sisi kamera
+		[Vector3(u.x_akhir, y, u.z), Vector3(u.x_mulai, y, u.z), r],                                # lajur dekat trotoar
+	]
+
+
+static func _di_zona(zona: Array, p: Vector3) -> bool:
+	for z in zona:
+		var a: Vector3 = z[0]
+		var ab: Vector3 = z[1] - a
+		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+		if (a + ab * t).distance_squared_to(p) < z[2] * z[2]:
+			return true
+	return false
+
+
+## Jumlah sel kisi (u, v) untuk satu bidang. nu0 x nv0 = kisi halus. Lihat KISI_UTAMA.
+func _resolusi(p0: Vector3, eu: Vector3, ev: Vector3, nu0: int, nv0: int, n_py: Vector3, papan: bool,
+		lampu: Array, zona: Array, o: Dictionary) -> Vector2i:
+	if o.toleransi <= 0.0 or (nu0 == 1 and nv0 == 1):
+		return Vector2i(nu0, nv0)
+	var halus: Array[Vector3] = []
+	var gerak := false
+	for j in nv0 + 1:
+		for i in nu0 + 1:
+			var t := p0 + eu * (float(i) / nu0) + ev * (float(j) / nv0)
+			var py := Vector3(t.x, t.y, -t.z)
+			halus.append(_cahaya_panggang(lampu, py, n_py, papan))
+			gerak = gerak or _di_zona(zona, py)
+	var skala_gerak: float = o.jarak_gerak / o.jarak
+	for f: float in FAKTOR_KISI:
+		if gerak and f > skala_gerak + 1e-6:
+			continue
+		var nu := maxi(1, ceili(nu0 / f))
+		var nv := maxi(1, ceili(nv0 / f))
+		if nu >= nu0 and nv >= nv0:
+			break
+		var jarang: Array[Vector3] = []
+		for j in nv + 1:
+			for i in nu + 1:
+				var t := p0 + eu * (float(i) / nu) + ev * (float(j) / nv)
+				jarang.append(_cahaya_panggang(lampu, Vector3(t.x, t.y, -t.z), n_py, papan))
+		var cukup := true
+		for j in nv0 + 1:
+			var gv := float(j) / nv0 * nv
+			var cj := mini(int(gv), nv - 1)
+			var tv := gv - cj
+			for i in nu0 + 1:
+				var gu := float(i) / nu0 * nu
+				var ci := mini(int(gu), nu - 1)
+				var tu := gu - ci
+				var a := jarang[cj * (nu + 1) + ci]
+				var b := jarang[cj * (nu + 1) + ci + 1]
+				var c := jarang[(cj + 1) * (nu + 1) + ci]
+				var dd := jarang[(cj + 1) * (nu + 1) + ci + 1]
+				# sama dengan perataan GPU di dua segitiga sel: (a, b, d) dan (a, d, c)
+				var l := a + (b - a) * tu + (dd - b) * tv if tu >= tv else a + (dd - c) * tu + (c - a) * tv
+				var e := (l - halus[j * (nu0 + 1) + i]).abs()
+				if maxf(e.x, maxf(e.y, e.z)) > o.toleransi:
+					cukup = false
+					break
+			if not cukup:
+				break
+		if cukup:
+			return Vector2i(nu, nv)
+	return Vector2i(nu0, nv0)
+
+
 static func _kolom(jarak: float) -> Array:
 	for i in KOLOM.size():
 		if jarak < KOLOM[i][0]:
@@ -323,7 +417,7 @@ static func _kolom(jarak: float) -> Array:
 ## UV = posisi di atlas warna, UV2 = posisi di atlas emisi. Data per titik sudut di CUSTOM0: x = kebasahan lantai, y = goyangan (jemuran) x posisi v, z = 1 untuk papan
 ## yang selalu menghadap kamera (billboard). CUSTOM1 = cahaya lampu diam yang tidak berkedip ("dipanggang"):
 ## dihitung di sini sekali, jadi GPU tidak mengulanginya untuk setiap titik sudut setiap frame.
-func _bangun_bidang(d: Dictionary, jarak_titik: float) -> Node3D:
+func _bangun_bidang(d: Dictionary, o: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Bidang"
 	var quads: Array = d.quads
@@ -336,6 +430,13 @@ func _bangun_bidang(d: Dictionary, jarak_titik: float) -> Node3D:
 		if _dipanggang(l):
 			lampu.append([Vector3(l.pos[0], l.pos[1], l.pos[2]), 1.0 / l.jangkauan,
 					Vector3(l.warna[0], l.warna[1], l.warna[2]) * l.energi])
+	# untuk memilih kerapatan kisi: semua lampu diam, yang berkedip dihitung pada puncak kedipnya
+	var lampu_diam: Array = []
+	for l in d.lampu:
+		if l.jangkauan > 0.0:
+			lampu_diam.append([Vector3(l.pos[0], l.pos[1], l.pos[2]), 1.0 / l.jangkauan,
+					Vector3(l.warna[0], l.warna[1], l.warna[2]) * l.energi * (1.0 + l.kedip)])
+	var zona := _zona_gerak(d)
 
 	# 1. daftar potongan: [jarak ke kamera, nomor bidang, u0, u1, v0, v1, nu, nv]
 	var daftar: Array = []
@@ -349,14 +450,27 @@ func _bangun_bidang(d: Dictionary, jarak_titik: float) -> Node3D:
 		var ev := g(q.ev)
 		var dekat := maxf(maxf(p0.z, p0.z + eu.z), maxf(p0.z + ev.z, p0.z + eu.z + ev.z))
 		# bidang jauh tampak kecil di layar: titik sudutnya boleh lebih jarang (sampai 4x pada kedalaman 4x)
-		var jarak := jarak_titik * clampf((Z_KAMERA - dekat) / 360.0, 1.0, 4.0)
-		var nu := maxi(1, ceili(eu.length() / jarak))
-		var nv := maxi(1, ceili(ev.length() / jarak))
-		var ku := maxi(1, floori(_kolom(Z_KAMERA - dekat)[1] / jarak))      # sel per potongan
+		if q.jenis == "lantai" and not o.lantai:
+			continue
+		var jarak: float = o.jarak * clampf((Z_KAMERA - dekat) / 360.0, 1.0, 4.0)
+		var n_q := -eu.cross(ev).normalized()
+		var n_cahaya := Vector3(n_q.x, n_q.y, -n_q.z)
+		if q.jenis == "lantai":
+			n_cahaya = Vector3(0, 1, 0)
+		elif q.jenis == "billboard":
+			n_cahaya = Vector3(0, 0, -1)
+		var res := _resolusi(p0, eu, ev, maxi(1, ceili(eu.length() / jarak)), maxi(1, ceili(ev.length() / jarak)),
+				n_cahaya, q.jenis == "billboard", lampu_diam, zona, o)
+		var nu := res.x
+		var nv := res.y
+		# sel per potongan, per arah (kisi adaptif bisa berbeda kerapatan di u dan v)
+		var lebar_kolom: float = _kolom(Z_KAMERA - dekat)[1]
+		var ku := maxi(1, floori(lebar_kolom / (eu.length() / nu)))
+		var kv := maxi(1, floori(lebar_kolom / (ev.length() / nv)))
 		for u0 in range(0, nu, ku):
-			for v0 in range(0, nv, ku):
+			for v0 in range(0, nv, kv):
 				var u1 := mini(u0 + ku, nu)
-				var v1 := mini(v0 + ku, nv)
+				var v1 := mini(v0 + kv, nv)
 				var z := -INF
 				for s in [Vector2(u0, v0), Vector2(u1, v0), Vector2(u0, v1), Vector2(u1, v1)]:
 					z = maxf(z, p0.z + eu.z * s.x / nu + ev.z * s.y / nv)
@@ -490,7 +604,7 @@ func _bangun_bidang(d: Dictionary, jarak_titik: float) -> Node3D:
 		var mi := _node("%s_%d_%d_%d" % [NAMA_BIDANG[kunci[0]], kunci[1], kunci[2], kunci[3]], root, "MeshInstance3D") as MeshInstance3D
 		mi.mesh = mesh
 		mi.material_override = bahan[kb]
-		mi.layers = LAPIS_LANTAI if kunci[0] == LANTAI else LAPIS_DUNIA
+		mi.layers = LAPIS_LANTAI if kunci[0] == LANTAI else o.lapis
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		titik += k.pos.size()
 		segitiga += k.idx.size() / 3

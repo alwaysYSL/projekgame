@@ -26,6 +26,9 @@ func _ready() -> void:
 	var k: Dictionary = DataJalan.adegan().get("kendaraan", {})
 	_j = k.get("simpang" if mode == Mode.SIMPANG else "utama", {})
 	_keliling = k.get("keliling_roda", 89.8)
+	for kunci in ["animasi_depan", "animasi_34", "animasi_samping", "animasi"]:
+		if _j.has(kunci):
+			SpriteAnim.siapkan_tekstur(_j[kunci])
 	_perbarui()
 
 

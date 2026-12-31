@@ -9,6 +9,9 @@ const LAPIS_LANTAI := 2
 const LAPIS_LANGIT := 4
 const LAPIS_LANGIT_PANTUL := 8
 const LAPIS_EFEK := 16
+const LAPIS_PANTUL := 32          # bidang dunia versi pantulan (kisi lebih jarang), hanya kamera pantulan
+const LAPIS_BIDANG := 64          # bidang dunia (dinding, papan), hanya kamera utama
+const BIDANG_PANTUL := "res://adegan/bidang_pantul.scn"
 
 @export var target: Node3D
 @export var jarak := 360.0
@@ -54,7 +57,7 @@ func _ready() -> void:
 	kamera.name = "Kamera"
 	add_child(kamera)
 	_atur(kamera, false)
-	kamera.cull_mask = LAPIS_DUNIA | LAPIS_LANTAI | LAPIS_LANGIT | LAPIS_EFEK
+	kamera.cull_mask = LAPIS_DUNIA | LAPIS_BIDANG | LAPIS_LANTAI | LAPIS_LANGIT | LAPIS_EFEK
 	kamera.current = true
 	_pasang_langit(kamera, false)
 
@@ -67,7 +70,17 @@ func _ready() -> void:
 	kamera_pantul.name = "KameraPantul"
 	viewport_pantul.add_child(kamera_pantul)
 	_atur(kamera_pantul, true)
-	kamera_pantul.cull_mask = LAPIS_DUNIA | LAPIS_LANGIT_PANTUL
+	kamera_pantul.cull_mask = LAPIS_DUNIA | LAPIS_PANTUL | LAPIS_LANGIT_PANTUL
+	# kamera pantulan menggambar bidang dunia dari mesh sendiri yang segitiganya jauh lebih sedikit
+	# (alat/impor.gd, KISI_PANTUL); tokoh dan kendaraan (lapis dunia) dipakai kedua kamera
+	if ResourceLoader.exists(BIDANG_PANTUL):
+		var bp := (load(BIDANG_PANTUL) as PackedScene).instantiate() as Node3D
+		bp.name = "BidangPantul"
+		add_child(bp)
+		bp.top_level = true
+		bp.global_transform = Transform3D.IDENTITY
+	else:
+		push_warning("Kamera: %s tidak ada, pantulan tanpa bangunan. Jalankan alat/impor.gd." % BIDANG_PANTUL)
 	var env := Environment.new()            # pantulan tanpa glow, seperti pratinjau Python
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color.BLACK

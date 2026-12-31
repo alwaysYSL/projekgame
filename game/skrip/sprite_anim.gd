@@ -42,6 +42,9 @@ const META := "res://karakter/animasi.json"
 			_bahan.set_shader_parameter("sorot", v)
 
 static var _meta_cache: Dictionary = {}
+## Tekstur yang pernah dipakai ditahan di sini. Tanpa ini, sprite yang berganti animasi (motor berbelok) melepas
+## tekstur lamanya lalu memuatnya lagi dari berkas saat dipakai kembali, dan frame itu tersendat.
+static var _tekstur_cache: Dictionary = {}
 
 var _bahan: ShaderMaterial
 var _emisi: Texture2D
@@ -65,6 +68,22 @@ static func _meta() -> Dictionary:
 	return _meta_cache
 
 
+## Muat tekstur sekali lalu simpan (null bila berkasnya tidak ada).
+static func _muat(jalur: String) -> Texture2D:
+	if not _tekstur_cache.has(jalur):
+		_tekstur_cache[jalur] = load(jalur) if ResourceLoader.exists(jalur) else null
+	return _tekstur_cache[jalur]
+
+
+## Muat tekstur sebuah animasi lebih dulu, supaya pergantian ke animasi itu nanti tidak tersendat.
+static func siapkan_tekstur(nama: String) -> void:
+	var m: Dictionary = _meta().get(nama, {})
+	if m.is_empty():
+		return
+	_muat("res://karakter/" + m.file)
+	_muat("res://karakter/" + String(m.file).replace(".png", "_emisi.png"))
+
+
 func _siapkan() -> void:
 	if not _siap:
 		return
@@ -77,11 +96,11 @@ func _siapkan() -> void:
 		if m.is_empty():
 			push_warning("Animasi '%s' tidak ada di %s" % [animasi, META])
 			return
-		tex = load("res://karakter/" + m.file)
+		tex = _muat("res://karakter/" + m.file)
 		_jumlah = int(m.frames)
 		_fps_meta = float(m.fps)
 		var jalur_emisi := "res://karakter/" + String(m.file).replace(".png", "_emisi.png")
-		_emisi = load(jalur_emisi) if ResourceLoader.exists(jalur_emisi) else null
+		_emisi = _muat(jalur_emisi)
 	var ukuran := Vector2(tex.get_width() / _jumlah, tex.get_height()) * skala
 	var q := QuadMesh.new()
 	q.size = ukuran
