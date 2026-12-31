@@ -86,9 +86,17 @@ func _ready() -> void:
 	_lanjut.position = Vector2(590, 66)
 	_kotak.add_child(_lanjut)
 	_kotak.visible = false
+	_tata_letak()
+	get_viewport().size_changed.connect(_tata_letak)
 	_bunyi = AudioStreamPlayer.new()
 	_bunyi.volume_db = -8.0
 	add_child(_bunyi)
+
+
+## Kotak dialog 608 piksel di tengah bawah layar, apa pun lebar layarnya.
+func _tata_letak() -> void:
+	var ukuran := get_viewport().get_visible_rect().size
+	_kotak.position = Vector2(roundf((ukuran.x - _kotak.size.x) / 2.0), ukuran.y - 90.0)
 
 
 func _label(font: Font, warna: Color) -> Label:

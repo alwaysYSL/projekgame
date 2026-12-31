@@ -14,7 +14,11 @@ const LAPIS_EFEK := 16
 @export var jarak := 360.0
 @export var tinggi := 108.0
 @export var horizon_px := 120.0
-@export var layar := Vector2i(640, 360)
+## Ukuran layar dasar rancangan. Ukuran sebenarnya bisa lebih lebar/tinggi (stretch aspect "expand", skala bulat),
+## misalnya 800x360 di HP 20:9. 1 texel di bidang z = 0 tetap = 1 piksel layar dasar.
+@export var layar_dasar := Vector2(640, 360)
+## Kedalaman tepi kiri/kanan yang harus tetap di dalam level saat layar lebih lebar dari layar dasar.
+@export var z_tepi := 100.0
 ## Kamera berada sedikit di depan pemain, lalu menyusul dengan halus.
 @export var depan := 50.0
 @export_range(0.01, 1.0) var kehalusan := 0.18
@@ -22,14 +26,19 @@ const LAPIS_EFEK := 16
 @export var batas_kanan := 1750.0
 @export var langit: Texture2D = preload("res://data/langit.png")
 @export var pantulan := true
+## Pantulan dirender setengah resolusi (biaya GPU pantulan sekitar 1/4, pantulan sedikit lebih kasar).
+@export var pantulan_setengah := false
 
 var x := 0.0
+var layar := Vector2(640, 360)            # ukuran viewport sebenarnya (piksel dasar)
+var _langit: Array[MeshInstance3D] = []
 var kamera: Camera3D
 var kamera_pantul: Camera3D
 var viewport_pantul: SubViewport
 
 
 func _ready() -> void:
+	layar = _ukuran_viewport()
 	kamera = Camera3D.new()
 	kamera.name = "Kamera"
 	add_child(kamera)
@@ -40,7 +49,7 @@ func _ready() -> void:
 
 	viewport_pantul = SubViewport.new()
 	viewport_pantul.name = "Pantulan"
-	viewport_pantul.size = layar
+	viewport_pantul.size = _ukuran_pantul()
 	viewport_pantul.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(viewport_pantul)
 	kamera_pantul = Camera3D.new()
@@ -57,9 +66,44 @@ func _ready() -> void:
 	_pasang_langit(kamera_pantul, true)
 	RenderingServer.global_shader_parameter_set("refleksi", viewport_pantul.get_texture())
 	RenderingServer.global_shader_parameter_set("refleksi_aktif", pantulan)
+	get_viewport().size_changed.connect(_ukuran_berubah)
 
 	x = _sasaran()
 	_tempatkan()
+
+
+func _ukuran_viewport() -> Vector2:
+	var v := get_viewport()
+	return v.get_visible_rect().size if v else layar_dasar
+
+
+func _ukuran_berubah() -> void:
+	var baru := _ukuran_viewport()
+	if baru == layar:
+		return
+	layar = baru
+	viewport_pantul.size = _ukuran_pantul()
+	_atur(kamera, false)
+	_atur(kamera_pantul, true)
+	for i in _langit.size():
+		_ukur_langit(_langit[i], i == 1)
+	lompat()
+
+
+func _ukuran_pantul() -> Vector2i:
+	return Vector2i(layar / 2.0) if pantulan_setengah else Vector2i(layar)
+
+
+func atur_pantulan_setengah(nyala: bool) -> void:
+	pantulan_setengah = nyala
+	viewport_pantul.size = _ukuran_pantul()
+
+
+## Nyalakan/matikan pantulan aspal basah (viewport cermin ikut berhenti merender saat mati).
+func atur_pantulan(nyala: bool) -> void:
+	pantulan = nyala
+	viewport_pantul.render_target_update_mode = SubViewport.UPDATE_ALWAYS if nyala else SubViewport.UPDATE_DISABLED
+	RenderingServer.global_shader_parameter_set("refleksi_aktif", nyala)
 
 
 func _atur(c: Camera3D, cermin: bool) -> void:
@@ -73,14 +117,10 @@ func _atur(c: Camera3D, cermin: bool) -> void:
 
 
 func _pasang_langit(c: Camera3D, cermin: bool) -> void:
-	var d := 6000.0
-	var q := QuadMesh.new()
-	q.size = Vector2(layar.x, layar.y) / jarak * d
 	var mi := MeshInstance3D.new()
 	mi.name = "Langit"
-	mi.mesh = q
-	var tengah := (layar.y / 2.0 - horizon_px) / jarak * d
-	mi.position = Vector3(0.0, tengah if cermin else -tengah, -d)
+	mi.mesh = QuadMesh.new()
+	_ukur_langit(mi, cermin)
 	mi.layers = LAPIS_LANGIT_PANTUL if cermin else LAPIS_LANGIT
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var bahan := ShaderMaterial.new()
@@ -89,11 +129,25 @@ func _pasang_langit(c: Camera3D, cermin: bool) -> void:
 	bahan.set_shader_parameter("kali", 0.8 if cermin else 1.0)
 	mi.material_override = bahan
 	c.add_child(mi)
+	_langit.append(mi)
+
+
+func _ukur_langit(mi: MeshInstance3D, cermin: bool) -> void:
+	var d := 6000.0
+	(mi.mesh as QuadMesh).size = layar / jarak * d
+	var tengah := (layar.y / 2.0 - horizon_px) / jarak * d
+	mi.position = Vector3(0.0, tengah if cermin else -tengah, -d)
 
 
 func _sasaran() -> float:
 	var tx := (target.global_position.x if target else 0.0) + depan
-	return clampf(tx, batas_kiri, batas_kanan)
+	# layar lebih lebar = tepi kiri/kanan lebih jauh dari pusat: persempit batas supaya ujung level tidak terlihat
+	var lebih := maxf(0.0, layar.x - layar_dasar.x) / 2.0 * (jarak + z_tepi) / jarak
+	var kiri := batas_kiri + lebih
+	var kanan := batas_kanan - lebih
+	if kiri > kanan:
+		return (batas_kiri + batas_kanan) / 2.0
+	return clampf(tx, kiri, kanan)
 
 
 func _process(delta: float) -> void:

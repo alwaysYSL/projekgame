@@ -14,21 +14,29 @@ var _bicara: TouchScreenButton
 
 func _ready() -> void:
 	layer = 6
-	var layar := Vector2(640, 360)
+	_kiri = _tombol("kiri", "kiri")
+	_kanan = _tombol("kanan", "kanan")
+	_bicara = _tombol("bicara", "bicara")
+	_tata_letak()
+	get_viewport().size_changed.connect(_tata_letak)
+
+
+## Kiri/kanan di pojok kiri bawah, bicara di pojok kanan bawah layar yang sebenarnya.
+func _tata_letak() -> void:
+	var layar := get_viewport().get_visible_rect().size
 	var s := 40.0 * ukuran
-	_kiri = _tombol("kiri", "kiri", Vector2(tepi, layar.y - s - tepi))
-	_kanan = _tombol("kanan", "kanan", Vector2(tepi * 2.0 + s, layar.y - s - tepi))
-	_bicara = _tombol("bicara", "bicara", Vector2(layar.x - s - tepi, layar.y - s - tepi))
+	_kiri.position = Vector2(tepi, layar.y - s - tepi)
+	_kanan.position = Vector2(tepi * 2.0 + s, layar.y - s - tepi)
+	_bicara.position = Vector2(layar.x - s - tepi, layar.y - s - tepi)
 
 
-func _tombol(nama: String, aksi: StringName, pos: Vector2) -> TouchScreenButton:
+func _tombol(nama: String, aksi: StringName) -> TouchScreenButton:
 	var b := TouchScreenButton.new()
 	b.name = "Tombol_" + nama
 	b.texture_normal = load("res://ui/tombol_%s.png" % nama)
 	b.texture_pressed = load("res://ui/tombol_%s_tekan.png" % nama)
 	b.action = aksi
 	b.visibility_mode = TouchScreenButton.VISIBILITY_TOUCHSCREEN_ONLY
-	b.position = pos
 	b.scale = Vector2(ukuran, ukuran)
 	var bentuk := CircleShape2D.new()             # area sentuh sedikit lebih lebar dari gambar
 	bentuk.radius = 24.0

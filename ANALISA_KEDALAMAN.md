@@ -102,3 +102,11 @@ Proyek ada di `game/` (Godot 4.8, renderer Forward+). Hasilnya dibandingkan lang
 - **Skala motor.** Motor dan pengendara digambar 0,92 unit per texel (dulu 1,3), jadi tingginya sedikit di bawah orang berdiri. Motor parkir juga 1,0. Lajur mengikuti lalu lintas kiri: motor dari kanan ke kiri lewat di lajur dekat trotoar (z -78), motor dari jalan samping keluar di lajur kiri lalu belok kanan ke lajur sisi kamera (z -112). Motor di lajur sisi kamera tetap tampak sedikit lebih besar dari MC karena lebih dekat ke kamera.
 - **Cahaya tepi MC.** Outline di semua sisi diganti cahaya tepi lembut: hanya tepi atas dan samping, memudar 2 texel ke dalam, warnanya mengikuti cahaya di sekitar, kekuatan 0,6.
 - **HP Android.** Renderer Mobile, layar mendatar, mode imersif, dan tombol sentuh (`kontrol_sentuh.gd`). Di renderer Mobile, tekstur pantulan tidak boleh dibaca oleh bahan yang sedang digambar ke tekstur itu sendiri, jadi shader lantai (`lantai.gdshader`) dipisah dari shader bidang lain.
+
+## Revisi v4.3: layar penuh, panel performa, rilis otomatis
+
+- **Layar penuh.** Stretch aspect diganti dari `keep` ke `expand` dengan skala tetap bilangan bulat. Di HP 2400x1080 viewport menjadi 800x360 (skala 3), jadi tidak ada bingkai hitam dan piksel tetap tajam. Kamera membaca ukuran viewport sebenarnya: frustum, viewport pantulan, dan bidang langit menyesuaikan, 1 texel di z = 0 tetap 1 piksel. Batas kamera dipersempit sebesar tambahan lebar layar supaya ujung level tidak terlihat. Kotak dialog dan tombol sentuh ditata ulang mengikuti tepi layar.
+- **Pilah lampu.** `pencahayaan.gd` hanya mengirim lampu dan bayangan yang jangkauannya bisa menyentuh area terlihat kamera, jadi shader tidak menghitung lampu di luar layar.
+- **Panel performa.** `panel_debug.gd`: FPS, waktu frame rata-rata dan terburuk, waktu CPU skrip dan render, waktu GPU (layar + pantulan, dari `viewport_get_measured_render_time_gpu`), draw call, lampu aktif, memori, ukuran layar, renderer, GPU, grafik 120 frame, dan sakelar efek untuk mencari bagian yang paling berat.
+- **Pantulan setengah resolusi.** Opsi `pantulan_setengah` di kamera (sakelar "Pantulan 1/2" di panel) merender kamera cermin pada setengah resolusi.
+- **Rilis.** Workflow GitHub Actions mengekspor APK bertanda tangan dan menerbitkan prerelease untuk tag `prototipe` atau `prototipe-<versi>`.
