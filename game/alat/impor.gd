@@ -270,8 +270,32 @@ class Isi:
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()      # posisi di atlas emisi
 	var data := PackedFloat32Array()
+	var cahaya := PackedByteArray()      # cahaya lampu panggang, rgba float 16 bit
 	var idx := PackedInt32Array()
 
+
+
+## Lampu yang cahayanya dipanggang ke titik sudut: diam dan tidak berkedip.
+static func _dipanggang(l: Dictionary) -> bool:
+	return l.kedip == 0.0 and l.jangkauan > 0.0
+
+
+## Cahaya semua lampu panggang di titik P (koordinat Python) dengan normal N. Harus sama dengan putaran_lampu()
+## di shader/cahaya.gdshaderinc.
+static func _cahaya_panggang(lampu: Array, P: Vector3, N: Vector3, papan: bool) -> Vector3:
+	var L := Vector3.ZERO
+	for l in lampu:
+		var d: Vector3 = l[0] - P
+		var d2 := d.length_squared()
+		var w: float = l[1]
+		if d2 * w * w >= 1.0:
+			continue
+		var inv := 1.0 / sqrt(d2 + 1e-6)
+		var t := 1.0 - d2 * inv * w
+		var ndl := N.dot(d * inv)
+		ndl = 0.55 + 0.45 * absf(ndl) if papan else clampf(ndl * 0.85 + 0.15, 0.0, 1.0)
+		L += l[2] * (t * t * ndl)
+	return L
 
 
 static func _kolom(jarak: float) -> Array:
@@ -293,7 +317,8 @@ static func _kolom(jarak: float) -> Array:
 ## Cahaya lampu dihitung per titik sudut (shader/dunia_inti.gdshaderinc), jadi setiap bidang dipecah menjadi kisi
 ## titik sudut berjarak JARAK_TITIK (sampai 4x lebih jarang untuk bidang jauh).
 ## UV = posisi di atlas warna, UV2 = posisi di atlas emisi. Data per titik sudut di CUSTOM0: x = kebasahan lantai, y = goyangan (jemuran) x posisi v, z = 1 untuk papan
-## yang selalu menghadap kamera (billboard).
+## yang selalu menghadap kamera (billboard). CUSTOM1 = cahaya lampu diam yang tidak berkedip ("dipanggang"):
+## dihitung di sini sekali, jadi GPU tidak mengulanginya untuk setiap titik sudut setiap frame.
 func _bangun_bidang(d: Dictionary) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Bidang"
@@ -302,6 +327,11 @@ func _bangun_bidang(d: Dictionary) -> Node3D:
 	var halaman: Array = _atlas.halaman
 	var petak_e: Dictionary = _atlas.petak_emisi
 	var uk_e: Array = _atlas.ukuran_emisi
+	var lampu: Array = []                 # [posisi, 1 / jangkauan, warna x energi]
+	for l in d.lampu:
+		if _dipanggang(l):
+			lampu.append([Vector3(l.pos[0], l.pos[1], l.pos[2]), 1.0 / l.jangkauan,
+					Vector3(l.warna[0], l.warna[1], l.warna[2]) * l.energi])
 
 	# 1. daftar potongan: [jarak ke kamera, nomor bidang, u0, u1, v0, v1, nu, nv]
 	var daftar: Array = []
@@ -368,6 +398,19 @@ func _bangun_bidang(d: Dictionary) -> Node3D:
 		var re: Array = petak_e.get(q.tekstur, [2, 2, 0, 0])
 		var oe := Vector2(re[0] / float(uk_e[0]), re[1] / float(uk_e[1]))
 		var se := Vector2(re[2] / float(uk_e[0]), re[3] / float(uk_e[1]))
+		# normal untuk cahaya, seperti di shader: lantai ke atas, papan menghadap kamera, lainnya normal bidang
+		var n_py := Vector3(n.x, n.y, -n.z)
+		if jenis == LANTAI:
+			n_py = Vector3(0, 1, 0)
+		elif papan > 0.5:
+			n_py = Vector3(0, 0, -1)
+		# lampu yang menjangkau potongan ini (kotak potongan diperbesar sejauh jangkauan)
+		var kotak := AABB(p0 + eu * (float(u0) / nu) + ev * (float(v0) / nv), Vector3.ZERO)
+		for sd in [Vector2(u1, v0), Vector2(u0, v1), Vector2(u1, v1)]:
+			kotak = kotak.expand(p0 + eu * (sd.x / nu) + ev * (sd.y / nv))
+		var dekat_l: Array = lampu.filter(func(l: Array) -> bool:
+			var pl: Vector3 = l[0]
+			return kotak.grow(1.0 / l[1]).has_point(Vector3(pl.x, pl.y, -pl.z)))
 		var lu := u1 - u0 + 1
 		var lv := v1 - v0 + 1
 		var awal := k.pos.size()
@@ -377,6 +420,7 @@ func _bangun_bidang(d: Dictionary) -> Node3D:
 		k.uv.resize(awal + lu * lv)
 		k.uv2.resize(awal + lu * lv)
 		k.data.resize((awal + lu * lv) * 4)
+		k.cahaya.resize((awal + lu * lv) * 8)
 		for j in range(v0, v1 + 1):
 			var fv := float(j) / nv
 			var baris := p0 + ev * fv
@@ -389,6 +433,11 @@ func _bangun_bidang(d: Dictionary) -> Node3D:
 				k.data[m * 4] = basah
 				k.data[m * 4 + 1] = goyang * fv
 				k.data[m * 4 + 2] = papan
+				var titik := k.pos[m]
+				var ch := _cahaya_panggang(dekat_l, Vector3(titik.x, titik.y, -titik.z), n_py, papan > 0.5 and jenis != LANTAI)
+				k.cahaya.encode_half(m * 8, ch.x)
+				k.cahaya.encode_half(m * 8 + 2, ch.y)
+				k.cahaya.encode_half(m * 8 + 4, ch.z)
 				m += 1
 		# segitiga (a, b, d) dan (a, d, c): searah jarum jam dilihat dari depan (sisi depan di Godot)
 		var t := k.idx.size()
@@ -420,10 +469,12 @@ func _bangun_bidang(d: Dictionary) -> Node3D:
 		arr[Mesh.ARRAY_TEX_UV] = k.uv
 		arr[Mesh.ARRAY_TEX_UV2] = k.uv2
 		arr[Mesh.ARRAY_CUSTOM0] = k.data
+		arr[Mesh.ARRAY_CUSTOM1] = k.cahaya
 		arr[Mesh.ARRAY_INDEX] = k.idx
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {},
-				Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+				(Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+				| (Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
 		mesh.custom_aabb = mesh.get_aabb().grow(4.0)      # jemuran bergoyang sedikit keluar dari kotaknya
 		var kb := [kunci[0], kunci[1]]
 		if not bahan.has(kb):
@@ -439,7 +490,7 @@ func _bangun_bidang(d: Dictionary) -> Node3D:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		titik += k.pos.size()
 		segitiga += k.idx.size() / 3
-	print("bidang: %d bidang -> %d mesh gabungan, %d titik sudut, %d segitiga" % [quads.size(), isi.size(), titik, segitiga])
+	print("bidang: %d bidang -> %d mesh gabungan, %d titik sudut, %d segitiga, %d lampu dipanggang" % [quads.size(), isi.size(), titik, segitiga, lampu.size()])
 	return root
 
 
@@ -463,6 +514,9 @@ func _bangun_dunia(d: Dictionary) -> Node3D:
 		n.set("jangkauan", l.jangkauan)
 		n.set("energi", l.energi)
 		n.set("kedip", l.kedip)
+		if _dipanggang(l):
+			n.set("panggang", PackedFloat32Array([l.pos[0], l.pos[1], l.pos[2], l.jangkauan,
+					l.warna[0], l.warna[1], l.warna[2], l.energi]))
 
 	var bayang := _node("Bayangan", root)
 	for i in d.bayangan.size():

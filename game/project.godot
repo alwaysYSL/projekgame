@@ -73,9 +73,13 @@ bayangan_dinamis={
 "type": "int",
 "value": 0
 }
-mode_uji={
+lampu_titik={
 "type": "int",
 "value": 0
+}
+cahaya_panggang={
+"type": "float",
+"value": 1.0
 }
 refleksi={
 "type": "sampler2D",

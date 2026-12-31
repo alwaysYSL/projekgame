@@ -7,12 +7,17 @@
 // piksel yang dikerjakan GPU bersamaan turun separuh. mediump sengaja tidak dipakai: pemroses SPIR-V Godot 4.8
 // menolak sebagian instruksinya (pesan "SPIR-V Parsing error"), dan selisih registernya kecil.
 //
-// Data diisi skrip/pencahayaan.gd setiap frame (lampu_data, float 16 bit):
+// Data diisi skrip/pencahayaan.gd (lampu_data, float 16 bit):
 // baris 0 = posisi xyz + 1/jangkauan (lampu mati = 1e4), baris 1 = warna rgb + energi (kedip dihitung di CPU),
 // baris 2 = indeks lampu tambahan (lampu bergerak; saat grid mati = semua lampu), baris 3 = bayangan x, z, 1/rx, 1/rz,
-// baris 4 = kekuatan bayangan, baris 5 = indeks bayangan tambahan.
-// Grid (grid_aktif): lampu_grid RGBA8 per sel x-z = (awal rendah, awal tinggi, jumlah lampu, jumlah bayangan),
-// daftar bayangan sel menyusul daftar lampunya di lampu_indeks (R8).
+// baris 4 = kekuatan bayangan, baris 5 = indeks bayangan tambahan, baris 6 = indeks lampu tambahan untuk titik sudut.
+// Grid (grid_aktif): lampu_grid RGBA8 per sel x-z = (awal rendah, awal tinggi, jumlah lampu, jumlah bayangan).
+// Daftar sel di lampu_indeks (R8): [jumlah lampu untuk titik sudut, lampu..., bayangan...].
+//
+// Lampu diam yang tidak berkedip sudah "dipanggang" ke titik sudut bidang dunia saat impor (CUSTOM1, lihat
+// alat/impor.gd). Titik sudut hanya menghitung lampu lain: yang berkedip, yang bergerak, dan yang ditambahkan
+// sendiri. Di daftar sel, lampu itu ditaruh paling depan (sebanyak "jumlah lampu untuk titik sudut").
+// Hitungan per piksel (tokoh, kilau lantai, hujan, cipratan, kabel) tetap memakai semua lampu.
 global uniform sampler2D lampu_data : filter_nearest;
 global uniform bool grid_aktif;
 global uniform sampler2D lampu_grid : filter_nearest;
@@ -20,6 +25,8 @@ global uniform sampler2D lampu_indeks : filter_nearest;
 global uniform vec4 grid_info;          // x0, z0, 1 / ukuran sel
 global uniform ivec2 grid_ukuran;
 global uniform int lampu_dinamis;
+global uniform int lampu_titik;         // jumlah isi baris 6
+global uniform float cahaya_panggang;   // 1 = pakai cahaya panggang, 0 = uji tanpa lampu
 global uniform int bayangan_dinamis;
 
 const vec3 AMBIEN = vec3(0.30, 0.35, 0.56);
@@ -52,14 +59,15 @@ float kabut(float z) {
 	return clamp((z - 160.0) * (1.0 / 1500.0), 0.0, 0.72);
 }
 
-// Isi sel grid di titik P: (awal lampu, jumlah lampu, awal bayangan, jumlah bayangan). Di luar grid / grid mati = kosong.
+// Isi sel grid di titik P: (awal lampu, jumlah lampu, awal bayangan, jumlah bayangan). Di luar grid / grid mati = kosong
+// (awal lampu = 0; di dalam grid selalu >= 1 karena didahului jumlah lampu untuk titik sudut).
 ivec4 sel_grid(vec3 P) {
 	ivec2 s = ivec2(floor((P.xz - grid_info.xy) * grid_info.z));
 	if (!grid_aktif || any(lessThan(s, ivec2(0))) || any(greaterThanEqual(s, grid_ukuran))) {
 		return ivec4(0);
 	}
 	ivec4 g = ivec4(texelFetch(lampu_grid, s, 0) * 255.0 + 0.5);
-	int o = g.x + g.y * 256;
+	int o = g.x + g.y * 256 + 1;
 	return ivec4(o, g.z, o + g.z, g.w);
 }
 
@@ -72,13 +80,13 @@ int ambil_indeks(int j, int o, int n, int baris) {
 	return int(texelFetch(lampu_data, ivec2(j - n, baris), 0).r + 0.5);
 }
 
-// Cahaya lampu (tanpa cahaya sekitar) di titik P dengan normal N. billboard = papan yang selalu menghadap kamera.
-vec3 cahaya_lampu(vec3 P, vec3 N, bool billboard) {
+// Jumlah cahaya lampu di titik P dengan normal N: n_sel lampu dari daftar sel mulai o, lalu n_tambah lampu dari
+// baris `baris` lampu_data. billboard = papan yang selalu menghadap kamera.
+vec3 putaran_lampu(vec3 P, vec3 N, bool billboard, int o, int n_sel, int n_tambah, int baris) {
 	vec3 L = vec3(0.0);
-	ivec4 g = sel_grid(P);
-	int n = g.y + lampu_dinamis;
+	int n = n_sel + n_tambah;
 	for (int j = 0; j < n; j++) {
-		int i = ambil_indeks(j, g.x, g.y, 2);
+		int i = ambil_indeks(j, o, n_sel, baris);
 		vec4 a = texelFetch(lampu_data, ivec2(i, 0), 0);
 		vec3 d = a.xyz - P;
 		float d2 = dot(d, d);
@@ -94,6 +102,23 @@ vec3 cahaya_lampu(vec3 P, vec3 N, bool billboard) {
 		L += (t * t * b.w * ndl) * b.rgb;
 	}
 	return L;
+}
+
+// Cahaya semua lampu (tanpa cahaya sekitar) di titik P, untuk hitungan per piksel.
+vec3 cahaya_lampu(vec3 P, vec3 N, bool billboard) {
+	ivec4 g = sel_grid(P);
+	return putaran_lampu(P, N, billboard, g.x, g.y, lampu_dinamis, 2);
+}
+
+// Cahaya lampu yang tidak dipanggang, untuk titik sudut bidang dunia (ditambahkan ke CUSTOM1).
+vec3 cahaya_lampu_titik(vec3 P, vec3 N, bool billboard) {
+	ivec4 g = sel_grid(P);
+	int n = 0;
+	if (g.x > 0) {
+		int k = g.x - 1;
+		n = int(texelFetch(lampu_indeks, ivec2(k & 255, k >> 8), 0).r * 255.0 + 0.5);
+	}
+	return putaran_lampu(P, N, billboard, g.x, n, lampu_titik, 6);
 }
 
 vec3 cahaya_sekitar(vec3 N) {

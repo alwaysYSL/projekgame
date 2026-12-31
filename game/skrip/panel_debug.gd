@@ -155,21 +155,25 @@ func _alih() -> void:
 
 # ------------------------------------------------------------------ ukur otomatis
 ## Susunan diagnosa: [nama, sakelar yang menyala, pilihan]. Sakelar lain dimatikan (Grid lampu selalu menyala).
-## Pilihan: "gelap" = tanpa lampu, "kering" = lantai tanpa kilau/genangan/pantulan, "tekstur" = shader hanya tekstur,
-## "skala" = resolusi 3D 50%, "kosong" = dunia disembunyikan (hanya langit, UI, layar akhir).
+## Pilihan: "gelap" = tanpa lampu, "kosong" = dunia disembunyikan (hanya langit, UI, layar akhir).
+## Setiap efek dinyalakan sendiri di atas "semua efek mati" supaya biayanya terlihat satu per satu.
 const EFEK := ["Pantulan", "Pantulan 1/2", "Glow", "Hujan", "Percikan", "Uap"]
 const SUSUNAN := [
 	["1 Bawaan (semua efek)", EFEK, ""],
 	["2 Semua efek mati", [], ""],
-	["3 No.2 tanpa lampu", [], "gelap"],
-	["4 No.2 tanpa lantai basah", [], "kering"],
-	["5 No.2 shader tekstur saja", [], "tekstur"],
-	["6 No.2 resolusi 3D 50%", [], "skala"],
-	["7 No.1 resolusi 3D 50%", EFEK, "skala"],
-	["8 Ulang no.1 (cek HP panas)", EFEK, ""],
+	["3 No.2 + pantulan", ["Pantulan", "Pantulan 1/2"], ""],
+	["4 No.2 + glow", ["Glow"], ""],
+	["5 No.2 + hujan percik uap", ["Hujan", "Percikan", "Uap"], ""],
+	["6 No.2 tanpa lampu", [], "gelap"],
+	["7 No.2 tanpa dunia", [], "kosong"],
+	["8 Ulang no.1 (HP panas?)", EFEK, ""],
 ]
 
 var _skrip_us := 0
+var _cpu_lalu := Vector2(-1, -1)
+var _cpu_frame := 0
+var _cpu_n := 0
+var _cpu_teks := "-"
 var _skrip_mulai := 0
 var _penanda: Node
 
@@ -197,15 +201,35 @@ func _terapkan(susunan: Array) -> void:
 	var cahaya := _cari("Dunia/Pencahayaan")
 	if cahaya:
 		cahaya.set("tanpa_lampu", pilihan == "gelap")
-	RenderingServer.global_shader_parameter_set("mode_uji", {"tekstur": 1, "kering": 2}.get(pilihan, 0))
-	get_viewport().scaling_3d_scale = 0.5 if pilihan == "skala" else 1.0
 	var dunia := _cari("Dunia") as Node3D
 	if dunia:
 		dunia.visible = pilihan != "kosong"
 
 
+## Waktu CPU yang sudah dipakai sejauh ini, dalam ms: x = thread utama (skrip + menyusun dan mengirim perintah
+## gambar), y = seluruh proses (semua thread). Dibaca dari /proc (Linux dan Android; ketelitian 10 ms, jadi hanya
+## berarti sebagai selisih selama beberapa detik). (-1, -1) bila tidak tersedia.
+func _cpu_ms() -> Vector2:
+	var hasil := Vector2(-1, -1)
+	var jalur := ["/proc/thread-self/stat", "/proc/self/stat"]
+	for i in 2:
+		var f := FileAccess.open(jalur[i], FileAccess.READ)
+		if f == null:
+			return Vector2(-1, -1)
+		var isi := f.get_buffer(1024).get_string_from_ascii()   # berkas /proc tidak punya panjang, baca langsung
+		# "pid (nama) status ...": kolom ke-14 dan ke-15 = utime dan stime dalam tik 1/100 detik
+		var kolom := isi.substr(isi.rfind(")") + 2).split(" ")
+		if kolom.size() < 13:
+			return Vector2(-1, -1)
+		hasil[i] = (kolom[11].to_float() + kolom[12].to_float()) * 10.0
+	return hasil
+
+
 ## Coba setiap susunan di tempat yang sama (layar dibiarkan, pemain diam): 1 detik pemanasan + 4 detik diukur.
-## Vsync dimatikan selama pengukuran (bila HP mengizinkan) supaya angka tidak menempel di 16,7 / 33,3 / 50 ms.
+## Vsync dibiarkan seperti saat main, supaya angkanya sama dengan yang dirasakan pemain.
+## Kolom: frame = ms per frame, skrip = semua _process, utama = waktu CPU thread utama per frame, semua = waktu
+## CPU seluruh thread per frame. Bila "utama" hampir sama dengan "frame", batasnya CPU; bila jauh lebih kecil,
+## thread utama menunggu GPU (atau vsync).
 func _ukur_otomatis() -> void:
 	if _mengukur:
 		return
@@ -213,10 +237,7 @@ func _ukur_otomatis() -> void:
 	var awal := {}
 	for k in _s:
 		awal[k] = (_s[k] as Button).button_pressed
-	var vsync_awal := DisplayServer.window_get_vsync_mode()
-	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	var vsync := "mati" if DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED else "tetap nyala"
-	var baris := PackedStringArray(["Ukur (vsync %s)          frame  FPS skrip" % vsync])
+	var baris := PackedStringArray(["Ukur                      frame skrip utama semua"])
 	for i in SUSUNAN.size():
 		var nama: String = SUSUNAN[i][0]
 		_terapkan(SUSUNAN[i])
@@ -225,15 +246,16 @@ func _ukur_otomatis() -> void:
 		_ukur_ms = 0.0
 		_ukur_n = 0
 		_skrip_us = 0
+		var cpu0 := _cpu_ms()
 		await get_tree().create_timer(4.0).timeout
-		var ms := _ukur_ms / maxi(_ukur_n, 1)
-		var skrip := _skrip_us / 1000.0 / maxi(_ukur_n, 1)
-		baris.append("%-28s %5.1f %4.0f %4.1f" % [nama, ms, 1000.0 / maxf(ms, 0.1), skrip])
+		var n := maxi(_ukur_n, 1)
+		var cpu := (_cpu_ms() - cpu0) / n
+		var kolom_cpu := "%5.1f %5.1f" % [cpu.x, cpu.y] if cpu0.x >= 0.0 else "    -     -"
+		baris.append("%-25s %5.1f %5.1f %s" % [nama, _ukur_ms / n, _skrip_us / 1000.0 / n, kolom_cpu])
 	_terapkan(["", [], ""])
 	for k in awal:
 		(_s[k] as Button).button_pressed = awal[k]
-	DisplayServer.window_set_vsync_mode(vsync_awal)
-	baris.append("frame dan skrip dalam ms. Ketuk FPS untuk menutup.")
+	baris.append("ms per frame. utama/semua = waktu CPU thread utama/semua.")
 	_hasil = "\n".join(baris)
 	_mengukur = false
 
@@ -331,8 +353,17 @@ func _process(delta: float) -> void:
 	var jendela := DisplayServer.window_get_size()
 	var t := PackedStringArray()
 	t.append("FPS %d  rata %.1f ms  terburuk %.1f ms" % [fps, jumlah / RIWAYAT, terburuk])
-	# TIME_PROCESS di Godot 4 = seluruh langkah frame (skrip + render + menunggu GPU), bukan skrip saja
-	t.append("Frame %.1f ms  CPU render %.1f ms" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, cpu_render])
+	# CPU utama = waktu CPU thread utama per frame (skrip + menyusun dan mengirim perintah gambar), rata-rata 2 detik
+	_cpu_n += 1
+	if _cpu_n >= 8:
+		var kini := _cpu_ms()
+		var frame := Engine.get_frames_drawn()
+		if _cpu_lalu.x >= 0.0 and frame > _cpu_frame:
+			_cpu_teks = "%.1f" % ((kini.x - _cpu_lalu.x) / (frame - _cpu_frame))
+		_cpu_lalu = kini
+		_cpu_frame = frame
+		_cpu_n = 0
+	t.append("CPU utama %s ms  CPU render %.1f ms" % [_cpu_teks, cpu_render])
 	if gpu > 0.0:
 		t.append("GPU %.1f ms (layar + pantulan)" % gpu)
 	else:

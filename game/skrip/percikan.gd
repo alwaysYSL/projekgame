@@ -3,6 +3,9 @@
 ## Umur butir dihitung shader dari satu angka per frame (`fase`) ditambah geseran tetap tiap butir
 ## (INSTANCE_CUSTOM.x), jadi CPU hanya mengirim data butir yang baru saja dipindah (sekitar 10 per frame),
 ## bukan semua butir setiap frame.
+## Mencari titik acak yang sah (di lantai terbuka, atau di genangan untuk riak) mahal untuk CPU HP, jadi titik
+## disiapkan sedikit demi sedikit ke kumpulan (`kumpulan` titik per jenis), lalu butir yang dipindah mengambil
+## satu titik acak dari kumpulan itu.
 extends Node3D
 
 const LAPIS_EFEK := 16
@@ -13,6 +16,10 @@ const LAPIS_EFEK := 16
 @export var umur_riak := 1.1
 ## Area terbuka (koordinat Python): [x0, x1, z0, z1, bobot]. Diisi otomatis dari data jika kosong.
 @export var area: Array = []
+## Banyak titik siap pakai per jenis (cipratan, riak).
+@export var kumpulan := 2048
+## Titik baru yang dicari per frame sampai kumpulan penuh.
+@export var isi_per_frame := 8
 
 var _lantai: Array = []           # [x0, x1, z0, z1, y, basah]
 var _bobot: Array[float] = []
@@ -27,6 +34,7 @@ var _geser_cip := PackedFloat32Array()     # geseran fase tetap tiap butir (= um
 var _geser_riak := PackedFloat32Array()
 var _fase_cip := 0.0
 var _fase_riak := 0.0
+var _titik: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]   # [cipratan, riak]
 var _bahan := {}                           # MultiMesh -> ShaderMaterial
 
 
@@ -49,6 +57,11 @@ func _ready() -> void:
 		_bobot_total += w
 	_cip = _buat(jumlah_cipratan, _quad_tegak(), "res://shader/percik.gdshader", "Cipratan")
 	_riak = _buat(jumlah_riak, _quad_datar(), "res://shader/riak.gdshader", "Riak")
+	# kumpulan awal: cukup untuk semua butir, sisanya menyusul per frame
+	for i in jumlah_cipratan:
+		_titik[0].append(_acak_titik(false))
+	for i in jumlah_riak:
+		_titik[1].append(_acak_titik(true))
 	_umur_cip.resize(jumlah_cipratan)
 	_umur_riak.resize(jumlah_riak)
 	_geser_cip.resize(jumlah_cipratan)
@@ -147,12 +160,17 @@ func _acak_titik(harus_genangan: bool) -> Vector3:
 
 
 func _pindah(mm: MultiMesh, i: int, datar: bool, geser: float) -> void:
-	var p := _acak_titik(datar)
+	var kumpul := _titik[1 if datar else 0]
+	var p := kumpul[_rng.randi() % kumpul.size()]
 	mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, p + Vector3(0, 0.3, 0)))
 	mm.set_instance_custom_data(i, Color(geser, _rng.randf(), 0, 0))
 
 
 func _process(delta: float) -> void:
+	for jenis in 2:
+		if _titik[jenis].size() < kumpulan:
+			for i in isi_per_frame:
+				_titik[jenis].append(_acak_titik(jenis == 1))
 	_fase_cip = fposmod(_fase_cip + delta / umur_cipratan, 1.0)
 	_fase_riak = fposmod(_fase_riak + delta / umur_riak, 1.0)
 	_jalankan(_cip, _umur_cip, _geser_cip, _fase_cip, false)

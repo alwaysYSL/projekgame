@@ -8,16 +8,26 @@
 ## (rata-rata 3-4) ditambah lampu yang bergerak (lampu motor, lampu tokoh), bukan semua lampu yang terlihat (sekitar 47).
 ## Hasilnya sama persis: lampu di luar sel memang tidak menjangkau piksel itu.
 ## Kedip lampu juga dihitung di CPU sekali per lampu, bukan di setiap piksel.
+##
+## Lampu yang dipanggang (Lampu.panggang, diisi alat/impor.gd) sudah ada di titik sudut bidang dunia, jadi tidak
+## masuk daftar lampu untuk titik sudut. Bila lampu seperti itu berubah setelah dipanggang (dipindah, disembunyikan,
+## nilainya diganti), ia dihitung lagi di titik sudut seperti lampu biasa, dan cahaya panggangnya dihapus dengan
+## lampu koreksi berenergi negatif (petak KOREKSI ke atas). Bila kembali seperti semula, panggang berlaku lagi.
 @tool
 class_name Pencahayaan
 extends Node
 
 const MAKS := 96
+const KOREKSI := 96                  # petak lampu_data untuk lampu koreksi (cahaya panggang yang dihapus)
+const LEBAR := 256                    # cukup untuk MAKS lampu + MAKS lampu koreksi, jadi tidak bisa penuh
 const SEL := 48.0
 const LEBAR_INDEKS := 256
 
 ## Pakai grid lampu (hanya saat main). Mati = shader memeriksa semua lampu (cara lama, untuk pembanding).
 @export var pilah := true
+## Pakai cahaya panggang di titik sudut. Mati = semua lampu dihitung shader titik sudut setiap frame (cara lama,
+## untuk pembanding; tampilannya sama).
+@export var panggang := true
 ## Uji saja: semua lampu dan bayangan dimatikan (hanya cahaya sekitar), untuk mengukur biaya pencahayaan.
 var tanpa_lampu := false
 
@@ -39,17 +49,20 @@ var _grid_isi := PackedInt32Array()   # per sel: [jumlah lampu, jumlah bayangan]
 var _asal := Vector2.ZERO
 var _pos_lampu := PackedVector3Array() # posisi (koordinat py), jangkauan, dan kekuatan yang terakhir dikirim
 var _r_lampu := PackedFloat32Array()
+var _utuh := PackedByteArray()        # 1 = cahaya lampu ini sudah ada di titik sudut (panggang masih berlaku)
+var _titik := 0
 var _kuat_bayangan := PackedFloat32Array()
 var _dinamis := 0
 var _dinamis_b := 0
 var _tulis_semua := true
 var _pakai_grid := false
 var _tanpa_lampu := false
+var _panggang := true
 var _waktu := 0.0                     # detik sejak mulai (jumlah delta), sejalan dengan TIME di shader
 
 
 func _ready() -> void:
-	_gambar = Image.create(MAKS, 6, false, Image.FORMAT_RGBAH)   # float 16 bit: GPU Mali membaca 2x lebih cepat dari 32 bit
+	_gambar = Image.create(LEBAR, 7, false, Image.FORMAT_RGBAH)   # float 16 bit: GPU Mali membaca 2x lebih cepat dari 32 bit
 	_tekstur = ImageTexture.create_from_image(_gambar)
 	RenderingServer.global_shader_parameter_set("lampu_data", _tekstur)
 	RenderingServer.global_shader_parameter_set("grid_aktif", false)
@@ -66,7 +79,10 @@ func _process(delta: float) -> void:
 		_grid_siap = true                # cegah dibangun dua kali sebelum deferred berjalan
 	var pakai_grid := main and pilah and _grid_tekstur != null and not tanpa_lampu
 	# susunan berubah (grid nyala/mati, uji tanpa lampu, daftar node baru): tulis ulang semuanya
-	var semua := _tulis_semua or pakai_grid != _pakai_grid or tanpa_lampu != _tanpa_lampu
+	var semua := _tulis_semua or pakai_grid != _pakai_grid or tanpa_lampu != _tanpa_lampu or panggang != _panggang
+	if panggang != _panggang and _grid_tekstur != null:
+		_bangun_grid.call_deferred()     # urutan lampu di sel bergantung pada panggang
+	_panggang = panggang
 	_tulis_semua = false
 	_pakai_grid = pakai_grid
 	_tanpa_lampu = tanpa_lampu
@@ -93,6 +109,10 @@ func _process(delta: float) -> void:
 			var r := l.jangkauan if l.is_visible_in_tree() else 0.0
 			_pos_lampu[i] = py
 			_r_lampu[i] = r
+			var utuh := panggang and l.panggang_utuh()
+			if utuh != (_utuh[i] == 1) and pakai_grid and not semua:
+				berubah = true               # urutan lampu di sel bergantung pada panggang: susun ulang grid
+			_utuh[i] = 1 if utuh else 0
 			if kedip > 0.0:
 				k = l.energi * (1.0 + kedip * (sin(t * 2.3 + py.x) * 0.6 + sin(t * 7.1 + py.z) * 0.4))
 			_gambar.set_pixel(i, 0, Color(py.x, py.y, py.z, 1.0 / r if r > 0.0 else 1e4))   # shader memakai 1/jangkauan
@@ -122,6 +142,26 @@ func _process(delta: float) -> void:
 			if (not pakai_grid or not _diam_lampu.has(_lampu[i])) and _r_lampu[i] > 0.0 and not tanpa_lampu:
 				_gambar.set_pixel(_dinamis, 2, Color(i, 0, 0, 0))
 				_dinamis += 1
+		# daftar untuk titik sudut bidang dunia (baris 6): lampu tambahan yang tidak dipanggang, lalu lampu koreksi
+		# (energi negatif) yang menghapus cahaya panggang dari lampu yang sudah berubah
+		_titik = 0
+		var koreksi := KOREKSI
+		for i in _lampu.size():
+			if tanpa_lampu:
+				break
+			var l := _lampu[i]
+			if _utuh[i] == 0 and (not pakai_grid or not _diam_lampu.has(l)) and _r_lampu[i] > 0.0:
+				_gambar.set_pixel(_titik, 6, Color(i, 0, 0, 0))
+				_titik += 1
+			if panggang and _utuh[i] == 0 and l.panggang.size() == 8:
+				var a := l.panggang
+				_gambar.set_pixel(koreksi, 0, Color(a[0], a[1], a[2], 1.0 / maxf(a[3], 0.01)))
+				_gambar.set_pixel(koreksi, 1, Color(a[4], a[5], a[6], -a[7]))
+				_gambar.set_pixel(_titik, 6, Color(koreksi, 0, 0, 0))
+				_titik += 1
+				koreksi += 1
+		RenderingServer.global_shader_parameter_set("lampu_titik", _titik)
+		RenderingServer.global_shader_parameter_set("cahaya_panggang", 1.0 if panggang and not tanpa_lampu else 0.0)
 		_dinamis_b = 0
 		for i in _bayangan.size():
 			if (not pakai_grid or not _diam_bayangan.has(_bayangan[i])) and _kuat_bayangan[i] > 0.0 and not tanpa_lampu:
@@ -161,6 +201,7 @@ func _kumpulkan() -> void:
 			_bayangan.append(n)
 	_pos_lampu.resize(_lampu.size())
 	_r_lampu.resize(_lampu.size())
+	_utuh.resize(_lampu.size())
 	_kuat_bayangan.resize(_bayangan.size())
 	_tulis_semua = true
 	_grid_siap = false
@@ -242,7 +283,7 @@ func _bangun_grid() -> void:
 
 	var total := 0
 	for c in w * h:
-		total += (sel_l[c] as Array).size() + (sel_b[c] as Array).size()
+		total += 1 + (sel_l[c] as Array).size() + (sel_b[c] as Array).size()
 	var tinggi_indeks := maxi(1, ceili(float(total) / LEBAR_INDEKS))
 	# format 8 bit (dibaca GPU dengan kecepatan penuh): grid = (awal rendah, awal tinggi, jumlah lampu, jumlah bayangan),
 	# daftar bayangan sel langsung menyusul daftar lampunya; indeks = nomor lampu/bayangan (< 256)
@@ -256,7 +297,12 @@ func _bangun_grid() -> void:
 		grid.set_pixel(c % w, c / w, Color8(o & 255, (o >> 8) & 255, mini(a.size(), 255), mini(bb.size(), 255)))
 		_grid_isi[c * 2] = a.size()
 		_grid_isi[c * 2 + 1] = bb.size()
-		for v in a:
+		# isi sel: [jumlah lampu untuk titik sudut, lampu yang tidak dipanggang, lampu panggang, bayangan]
+		var depan: Array = a.filter(func(v: int) -> bool: return not (panggang and _lampu[v].panggang_utuh()))
+		var belakang: Array = a.filter(func(v: int) -> bool: return panggang and _lampu[v].panggang_utuh())
+		indeks.set_pixel(o % LEBAR_INDEKS, o / LEBAR_INDEKS, Color8(depan.size(), 0, 0))
+		o += 1
+		for v in depan + belakang:
 			indeks.set_pixel(o % LEBAR_INDEKS, o / LEBAR_INDEKS, Color8(v, 0, 0))
 			o += 1
 		for v in bb:
