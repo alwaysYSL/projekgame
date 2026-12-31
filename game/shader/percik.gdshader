@@ -8,6 +8,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 uniform float fase = 0.0;         // 0..1, maju satu putaran per umur butir (dari percikan.gd)
 
 varying vec3 pos_py;
+varying vec3 terang;              // cahaya di titik sudut (petak cipratan hanya 16 x 12 unit)
 varying vec2 lokal;
 varying float umur;
 varying float benih;
@@ -17,6 +18,7 @@ void vertex() {
 	umur = fract(fase + INSTANCE_CUSTOM.x);
 	benih = INSTANCE_CUSTOM.y;
 	pos_py = ke_py((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	terang = cahaya(pos_py, vec3(0.0, 0.0, -1.0), true, 0.0);
 }
 
 void fragment() {
@@ -39,6 +41,6 @@ void fragment() {
 	if (a <= 0.0) {
 		discard;                          // piksel kosong: lewati hitungan lampu
 	}
-	vec3 L = cahaya(pos_py, vec3(0.0, 0.0, -1.0), true, TIME * 10.0);
+	vec3 L = terang;
 	ALBEDO = ke_linear(a * (0.16 + clamp(L, vec3(0.0), vec3(2.0)) * 0.45) * vec3(0.82, 0.9, 1.05));
 }

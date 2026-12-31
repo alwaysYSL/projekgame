@@ -141,10 +141,11 @@ void fragment() {
 		float k = wet * clamp(0.42 + 0.58 * (1.0 - cosv) * (1.0 - cosv), 0.0, 1.0);
 		if (refleksi_aktif) {
 			// riak air menggeser pantulan ke samping
-			// riak.xy = fase waktu (TIME * 10 * 2.6 dan * 1.7, dibatasi 0..2pi di CPU), riak.z = 1 / lebar pantulan
+			// riak.xy = fase waktu (TIME * 10 * 2.6 dan * 1.7, dibatasi 0..2pi di CPU), riak.z = 1 / lebar pantulan,
+			// riak.w = 1 / bagian gambar pantulan yang dirender (hanya pita atasnya, lihat kamera.gd)
 			float amp = 1.2 + clamp((P.z + 250.0) * (1.0 / 300.0), 0.0, 3.0);
 			float ox = trunc(sin(P.z * 0.55 + riak.x) * amp + sin(P.x * 0.21 - riak.y) * 0.8) * 0.5;
-			vec2 ruv = vec2(SCREEN_UV.x + ox * riak.z, 1.0 - SCREEN_UV.y);
+			vec2 ruv = vec2(SCREEN_UV.x + ox * riak.z, (1.0 - SCREEN_UV.y) * riak.w);
 			vec3 refl = texture(refleksi, ruv).rgb;
 			// garis cahaya memanjang: bagian terang pantulan dioles ke arah kamera (24 piksel layar ke atas)
 			vec3 coret = texture(refleksi_coret, ruv).rgb * 16.0;

@@ -252,3 +252,13 @@ Hasil 0.4.16 di HP: judul "vsync mati", tetapi semua susunan tetap 16,8-17,5 ms,
 
 Perubahan 0.4.17 (pengukuran saja): susunan Ukur diganti menjadi motor diam, motor jalan utama melintas berulang tanpa suara, motor jalan samping berbelok berulang tanpa suara, suara motor saja, dan dua motor dengan suara. Vsync tidak lagi diubah selama Ukur.
 
+Hasil 0.4.17 di HP: semua efek 18,2 ms, motor diam 18,1, motor jalan utama melintas 17,5, motor jalan samping 18,0, suara motor saja 20,2, dua motor + suara 21,1, ulang semua efek 23,0 ms. Gerakan motor tidak menambah apa pun. Tiga susunan terakhir makin lambat sementara waktu CPU `VkThread` per frame turun (8,1 / 8,7 / 7,5 ms, sebelumnya 9,5-11,4), dan susunan terakhir tidak berisi motor maupun suara. Jadi thread utama menunggu, bukan bekerja: GPU HP melambat setelah sekitar 35 detik (panas atau pengatur frekuensi), bukan karena motor. Pada keadaan biasa beban semua efek tepat di batas 16,7 ms, jadi gangguan kecil apa pun menjatuhkan FPS ke 40-50.
+
+Perubahan 0.4.18:
+- **Pantulan hanya merender pita yang terpakai.** Lantai hanya ada di bawah garis horizon, jadi shader lantai hanya membaca 74% bagian atas gambar pantulan. Kamera pantulan dipersempit ke pita itu (`_ukuran_pantul`, `_atur` di `kamera.gd`, `riak.w` di shader lantai): 26% lebih sedikit piksel untuk pantulan dan garis cahayanya, hasil sama persis.
+- **Cahaya hujan, cipratan, riak, dan kabel dihitung per titik sudut**, bukan per piksel (garis hujan 16 unit, petak cipratan 16 x 12, riak 34 x 34; cahaya lampu meredup sepanjang 60-330 unit).
+- **Pantulan adaptif di HP** (`pantulan_adaptif` di `kamera.gd`): bila lebih dari sekitar 12% frame terakhir terlambat (lebih lama dari 1,25 x selang layar), pantulan dan garis cahayanya diperbarui bergantian, masing-masing 30 kali per detik, jadi beban tiap frame rata. Setelah 4 detik dicoba kembali ke 60; bila langsung terlambat lagi, jeda coba berikutnya dilipatduakan sampai 30 detik. Sakelar "Pantulan 30Hz" tetap memaksa mode itu, dan sekarang juga bergantian.
+- Suara 3D tidak lagi menanyai mesin fisika (`area_mask = 0`; tidak ada Area3D di adegan).
+
+Sandbox: tampilan dibanding 0.4.17 berbeda 0,00-0,02% piksel (lebih dari 4/255) di luar uap yang acak; logika adaptif diuji dengan frame lambat (masuk mode hemat, jeda 4 → 8 → 16 detik) dan frame tepat waktu (kembali ke 60 dan menetap).
+

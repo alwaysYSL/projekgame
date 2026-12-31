@@ -403,7 +403,9 @@ func _process(delta: float) -> void:
 	var jendela := DisplayServer.window_get_size()
 	var t := PackedStringArray()
 	t.append("FPS %d  rata %.1f ms  terburuk %.1f ms" % [fps, jumlah / RIWAYAT, terburuk])
-	t.append("CPU render %.1f ms" % cpu_render)
+	var kam_p := _cari("Kamera")
+	var hz := "30" if kam_p and kam_p.has_method("pantulan_hemat") and kam_p.pantulan_hemat() else "60"
+	t.append("CPU render %.1f ms  pantulan %s Hz" % [cpu_render, hz])
 	if gpu > 0.0:
 		t.append("GPU %.1f ms (layar + pantulan)" % gpu)
 	else:
